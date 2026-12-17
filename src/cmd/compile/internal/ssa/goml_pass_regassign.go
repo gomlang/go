@@ -15,7 +15,7 @@ func (r *GoMLRegAllocator) TraceInstruction(v *Value) {
 	}
 }
 func (r *GoMLRegAllocator) TraceChoices(v *Value, idx int) {
-	s := &r.s
+	s := r.s
 	if s.f.pass.debug <= regDebug {
 		return
 	}
@@ -35,10 +35,8 @@ func (r *GoMLRegAllocator) TraceChoices(v *Value, idx int) {
 		printRegs(r.prefs[idx].in[i])
 	}
 }
-func (r *GoMLRegAllocator) NoteSP(v *Value)  { r.s.sp = v.ID }
-func (r *GoMLRegAllocator) NoteSB(v *Value)  { r.s.sb = v.ID }
-func (r *GoMLRegAllocator) BasePointer() int { return int(r.s.SBReg) }
-func (r *GoMLRegAllocator) Zero() int        { return int(r.s.ZeroIntReg) }
+func (r *GoMLRegAllocator) NoteSP(v *Value) { r.s.sp = v.ID }
+func (r *GoMLRegAllocator) NoteSB(v *Value) { r.s.sb = v.ID }
 func (v *Value) RegPair(i int) int {
 	return int(v.Block.Func.getHome(v.ID).(LocPair)[i].(*Register).num)
 }
@@ -69,7 +67,6 @@ func (r *GoMLRegAllocator) Arguments(n int) []*Value {
 	return r.args
 }
 func (r *GoMLRegAllocator) LiveAfter(v *Value) bool { return r.s.liveAfterCurrentInstruction(v) }
-func (r *GoMLRegAllocator) IntegerRegs() uint64     { return uint64(r.s.f.Config.gpRegMask) }
 func (r *GoMLRegAllocator) TempValue() *Value       { return &tmpVal }
 func (r *GoMLRegAllocator) ClearOutputs()           { r.outputs = noRegisters }
 func (r *GoMLRegAllocator) ResultAt(i int) int      { return int(r.outputs[i]) }

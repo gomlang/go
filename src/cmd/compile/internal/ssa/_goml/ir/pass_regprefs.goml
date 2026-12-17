@@ -116,8 +116,8 @@ fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> () {
         let (v, n) = reg_entry_at(s, succ, k);
         reg_want(s, v, n);
     }
-    for v in members(succ) {
-        if code_of(v) != OpPhi {
+    for v in succ.Values {
+        if v.Op != LiveOpPhi {
             break
         }
         if !reg_needs(s, v) {
@@ -125,7 +125,7 @@ fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> () {
         }
         let mut n = reg_number(v);
         if n < 0 {
-            for a in live_args(v) {
+            for a in v.Args {
                 n = reg_number(a);
                 if n >= 0 {
                     break
@@ -133,7 +133,7 @@ fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> () {
             }
         }
         if n >= 0 {
-            reg_want(s, live_args(v)[j], n);
+            reg_want(s, v.Args[j], n);
         }
     }
 }
@@ -146,16 +146,16 @@ fn reg_transfer(s: RegAllocator, v: LiveValue, prefs: RegChoices) -> () {
     let (inputs, _) = reg_counts(spec);
     let (clobbers, _, _) = reg_clobbers(spec);
     reg_forget(s, clobbers);
-    let args = live_args(v);
+    let args = v.Args;
     for k in 0..inputs {
         let (j, m) = reg_input(spec, k);
         if reg_single(m) {
             reg_forget(s, m);
-            reg_want(s, args[j], reg_pick(m));
+            reg_want(s, args[j], (pick_reg(m as RegisterMask) as isize));
         }
     }
     let (tied, commute) = reg_tied(v);
-    let op = code_of(v);
+    let op = (v.Op as isize);
     if tied || op == OpAMD64ADDQconst || op == OpAMD64ADDLconst || op == OpSelect0 {
         if commute {
             reg_want_list(s, args[1], prefs);
@@ -167,7 +167,7 @@ fn reg_transfer(s: RegAllocator, v: LiveValue, prefs: RegChoices) -> () {
 fn reg_prefer(s: RegAllocator, v: LiveValue, i: isize) -> () {
     let prefs = reg_take(s, v);
     reg_transfer(s, v, prefs);
-    let args = live_args(v);
+    let args = v.Args;
     reg_note_output(s, i, prefs);
     for j in 0..args.len() {
         if j == 3 {
@@ -175,7 +175,7 @@ fn reg_prefer(s: RegAllocator, v: LiveValue, i: isize) -> () {
         }
         reg_note_input(s, i, j, reg_wishes(s, args[j]));
     }
-    if code_of(v) == OpSelect1 && reg_choice(prefs, 0) != RegNone {
+    if v.Op == LiveOpSelect1 && reg_choice(prefs, 0) != RegNone {
         reg_note_second(s, args[0], prefs);
     }
 }
@@ -219,7 +219,7 @@ extern fn reg_trace_control(s: RegAllocator, v: LiveValue) -> ();
 fn reg_expire(s: RegAllocator, v: LiveValue, call: isize) -> () {
     let d = reg_distance(s, v);
     if d < 0 || (!reg_fixed(v) && d > call) {
-        reg_release(s, reg_held(s, v));
+        s.s.freeRegs(reg_held(s, v) as RegisterMask);
     }
 }
 
@@ -232,7 +232,7 @@ fn reg_consume(s: RegAllocator, v: LiveValue, call: isize) -> () {
 
 fn reg_drop(s: RegAllocator, i: isize, v: LiveValue) -> () {
     if reg_needs(s, v) {
-        let (_, call, _, _) = op_effects(code_of(v));
+        let (_, call, _, _) = op_effects((v.Op as isize));
         let k = if call {
             i + 1
         } else {
@@ -244,7 +244,7 @@ fn reg_drop(s: RegAllocator, i: isize, v: LiveValue) -> () {
 
 fn reg_advance(s: RegAllocator, i: isize, v: LiveValue) -> () {
     let call = reg_call_distance(s, i);
-    for a in live_args(v) {
+    for a in v.Args {
         reg_consume(s, a, call);
     }
     reg_drop(s, i, v);
@@ -253,7 +253,7 @@ fn reg_advance(s: RegAllocator, i: isize, v: LiveValue) -> () {
 fn reg_control(s: RegAllocator, b: LiveBlock, i: isize, v: LiveValue) -> () {
     if reg_needs(s, v) {
         reg_trace_control(s, v);
-        let c = reg_require(s, v, reg_compatible(s, v), false, block_position(b));
+        let c = reg_require(s, v, (s.s.compatRegs(v.Type) as u64), false, b.Pos);
         replace_control(b, i, c);
     }
 }
@@ -264,7 +264,7 @@ fn reg_control(s: RegAllocator, b: LiveBlock, i: isize, v: LiveValue) -> () {
 fn reg_promote(s: RegAllocator, b: LiveBlock) -> () {
     let g = reg_g(s);
     if g >= 0 && !ffi::is_nil(reg_resident(s, g)) {
-        reg_free(s, g);
+        s.s.freeReg(g as Register);
     }
     let top = succ_at(b, 0);
     let (here, _, _) = reg_pred_info(s, b);
@@ -273,7 +273,7 @@ fn reg_promote(s: RegAllocator, b: LiveBlock) -> () {
         return
     }
     let (header, unavoidable) = reg_loop_info(s, top);
-    if ffi::is_nil(header) || bid(top) != bid(header) || unavoidable {
+    if ffi::is_nil(header) || top.ID != header.ID || unavoidable {
         return
     }
     for i in 0..reg_live_count(s, b) {
@@ -283,7 +283,7 @@ fn reg_promote(s: RegAllocator, b: LiveBlock) -> () {
         }
         let mask = reg_preferred(reg_wishes(s, v), reg_available(s, v), 0);
         if mask != 0 {
-            let _ = reg_require(s, v, reg_relax(s, mask, 0), false, block_position(b));
+            let _ = reg_require(s, v, reg_relax(s, mask, 0), false, b.Pos);
         }
     }
 }

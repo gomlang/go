@@ -5,9 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("PassUnaligned")]
-extern fn unaligned(h: Host) -> bool;
-
 #[go_method("PassWidenLoads")]
 extern fn widen_loads(v: LiveValue, width: i64) -> bool;
 
@@ -27,36 +24,36 @@ fn or_width(op: isize, reg: i64) -> i64 {
 }
 
 fn pass_combine(h: Host) -> () {
-    if !unaligned(h) {
+    if !h.f.Config.unalignedOK {
         return ()
     }
-    let reg = register_size(h);
+    let reg = h.f.Config.RegSize;
     let mark: Vec[isize] = Vec::new();
     let order: Vec[LiveValue] = Vec::new();
-    for _ in 0..live_count(h) {
+    for _ in 0..h.f.NumValues() {
         mark.push(-1);
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if or_width(code_of(v), reg) != 0 {
-                for a in live_args(v) {
-                    mark[vid(a)] = 0;
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if or_width((v.Op as isize), reg) != 0 {
+                for a in v.Args {
+                    mark[a.ID as isize] = 0;
                 }
             }
         }
     }
     // Visit roots before their children to prefer wider combinations.
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         order.truncate(0);
-        for v in members(b) {
-            if or_width(code_of(v), reg) == 0 || mark[vid(v)] == 0 {
+        for v in b.Values {
+            if or_width((v.Op as isize), reg) == 0 || mark[v.ID as isize] == 0 {
                 continue
             }
             let mut i = order.len();
             order.push(v);
             while i < order.len() {
-                for a in live_args(order[i]) {
-                    if or_width(code_of(a), reg) != 0 {
+                for a in order[i].Args {
+                    if or_width((a.Op as isize), reg) != 0 {
                         order.push(a);
                     }
                 }
@@ -64,7 +61,7 @@ fn pass_combine(h: Host) -> () {
             }
         }
         for v in order {
-            let mut n = or_width(code_of(v), reg);
+            let mut n = or_width((v.Op as isize), reg);
             while n > 1 {
                 if widen_loads(v, n) {
                     break
@@ -75,32 +72,32 @@ fn pass_combine(h: Host) -> () {
     }
     // Load combining may have created more values. Use the block ID as
     // an epoch so that an earlier chain cannot mark another block's root.
-    while mark.len() < live_count(h) {
+    while mark.len() < h.f.NumValues() {
         mark.push(-1);
     }
-    for b in live_blocks(h) {
-        let epoch = bid(b) + 1;
-        for v in members(b) {
-            if code_of(v) == OpStore {
-                mark[vid(live_args(v)[2])] = epoch;
+    for b in h.f.Blocks {
+        let epoch = (b.ID as isize) + 1;
+        for v in b.Values {
+            if v.Op == LiveOpStore {
+                mark[v.Args[2].ID as isize] = epoch;
             }
         }
         order.truncate(0);
-        for v in members(b) {
-            if code_of(v) != OpStore || mark[vid(v)] == epoch {
+        for v in b.Values {
+            if v.Op != LiveOpStore || mark[v.ID as isize] == epoch {
                 continue
             }
             let mut x = v;
             loop {
                 order.push(x);
-                x = live_args(x)[2];
-                if bid(def_block(x)) != bid(b) || code_of(x) != OpStore {
+                x = x.Args[2];
+                if x.Block.ID != b.ID || x.Op != LiveOpStore {
                     break
                 }
             }
         }
         for v in order {
-            if code_of(v) == OpStore {
+            if v.Op == LiveOpStore {
                 let n = store_size(v);
                 if n != 0 && n < reg {
                     widen_stores(v);

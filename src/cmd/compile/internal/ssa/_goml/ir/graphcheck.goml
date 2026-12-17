@@ -418,9 +418,6 @@ extern fn graph_word_type(h: Host, t: Ty) -> bool;
 #[go_method("GraphIntType")]
 extern fn graph_int_type(h: Host, t: Ty) -> bool;
 
-#[go_method("GraphSoftFloat")]
-extern fn graph_soft_float(h: Host) -> bool;
-
 #[go_method("GraphVarDef")]
 extern fn graph_var_def(h: Host, aux: Aux) -> bool;
 
@@ -467,7 +464,7 @@ fn integer_or_address(ty: Ty, bytes: i64) -> bool {
 fn verify_type(h: Host, g: Graph, v: RawValue, scheduled: bool, allocated: bool) -> () {
     let b = v.block.index;
     let id = v.id.index;
-    if allocated && graph_float(v.ty) && graph_soft_float(h) {
+    if allocated && graph_float(v.ty) && h.f.Config.SoftFloat {
         reject(h, b, id, "floating-point value after soft-float register allocation");
     }
     match v.opcode {

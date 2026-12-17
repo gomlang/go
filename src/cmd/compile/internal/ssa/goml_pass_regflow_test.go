@@ -39,7 +39,7 @@ func TestGoMLRegFlow(t *testing.T) {
 						v.Pos = tab.XPos(src.MakePos(base, uint(b.ID), 1+uint(v.ID)))
 					}
 				}
-				r := new(GoMLRegAllocator)
+				r := newGoMLRegAllocator()
 				r.s.initRegisters(f)
 				return r
 			}

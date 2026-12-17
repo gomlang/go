@@ -55,9 +55,9 @@ fn may_hold_pointer(s: BarrierState, addr: LiveValue, size: i64, word: i64, mem:
     }
     let mut base = addr;
     let mut off: i64 = 0;
-    while code_of(base) == OpOffPtr {
-        off = off + bits_of(base);
-        base = live_args(base)[0];
+    while base.Op == LiveOpOffPtr {
+        off = off + base.AuxInt;
+        base = base.Args[0];
     }
     if off % word != 0 || off < 0 || off + size > 64 * word {
         return true
@@ -68,7 +68,7 @@ fn may_hold_pointer(s: BarrierState, addr: LiveValue, size: i64, word: i64, mem:
 
 fn needs_barrier(s: BarrierState, v: LiveValue) -> bool {
     let (pointer, size, word) = pointer_write(s, v);
-    let args = live_args(v);
+    let args = v.Args;
     if !pointer || stack_address(args[0]) {
         return false
     }
@@ -76,9 +76,9 @@ fn needs_barrier(s: BarrierState, v: LiveValue) -> bool {
     if may_hold_pointer(s, args[0], size, word, mem) {
         return true
     }
-    match code_of(v) {
-        OpStore => !global_address(args[1]),
-        OpMove => may_hold_pointer(s, args[1], size, word, mem),
+    match v.Op {
+        LiveOpStore => !global_address(args[1]),
+        LiveOpMove => may_hold_pointer(s, args[1], size, word, mem),
         _ => false,
     }
 }
@@ -93,7 +93,7 @@ fn last_barrier(vs: Slice[LiveValue]) -> (isize, isize) {
     let mut moves = false;
     for k in 0..vs.len() {
         let i = vs.len() - 1 - k;
-        let op = code_of(vs[i]);
+        let op = (vs[i].Op as isize);
         match op {
             OpStoreWB | OpMoveWB | OpZeroWB => {
                 if end == 0 {
@@ -123,21 +123,21 @@ fn pass_wb(h: Host) -> () {
     if ffi::is_nil(s) {
         return ()
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if code_of(v) == OpSelectN && bits_of(v) == 1 {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if v.Op == LiveOpSelectN && v.AuxInt == 1 {
                 record_selector(s, v);
             }
         }
     }
     compute_zeroes(s);
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         let mut pending = 0;
-        for v in members(b) {
-            let op = match code_of(v) {
-                OpStore => OpStoreWB,
-                OpMove => OpMoveWB,
-                OpZero => OpZeroWB,
+        for v in b.Values {
+            let op = match v.Op {
+                LiveOpStore => OpStoreWB,
+                LiveOpMove => OpMoveWB,
+                LiveOpZero => OpZeroWB,
                 _ => continue,
             };
             if needs_barrier(s, v) {
@@ -150,14 +150,14 @@ fn pass_wb(h: Host) -> () {
         }
         order_stores(s, b);
         while pending > 0 {
-            let vs = members(b);
+            let vs = b.Values;
             let (start, end) = last_barrier(vs);
             if end == 0 {
-                reject(h, bid(b), -1, "missing pending barrier");
+                reject(h, (b.ID as isize), -1, "missing pending barrier");
             }
             for i in start..end {
-                match code_of(vs[i]) {
-                    OpStoreWB | OpMoveWB | OpZeroWB => {
+                match vs[i].Op {
+                    LiveOpStoreWB | LiveOpMoveWB | LiveOpZeroWB => {
                         pending = pending - 1;
                     },
                     _ => (),

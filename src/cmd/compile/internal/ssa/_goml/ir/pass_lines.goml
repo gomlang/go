@@ -13,12 +13,6 @@ type LineTable = ffi::Ptr[LineTableData];
 #[go_method("PassLines")]
 extern fn new_lines(h: Host) -> LineTable;
 
-#[go_method("PassPosition")]
-extern fn block_position(b: LiveBlock) -> Pos;
-
-#[go_method("PassPosition")]
-extern fn value_position(v: LiveValue) -> Pos;
-
 #[go_method("SameFileAndLine")]
 extern fn same_line(a: Pos, b: Pos) -> bool;
 
@@ -54,22 +48,22 @@ extern fn lines_finish(s: LineTable) -> ();
 
 fn pass_lines(h: Host) -> () {
     let s = new_lines(h);
-    let order = live_postorder(h);
+    let order = h.f.postorder();
     for j in 0..order.len() {
         let b = order[order.len() - 1 - j];
-        let block_stmt = note_position(s, block_position(b));
-        let vs = members(b);
+        let block_stmt = note_position(s, b.Pos);
+        let vs = b.Values;
         let mut i = 0;
         let mut line = no_position(s);
         while i < vs.len() {
-            if note_position(s, value_position(vs[i])) {
+            if note_position(s, vs[i].Pos) {
                 break
             }
             i = i + 1;
         }
         if i == vs.len() {
             // Inherit only when incoming lines agree.
-            for k in 0..pred_count(b) {
+            for k in 0..b.Preds.len() {
                 let (p, _) = pred_at(b, k);
                 let prev = end_line(s, p);
                 if !same_line(prev, line) {
@@ -81,21 +75,21 @@ fn pass_lines(h: Host) -> () {
                 }
             }
             if block_stmt {
-                if missing_pos(s, line) || !same_line(line, block_position(b)) {
+                if missing_pos(s, line) || !same_line(line, b.Pos) {
                     let _ = mark_block(s, b, line, true);
                 }
-                line = block_position(b);
+                line = b.Pos;
             }
             record_end(s, b, line, !block_stmt);
             continue
         }
         i = next_statement(b, i);
-        line = value_position(vs[i]);
+        line = vs[i].Pos;
         default_stmt(vs[i]);
-        if pred_count(b) == 0 {
+        if b.Preds.len() == 0 {
             mark_value(s, vs[i], line, ffi::null(), true);
         } else {
-            for k in 0..pred_count(b) {
+            for k in 0..b.Preds.len() {
                 let (p, _) = pred_at(b, k);
                 if !same_line(end_line(s, p), line) {
                     mark_value(s, vs[i], line, p, true);
@@ -105,9 +99,9 @@ fn pass_lines(h: Host) -> () {
         }
         i = i + 1;
         while i < vs.len() {
-            if note_position(s, value_position(vs[i])) {
+            if note_position(s, vs[i].Pos) {
                 i = next_statement(b, i);
-                let pos = value_position(vs[i]);
+                let pos = vs[i].Pos;
                 if !same_line(pos, line) {
                     mark_value(s, vs[i], line, ffi::null(), false);
                     line = pos;
@@ -117,7 +111,7 @@ fn pass_lines(h: Host) -> () {
             }
             i = i + 1;
         }
-        if block_stmt && !same_line(block_position(b), line) {
+        if block_stmt && !same_line(b.Pos, line) {
             line = mark_block(s, b, line, false);
         }
         record_end(s, b, line, false);

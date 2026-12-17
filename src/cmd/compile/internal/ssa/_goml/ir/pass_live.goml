@@ -9,75 +9,90 @@ use std::ffi;
 // values. Slices capture range bounds at the time of the call, including
 // when a rewrite appends to the same block. No view escapes dispatch.
 
+#[go_type("cmd/compile/internal/ssa", "ID")]
+extern type SSAID: i32;
+
+#[go_type("cmd/compile/internal/ssa", "Op")]
+extern type LiveOp: i32;
+
+#[go_type("cmd/compile/internal/ssa", "BlockKind")]
+extern type LiveBlockKind: u8;
+
+#[go_type("cmd/compile/internal/ssa", "Config")]
+extern struct LiveConfigData {
+    arch: string,
+    RegSize: i64,
+    SoftFloat: bool,
+    hasGReg: bool,
+    unalignedOK: bool,
+    gpRegMask: RegisterMask,
+}
+
+type LiveConfig = ffi::Ptr[LiveConfigData];
+
+#[go_type("cmd/compile/internal/ssa", "Func")]
+extern struct LiveFuncData {
+    Blocks: Slice[LiveBlock],
+    Entry: LiveBlock,
+    Config: LiveConfig,
+    NoSplit: bool,
+}
+
+type LiveFunc = ffi::Ptr[LiveFuncData];
+
+#[go_type("cmd/compile/internal/ssa", "Edge")]
+extern struct LiveEdge {
+    b: LiveBlock,
+    i: isize,
+}
+
 #[go_type("cmd/compile/internal/ssa", "Block")]
-extern type LiveBlockData;
+extern struct LiveBlockData {
+    ID: SSAID,
+    Kind: LiveBlockKind,
+    Values: Slice[LiveValue],
+    Preds: Slice[LiveEdge],
+    Pos: Pos,
+}
 
 type LiveBlock = ffi::Ptr[LiveBlockData];
 
 #[go_type("cmd/compile/internal/ssa", "Value")]
-extern type LiveValueData;
+extern struct LiveValueData {
+    ID: SSAID,
+    Op: LiveOp,
+    Type: Ty,
+    AuxInt: i64,
+    Args: Slice[LiveValue],
+    Block: LiveBlock,
+    Pos: Pos,
+    Uses: i32,
+    mut OnWasmStack: bool,
+}
 
 type LiveValue = ffi::Ptr[LiveValueData];
 
-#[go_method("PassBlocks")]
-extern fn live_blocks(h: Host) -> Slice[LiveBlock];
+extern impl LiveFunc {
+    fn NumValues(self) -> isize;
 
-#[go_method("PassEntry")]
-extern fn live_entry(h: Host) -> LiveBlock;
+    fn postorder(self) -> Slice[LiveBlock];
 
-#[go_method("PassPostorder")]
-extern fn live_postorder(h: Host) -> Slice[LiveBlock];
+    fn invalidateCFG(self) -> ();
+}
 
-#[go_method("PassInvalidate")]
-extern fn invalidate_cfg(h: Host) -> ();
+extern impl Host {
+    fn block(self, id: isize) -> LiveBlock;
+}
 
-#[go_method("PassArch")]
-extern fn pass_arch(h: Host) -> string;
+extern impl LiveBlock {
+    fn ControlValues(self) -> Slice[LiveValue];
+}
 
-#[go_method("PassCount")]
-extern fn live_count(h: Host) -> isize;
+extern impl LiveValue {
+    fn SetArg(self, index: isize, value: LiveValue) -> ();
+}
 
-#[go_method("PassBlock")]
-extern fn live_block(h: Host, id: isize) -> LiveBlock;
-
-#[go_method("PassID")]
-extern fn bid(b: LiveBlock) -> isize;
-
-#[go_method("PassID")]
-extern fn vid(v: LiveValue) -> isize;
-
-#[go_method("PassValues")]
-extern fn members(b: LiveBlock) -> Slice[LiveValue];
-
-#[go_method("PassArgs")]
-extern fn live_args(v: LiveValue) -> Slice[LiveValue];
-
-#[go_method("PassKind")]
-extern fn live_kind(b: LiveBlock) -> isize;
-
-#[go_method("PassCode")]
-extern fn code_of(v: LiveValue) -> isize;
-
-#[go_method("PassBlock")]
-extern fn def_block(v: LiveValue) -> LiveBlock;
-
-#[go_method("PassType")]
-extern fn ty_of(v: LiveValue) -> Ty;
-
-#[go_method("PassBits")]
-extern fn bits_of(v: LiveValue) -> i64;
-
-#[go_method("PassUses")]
-extern fn uses_of(v: LiveValue) -> isize;
-
-#[go_method("PassPred")]
-extern fn pred_at(b: LiveBlock, i: isize) -> (LiveBlock, isize);
-
-#[go_method("PassPredCount")]
-extern fn pred_count(b: LiveBlock) -> isize;
-
-#[go_method("ControlValues")]
-extern fn controls(b: LiveBlock) -> Slice[LiveValue];
-
-#[go_method("SetArg")]
-extern fn set_arg(v: LiveValue, i: isize, a: LiveValue) -> ();
+fn pred_at(b: LiveBlock, i: isize) -> (LiveBlock, isize) {
+    let e = b.Preds[i];
+    (e.b, e.i)
+}

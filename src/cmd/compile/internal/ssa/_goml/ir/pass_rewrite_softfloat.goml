@@ -3,9 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("RewriteSoftFloat")]
-extern fn rw_needs_soft_float(h: Host) -> bool;
-
 #[go_method("RewriteUncache")]
 extern fn rw_uncache(v: LiveValue) -> ();
 
@@ -25,15 +22,15 @@ extern fn rw_aux_type(v: LiveValue) -> Ty;
 extern fn rw_set_aux_type(v: LiveValue, t: Ty) -> ();
 
 fn rw_softfloat(h: Host) -> () {
-    if !rw_needs_soft_float(h) {
+    if !h.f.Config.SoftFloat {
         return ()
     }
     let (u32t, u64t, _, _, _, _, _, _) = rw_types(h);
     let mut wide = false;
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         for v in rw_values(b) {
-            let op = code_of(v);
-            let t = ty_of(v);
+            let op = (v.Op as isize);
+            let t = v.Type;
             if graph_float(t) {
                 rw_uncache(v);
                 match op {
@@ -52,7 +49,7 @@ fn rw_softfloat(h: Host) -> () {
                     },
                     OpConst64F => rw_retag(v, OpConst64, u64t),
                     OpNeg32F | OpNeg64F => {
-                        let a = live_args(v)[0];
+                        let a = v.Args[0];
                         let (xor, literal, ty, mask) = if op == OpNeg32F {
                             (OpXor32, OpConst32, u32t, -(1.to_i64() << 31))
                         } else {
@@ -67,7 +64,7 @@ fn rw_softfloat(h: Host) -> () {
                     OpRound64F => rw_retag(v, OpCopy, u64t),
                     _ => (),
                 }
-                wide = wide || int_byte_size(ty_of(v)) == 8;
+                wide = wide || int_byte_size(v.Type) == 8;
             } else if op == OpStore || op == OpZero || op == OpMove {
                 let aux = rw_aux_type(v);
                 if graph_float(aux) {
@@ -83,7 +80,7 @@ fn rw_softfloat(h: Host) -> () {
             }
         }
     }
-    if wide && register_size(h) == 4 {
+    if wide && h.f.Config.RegSize == 4 {
         rw_decompose_builtin(h);
         apply_rewrite(h, "dec64", true);
     }

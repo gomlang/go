@@ -99,7 +99,7 @@ func TestGoMLRegSpillLive(t *testing.T) {
 		Bloc("exit", Exit("m")))
 	f.f.setHome(f.values["x"], &c.config.registers[0])
 	a, b, save := f.values["a"].ID, f.values["b"].ID, f.values["save"].ID
-	r := &GoMLRegAllocator{}
+	r := newGoMLRegAllocator()
 	r.s.f = f.f
 	r.s.spillLive = make([][]ID, f.f.NumBlocks())
 	r.s.spillLive[f.blocks["body"].ID] = []ID{b, b}

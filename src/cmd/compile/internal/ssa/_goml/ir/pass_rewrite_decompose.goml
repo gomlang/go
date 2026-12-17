@@ -55,7 +55,7 @@ fn rw_user_kind(t: Ty) -> isize {
 // distribute debug names. Float values remain whole even on 32-bit targets.
 
 fn rw_builtin_kind(h: Host, t: Ty) -> isize {
-    if int_result(t) && int_byte_size(t) > register_size(h) {
+    if int_result(t) && int_byte_size(t) > h.f.Config.RegSize {
         return OpInt64Make
     }
     if is_complex(t) {
@@ -74,11 +74,11 @@ fn rw_builtin_kind(h: Host, t: Ty) -> isize {
 }
 
 fn rw_oversized(h: Host, t: Ty) -> bool {
-    !graph_float(t) && int_byte_size(t) > register_size(h) && !rw_simd(t)
+    !graph_float(t) && int_byte_size(t) > h.f.Config.RegSize && !rw_simd(t)
 }
 
 fn rw_fields(h: Host, v: LiveValue, kind: isize) -> Vec[RWField] {
-    let t = ty_of(v);
+    let t = v.Type;
     let fields: Vec[RWField] = Vec::new();
     let (u32t, _, i32t, f32t, f64t, word, ptr, uintptr) = rw_types(h);
     match kind {
@@ -136,7 +136,7 @@ fn rw_fields(h: Host, v: LiveValue, kind: isize) -> Vec[RWField] {
 // a projection may refer back to the constructor that replaces v.
 
 fn rw_split_phi(h: Host, v: LiveValue, user: bool) -> () {
-    let t = ty_of(v);
+    let t = v.Type;
     let kind = if user {
         rw_user_kind(t)
     } else {
@@ -157,7 +157,7 @@ fn rw_split_phi(h: Host, v: LiveValue, user: bool) -> () {
     for field in fields {
         phis.push(rw_new_phi(v, field.ty));
     }
-    for a in live_args(v) {
+    for a in v.Args {
         for i in 0..fields.len() {
             let f = fields[i];
             rw_add_arg(phis[i], rw_project(v, a, f.op, f.ty, f.aux));
@@ -175,9 +175,9 @@ fn rw_split_phi(h: Host, v: LiveValue, user: bool) -> () {
 }
 
 fn rw_split_phis(h: Host, user: bool) -> () {
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         for v in rw_values(b) {
-            if code_of(v) == OpPhi {
+            if v.Op == LiveOpPhi {
                 rw_split_phi(h, v, user);
             }
         }
@@ -242,8 +242,8 @@ fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
     }
     let keep: Vec[LiveValue] = Vec::new();
     for v in rw_named(h, slot) {
-        let args = live_args(v);
-        if code_of(v) != kind || (kind == OpStructMake && args.len() != children.len()) {
+        let args = v.Args;
+        if (v.Op as isize) != kind || (kind == OpStructMake && args.len() != children.len()) {
             keep.push(v);
             continue
         }
@@ -314,7 +314,7 @@ fn rw_delete_named(h: Host, removed: Vec[(isize, isize)]) -> isize {
         let mut k = last;
         while k > 0 {
             k -= 1;
-            if code_of(vs[k]) == OpInvalid {
+            if vs[k].Op == LiveOpInvalid {
                 last -= 1;
                 vs[k] = vs[last];
                 vs[last] = ffi::null();
@@ -339,7 +339,7 @@ fn rw_decompose_builtin(h: Host) -> () {
     rw_split_phis(h, false);
     // Name resolution below still needs the original dead values.
     apply_rewrite(h, "dec", false);
-    if register_size(h) == 4 {
+    if h.f.Config.RegSize == 4 {
         apply_rewrite(h, "dec64", false);
     }
     let extra: Vec[RWSlot] = Vec::new();
@@ -364,8 +364,8 @@ fn rw_decompose_builtin(h: Host) -> () {
         let vs = rw_named(h, slot);
         for j in 0..vs.len() {
             let v = vs[j];
-            if code_of(v) == kind {
-                let args = live_args(v);
+            if (v.Op as isize) == kind {
+                let args = v.Args;
                 for k in 0..parts.len() {
                     rw_append_named(h, parts[k], args[k]);
                 }

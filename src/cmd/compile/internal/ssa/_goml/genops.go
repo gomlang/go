@@ -279,7 +279,7 @@ fn target_ranges(arch: string) -> (isize, isize, isize, isize) {
 	// The full metadata is available through opcodeTable. Materialize
 	// symbolic constants only for opcodes named by a GoML consumer.
 	used := make(map[string]bool)
-	re := regexp.MustCompile(`\b(Op|Block|aux)[a-zA-Z0-9_]+\b`)
+	re := regexp.MustCompile(`\b((Live)?(Op|Block)|aux)[a-zA-Z0-9_]+\b`)
 	scan := func(text []byte) {
 		for _, s := range re.FindAllString(string(text), -1) {
 			used[s] = true
@@ -301,6 +301,16 @@ fn target_ranges(arch: string) -> (isize, isize, isize, isize) {
 		for i, name := range group {
 			if used[name] {
 				fmt.Fprintf(&buf, "const %s: isize = %d;\n\n", name, i)
+			}
+		}
+	}
+	for _, group := range []struct {
+		names []string
+		typ   string
+	}{{ops, "LiveOp"}, {blocks, "LiveBlockKind"}} {
+		for _, name := range group.names {
+			if used["Live"+name] {
+				fmt.Fprintf(&buf, "#[go_const(\"cmd/compile/internal/ssa\", %q)]\nextern const Live%s: %s;\n\n", name, name, group.typ)
 			}
 		}
 	}

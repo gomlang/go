@@ -45,13 +45,13 @@ fn cpu_required(t: Ty, avx: u32, avx512: u32) -> u32 {
 
 fn cpu_incoming(b: LiveBlock, effects: Vec[CPUFlow], first: bool) -> u32 {
     let mut bits: u32 = 0xffffffff;
-    for i in 0..pred_count(b) {
+    for i in 0..b.Preds.len() {
         let (p, slot) = pred_at(b, i);
-        let prior = effects[bid(p)];
+        let prior = effects[p.ID as isize];
         if first && !prior.seen {
             continue
         }
-        if live_kind(p) == BlockIf && slot == 1 {
+        if p.Kind == LiveBlockIf && slot == 1 {
             bits &= prior.no;
         } else {
             bits &= prior.yes;
@@ -80,8 +80,8 @@ fn pass_cpu(h: Host) -> () {
     if !enabled {
         return ()
     }
-    let order = live_postorder(h);
-    let entry = bid(live_entry(h));
+    let order = h.f.postorder();
+    let entry = (h.f.Entry.ID as isize);
     let effects: Vec[CPUFlow] = Vec::with_capacity(n);
     for _ in 0..n {
         effects.push(CPUFlow { seen: false, incoming: 0, internal: 0, yes: 0, no: 0 });
@@ -89,7 +89,7 @@ fn pass_cpu(h: Host) -> () {
     for i in 0..order.len() {
         let b = order[order.len() - 1 - i];
         let mut bits: u32 = 0;
-        if bid(b) == entry {
+        if (b.ID as isize) == entry {
             for t in cpu_signature(h) {
                 bits |= cpu_required(t, avx, avx512);
             }
@@ -98,8 +98,8 @@ fn pass_cpu(h: Host) -> () {
         }
         let start = bits;
         let mut internal: u32 = 0;
-        for v in members(b) {
-            let t = ty_of(v);
+        for v in b.Values {
+            let t = v.Type;
             if is_results(t) {
                 for j in 0..result_count(t) {
                     bits |= cpu_required(graph_field(t, j), avx, avx512);
@@ -109,7 +109,7 @@ fn pass_cpu(h: Host) -> () {
             }
         }
         bits |= internal;
-        effects[bid(b)] = cpu_outgoing(b, start, internal, bits);
+        effects[b.ID as isize] = cpu_outgoing(b, start, internal, bits);
         cpu_write(b, bits, true);
     }
     // Irreducible graphs can refine an earlier estimate. Revisit the
@@ -118,7 +118,7 @@ fn pass_cpu(h: Host) -> () {
         let mut changed = false;
         for i in 0..order.len() {
             let b = order[order.len() - 1 - i];
-            let id = bid(b);
+            let id = (b.ID as isize);
             if id == entry {
                 continue
             }
@@ -150,7 +150,7 @@ fn pass_cpu(h: Host) -> () {
         }
     }
     if debug > 0 {
-        for b in live_blocks(h) {
+        for b in h.f.Blocks {
             cpu_summary(b);
         }
     }

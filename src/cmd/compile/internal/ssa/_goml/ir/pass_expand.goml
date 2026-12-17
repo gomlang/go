@@ -47,23 +47,25 @@ fn pass_expand(h: Host) -> () {
     let results: Vec[LiveValue] = Vec::new();
     let exits: Vec[LiveBlock] = Vec::new();
     let mut mem: LiveValue = ffi::null();
-    for b in live_blocks(h) {
-        for v in members(b) {
-            match code_of(v) {
-                OpInitMem => {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            match v.Op {
+                LiveOpInitMem => {
                     mem = v;
                 },
-                OpClosureLECall | OpInterLECall | OpStaticLECall | OpTailLECall => calls.push(v),
-                OpArg => args.push(v),
-                OpStore => if code_of(live_args(v)[1]) == OpSelectN {
+                LiveOpClosureLECall | LiveOpInterLECall | LiveOpStaticLECall | LiveOpTailLECall => calls.push(
+                    v,
+                ),
+                LiveOpArg => args.push(v),
+                LiveOpStore => if v.Args[1].Op == LiveOpSelectN {
                     remember_wide(s, v);
                 },
-                OpSelectN => if graph_memory(ty_of(v)) {
+                LiveOpSelectN => if graph_memory(v.Type) {
                     memory_result(s, v);
                 } else {
                     results.push(v);
                 },
-                OpSelectNAddr => expand_address(s, v),
+                LiveOpSelectNAddr => expand_address(s, v),
                 _ => (),
             };
         }
@@ -75,16 +77,16 @@ fn pass_expand(h: Host) -> () {
         expand_argument(s, v, mem);
     }
     for v in results {
-        if code_of(v) != OpInvalid {
+        if v.Op != LiveOpInvalid {
             expand_result(s, v);
         }
     }
     for v in calls {
-        match code_of(v) {
-            OpStaticLECall => expand_call(s, v, OpStaticCall, 0),
-            OpTailLECall => expand_call(s, v, OpTailCall, 0),
-            OpClosureLECall => expand_call(s, v, OpClosureCall, 2),
-            OpInterLECall => expand_call(s, v, OpInterCall, 1),
+        match v.Op {
+            LiveOpStaticLECall => expand_call(s, v, OpStaticCall, 0),
+            LiveOpTailLECall => expand_call(s, v, OpTailCall, 0),
+            LiveOpClosureLECall => expand_call(s, v, OpClosureCall, 2),
+            LiveOpInterLECall => expand_call(s, v, OpInterCall, 1),
             _ => (),
         };
     }

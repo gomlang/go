@@ -13,7 +13,7 @@ import (
 )
 
 //go:generate go run _goml/genops.go
-//go:generate go run ../_gomlgen/main.go
+//go:generate goml export-go --in-package _goml
 
 // GoMLHost is owned by one invocation of Compile. The graph contains IDs,
 // never pointers to mutable blocks/values. Types, symbols and opaque target
@@ -57,8 +57,6 @@ func (h *GoMLHost) Reject(b, v int, rule string) {
 	}
 	panic(fmt.Sprintf("GoML SSA %s after %s (%s) b%d v%d: %s", h.f.Name, h.step, h.stage, b, v, rule))
 }
-
-func (h *GoMLHost) Mode() int { return h.mode }
 
 func (h *GoMLHost) NextPass() string {
 	for h.cursor < len(passes) {
@@ -218,9 +216,6 @@ func (h *GoMLHost) CheckDeadInvalid() {
 }
 
 func (h *GoMLHost) ClobbersFlags(id int) bool { return h.value(id).clobbersFlags() }
-func (h *GoMLHost) RegisterSize() int64       { return h.f.Config.RegSize }
-
-func (h *GoMLHost) HasGRegister() bool { return h.f.Config.hasGReg }
 
 func (h *GoMLHost) RegisterCount() int { return len(h.f.Config.registers) }
 

@@ -45,8 +45,8 @@ fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMov
         let (loc, id, pos) = edge_start(e, i);
         pending.push(EdgeMove { loc, id, reference: EdgeLiveIn, pos });
     }
-    for v in members(b) {
-        if code_of(v) != OpPhi {
+    for v in b.Values {
+        if v.Op != LiveOpPhi {
             break
         }
         let (loc, allocated) = edge_home(e, v);
@@ -54,9 +54,9 @@ fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMov
             pending.push(
                 EdgeMove {
                     loc,
-                    id: vid(live_args(v)[slot]),
+                    id: (v.Args[slot].ID as isize),
                     reference: EdgePhi(v, slot),
-                    pos: value_position(v),
+                    pos: v.Pos,
                 },
             );
         }
@@ -71,7 +71,7 @@ fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMov
 
 fn edge_splice(d: EdgeMove, c: LiveValue) -> () {
     if let EdgePhi(phi, i) = d.reference {
-        set_arg(phi, i, c);
+        phi.SetArg(i, c);
     }
 }
 
@@ -93,7 +93,7 @@ fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
         candidates = mask & remat;
     }
     if candidates != 0 {
-        return edge_register(e, reg_pick(candidates))
+        return edge_register(e, (pick_reg(candidates as RegisterMask) as isize))
     }
     for i in 0..edge_cached_count(e) {
         let id = edge_cached_id(e, i);
@@ -104,8 +104,8 @@ fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
                 continue
             }
             if !place_rematerializable(c) {
-                let pos = value_position(c);
-                let saved = edge_new(e, pos, OpStoreReg, ty_of(c), c);
+                let pos = c.Pos;
+                let saved = edge_new(e, pos, OpStoreReg, c.Type, c);
                 let slot = edge_slot(e, c);
                 edge_set(e, slot, id, saved, false, pos);
                 if t.trace {
@@ -161,7 +161,7 @@ fn edge_to_register(
         } else {
             OpLoadReg
         };
-        return edge_new(e, pos, op, ty_of(c), c)
+        return edge_new(e, pos, op, c.Type, c)
     }
     // The instruction may not be able to write directly to this register.
     // Reuse an existing register or materialize into a temporary first.
@@ -169,13 +169,13 @@ fn edge_to_register(
         return place_copy_into(v, t.pred)
     }
     if in_reg {
-        return edge_new(e, pos, OpCopy, ty_of(c), c)
+        return edge_new(e, pos, OpCopy, c.Type, c)
     }
     let x = place_copy_into(v, t.pred);
-    let tmp = edge_temp(t, ty_of(x));
+    let tmp = edge_temp(t, x.Type);
     edge_erase(e, tmp);
     edge_set(e, tmp, id, x, false, pos);
-    edge_new(e, pos, OpCopy, ty_of(x), x)
+    edge_new(e, pos, OpCopy, x.Type, x)
 }
 
 fn edge_to_stack(
@@ -192,9 +192,9 @@ fn edge_to_stack(
     let mut x = c;
     if remat || !in_reg {
         let ty = if remat {
-            ty_of(v)
+            v.Type
         } else {
-            ty_of(c)
+            c.Type
         };
         let tmp = edge_temp(t, ty);
         edge_erase(e, tmp);
@@ -243,7 +243,7 @@ fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
         edge_to_stack(t, d.id, slot_type, pos, v, remat, c, in_reg)
     };
     edge_set(e, d.loc, d.id, x, true, pos);
-    if code_of(x) == OpLoadReg {
+    if x.Op == LiveOpLoadReg {
         edge_check_load(e, d.loc, x, false);
     }
     edge_splice(d, x);
@@ -256,7 +256,7 @@ fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
 fn edge_break_cycle(t: EdgeTransfer, d: EdgeMove) -> () {
     let e = t.index;
     let (id, c) = edge_contents(e, d.loc);
-    let tmp = edge_temp(t, ty_of(c));
+    let tmp = edge_temp(t, c.Type);
     if t.trace {
         edge_trace_cycle(e, d.loc, id, c);
     }
@@ -268,7 +268,7 @@ fn edge_break_cycle(t: EdgeTransfer, d: EdgeMove) -> () {
     } else {
         OpLoadReg
     };
-    let x = edge_new(e, pos, op, ty_of(c), c);
+    let x = edge_new(e, pos, op, c.Type, c);
     edge_set(e, tmp, id, x, false, pos);
     if op == OpLoadReg {
         edge_check_load(e, tmp, x, true);
@@ -306,8 +306,8 @@ fn reg_edges(s: RegAllocator) -> () {
     let e = edge_index(s);
     let trace = edge_trace(e, false);
     let pending: Vec[EdgeMove] = Vec::new();
-    for b in reg_order(s) {
-        let n = pred_count(b);
+    for b in s.s.visitOrder {
+        let n = b.Preds.len();
         if n <= 1 {
             continue
         }

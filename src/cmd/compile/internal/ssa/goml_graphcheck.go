@@ -18,7 +18,6 @@ func (h *GoMLHost) GraphDominates(def, use int) bool {
 
 func (h *GoMLHost) GraphWordType(t *types.Type) bool { return t == h.f.Config.Types.Uintptr }
 func (h *GoMLHost) GraphIntType(t *types.Type) bool  { return t == h.f.Config.Types.Int }
-func (h *GoMLHost) GraphSoftFloat() bool             { return h.f.Config.SoftFloat }
 
 func (h *GoMLHost) GraphVarDef(aux Aux) bool {
 	n, ok := aux.(*ir.Name)

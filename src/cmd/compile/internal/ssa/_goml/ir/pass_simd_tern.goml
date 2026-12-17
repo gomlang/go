@@ -54,8 +54,8 @@ fn tern_table(tree: LogicTree, v: LiveValue, vars: Vec[LiveValue]) -> u8 {
     if rw_same(v, vars[2]) {
         return 0xaa
     }
-    let op = tree.tags[vid(v)] & (-1 ^ tree.interior);
-    let args = live_args(v);
+    let op = tree.tags[v.ID as isize] & (-1 ^ tree.interior);
+    let args = v.Args;
     let a = tern_table(tree, args[0], vars);
     if op == tree.negative {
         return a ^ 255
@@ -111,12 +111,12 @@ fn tern_combine(a: Vec[LiveValue], b: Vec[LiveValue]) -> (Vec[LiveValue], bool) 
 // cannot absorb both expressions, materialize eligible children first.
 
 fn tern_visit(tree: LogicTree, v: LiveValue) -> Vec[LiveValue] {
-    let tag = tree.tags[vid(v)];
+    let tag = tree.tags[v.ID as isize];
     if tag == tree.interior {
         return Vec::from_array([v])
     }
     let available = tern_available(v);
-    let args = live_args(v);
+    let args = v.Args;
     let left = args[0];
     let mut vars = tern_visit(tree, left);
     if (tag & tree.negative) == tree.negative {
@@ -169,24 +169,24 @@ fn pass_tern(h: Host) -> () {
     if !enabled {
         return ()
     }
-    let n = live_count(h);
+    let n = h.f.NumValues();
     let tags: Vec[isize] = Vec::with_capacity(n);
     for _ in 0..n {
         tags.push(0);
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
+    for b in h.f.Blocks {
+        for v in b.Values {
             let tag = tern_classify(v);
-            let args = live_args(v);
+            let args = v.Args;
             if tag == conjunction || tag == disjunction || tag == and_not || tag == exclusive {
-                let right = vid(args[1]);
+                let right = (args[1].ID as isize);
                 tags[right] = tags[right] | interior;
             } else if tag != negative {
                 continue
             }
-            let left = vid(args[0]);
+            let left = (args[0].ID as isize);
             tags[left] = tags[left] | interior;
-            tags[vid(v)] = tags[vid(v)] | tag;
+            tags[v.ID as isize] = tags[v.ID as isize] | tag;
         }
     }
     let tree = LogicTree {
@@ -216,7 +216,7 @@ fn pass_tern(h: Host) -> () {
     }
     for root in roots {
         if debug {
-            tern_trace(root, tags[vid(root)], true);
+            tern_trace(root, tags[root.ID as isize], true);
         }
         let _ = tern_visit(tree, root);
     }

@@ -35,7 +35,7 @@ func regEdgeFixture(t *testing.T, phis ...valu) (*GoMLRegAllocator, fun) {
 		Bloc("left", Goto("join")),
 		Bloc("right", Goto("join")),
 		Bloc("join", join...))
-	r := &GoMLRegAllocator{}
+	r := newGoMLRegAllocator()
 	r.s.initRegisters(g.f)
 	r.s.initBlocks()
 	t.Cleanup(r.s.close)
@@ -60,7 +60,7 @@ func TestGoMLRegEdgeCycle(t *testing.T) {
 		r, g := regEdgeFixture(t,
 			Valu("a", OpPhi, i, 0, nil, "y", "y"),
 			Valu("b", OpPhi, i, 0, nil, "x", "x"))
-		s := &r.s
+		s := r.s
 		s.allocatable = 7
 		if spill {
 			s.allocatable = 3
@@ -100,7 +100,7 @@ func TestGoMLRegEdgeStack(t *testing.T) {
 	c := testConfig(t)
 	wide, narrow := c.config.Types.Int64, c.config.Types.Int32
 	r, g := regEdgeFixture(t, Valu("a", OpPhi, narrow, 0, nil, "x", "x"))
-	s := &r.s
+	s := r.s
 	s.allocatable = 1
 	x, z, a := g.values["x"], g.values["z"], g.values["a"]
 	join := g.blocks["join"]
@@ -132,7 +132,7 @@ func TestGoMLRegEdgeStack(t *testing.T) {
 func TestGoMLRegEdgeIncompatibleOutput(t *testing.T) {
 	i := testConfig(t).config.Types.Int64
 	r, g := regEdgeFixture(t, Valu("a", OpPhi, i, 0, nil, "z", "z"))
-	s := &r.s
+	s := r.s
 	z, a := g.values["z"], g.values["a"]
 	left, right := g.blocks["left"], g.blocks["right"]
 	// MOVQconst cannot write the requested vector register. Only the
@@ -158,7 +158,7 @@ func TestGoMLRegEdgeSpillDominance(t *testing.T) {
 	c := testConfig(t)
 	i := c.config.Types.Int64
 	r, g := regEdgeFixture(t, Valu("a", OpPhi, i, 0, nil, "x", "x"))
-	s := &r.s
+	s := r.s
 	x, a := g.values["x"], g.values["a"]
 	left, right := g.blocks["left"], g.blocks["right"]
 	// The spill dominates the left edge only, even though stack liveness

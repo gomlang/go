@@ -23,7 +23,7 @@ type GoMLFlowLoop = loop
 type GoMLFlowEntry = liveInfo
 
 func (r *GoMLRegAllocator) FlowInit() *GoMLRegFlow {
-	s := &r.s
+	s := r.s
 	f := s.f
 	s.live = make([][]liveInfo, f.NumBlocks())
 	s.desired = make([]desiredState, f.NumBlocks())

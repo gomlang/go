@@ -9,17 +9,8 @@ use std::ffi;
 // value before allocation, while the cached value is its current copy.
 // Only residents may index the table of pre-allocation use lists.
 
-#[go_method("InitBlocks")]
-extern fn reg_init_blocks(s: RegAllocator) -> ();
-
 #[go_method("Wasm")]
 extern fn reg_wasm(s: RegAllocator) -> bool;
-
-#[go_method("RegOnStack")]
-extern fn reg_on_stack(v: LiveValue) -> bool;
-
-#[go_method("RegMarkStack")]
-extern fn reg_mark_stack(v: LiveValue) -> ();
 
 #[go_method("ClearLive")]
 extern fn reg_clear_live(s: RegAllocator) -> ();
@@ -29,27 +20,6 @@ extern fn reg_add_live(s: RegAllocator, v: LiveValue) -> ();
 
 #[go_method("Live")]
 extern fn reg_live(s: RegAllocator, v: LiveValue) -> bool;
-
-#[go_method("Allocatable")]
-extern fn reg_allowed(s: RegAllocator) -> u64;
-
-#[go_method("Used")]
-extern fn reg_used(s: RegAllocator) -> u64;
-
-#[go_method("Protected")]
-extern fn reg_protected(s: RegAllocator) -> u64;
-
-#[go_method("Temporary")]
-extern fn reg_temporary(s: RegAllocator) -> u64;
-
-#[go_method("MarkTemporary")]
-extern fn reg_set_temporary(s: RegAllocator, mask: u64) -> ();
-
-#[go_method("Protect")]
-extern fn reg_protect(s: RegAllocator, mask: u64) -> ();
-
-#[go_method("Compatible")]
-extern fn reg_compatible(s: RegAllocator, v: LiveValue) -> u64;
 
 #[go_method("Held")]
 extern fn reg_held(s: RegAllocator, v: LiveValue) -> u64;
@@ -66,9 +36,6 @@ extern fn reg_cached(s: RegAllocator, n: isize) -> LiveValue;
 #[go_method("NextUse")]
 extern fn reg_distance(s: RegAllocator, v: LiveValue) -> isize;
 
-#[go_method("Touch")]
-extern fn reg_touch(s: RegAllocator, n: isize) -> ();
-
 #[go_method("EntryMasks")]
 extern fn reg_entry_masks(s: RegAllocator) -> (u64, u64);
 
@@ -81,29 +48,14 @@ extern fn reg_record_copy(s: RegAllocator, v: LiveValue) -> ();
 #[go_method("TraceMove")]
 extern fn reg_trace_move(s: RegAllocator, v: LiveValue, c: LiveValue, n: isize) -> ();
 
-#[go_method("AssignHome")]
-extern fn reg_home(s: RegAllocator, n: isize, v: LiveValue, c: LiveValue) -> ();
-
-#[go_method("SetOriginal")]
-extern fn reg_set_original(s: RegAllocator, c: LiveValue, v: LiveValue) -> ();
-
-#[go_method("Release")]
-extern fn reg_release(s: RegAllocator, mask: u64) -> ();
-
 #[go_method("Materialize")]
 extern fn reg_materialize(s: RegAllocator, v: LiveValue, p: Pos) -> LiveValue;
 
 #[go_method("Move")]
 extern fn reg_move(s: RegAllocator, v: LiveValue, c: LiveValue, p: Pos) -> LiveValue;
 
-#[go_method("Current")]
-extern fn reg_current(s: RegAllocator) -> LiveBlock;
-
 #[go_method("Load")]
 extern fn reg_load(s: RegAllocator, v: LiveValue, spill: LiveValue, p: Pos) -> LiveValue;
-
-#[go_method("StackPointer")]
-extern fn reg_sp(s: RegAllocator) -> isize;
 
 #[go_method("GRegister")]
 extern fn reg_g(s: RegAllocator) -> isize;
@@ -119,7 +71,7 @@ fn reg_bit(n: isize) -> u64 {
 }
 
 fn reg_except(mask: u64, remove: u64) -> u64 {
-    mask & ((0.to_u64() - 1) ^ remove)
+    mask & ~remove
 }
 
 fn reg_single(mask: u64) -> bool {
@@ -130,24 +82,24 @@ fn reg_single(mask: u64) -> bool {
 // A scheduled instruction that stays in a register breaks the chain.
 
 fn reg_wasm_stack(h: Host, s: RegAllocator) -> () {
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         reg_clear_live(s);
-        for c in controls(b) {
-            if uses_of(c) == 1 && !is_generic_op(code_of(c)) {
+        for c in b.ControlValues() {
+            if c.Uses == 1 && !is_generic_op((c.Op as isize)) {
                 reg_add_live(s, c);
             }
         }
-        let vs = members(b);
+        let vs = b.Values;
         for k in 0..vs.len() {
             let v = vs[vs.len() - 1 - k];
             if reg_live(s, v) {
-                reg_mark_stack(v);
+                v.OnWasmStack = true;
             } else {
                 reg_clear_live(s);
             }
-            for a in live_args(v) {
-                if uses_of(a) == 1 && bid(def_block(a)) == bid(b) && !graph_memory(ty_of(a))
-                    && !is_generic_op(code_of(a)) {
+            for a in v.Args {
+                if a.Uses == 1 && a.Block.ID == b.ID && !graph_memory(a.Type)
+                    && !is_generic_op((a.Op as isize)) {
                     reg_add_live(s, a);
                 }
             }
@@ -160,24 +112,25 @@ fn reg_wasm_stack(h: Host, s: RegAllocator) -> () {
 // target register order. Re-read the file after every eviction.
 
 fn reg_choose(s: RegAllocator, requested: u64, v: LiveValue) -> isize {
-    if reg_on_stack(v) {
+    if v.OnWasmStack {
         return RegNone
     }
-    let mask = reg_except(requested & reg_allowed(s), reg_protected(s));
+    let state = s.s;
+    let mask = (requested as RegisterMask) & state.allocatable & ~state.nospill;
     if mask == 0 {
         reg_bad(s, v, "no register available");
     }
-    let free = reg_except(mask, reg_used(s));
+    let free = mask & ~state.used;
     if free != 0 {
-        let n = reg_pick(free);
-        reg_touch(s, n);
-        return n
+        let r = pick_reg(free);
+        state.usedSinceBlockStart |= (1 as RegisterMask) << (r as isize);
+        return r as isize
     }
-    let mut remain = mask;
+    let mut remain = mask as u64;
     let mut n = RegNone;
     let mut farthest = -1;
     while remain != 0 {
-        let t = reg_pick(remain);
+        let t = (pick_reg(remain as RegisterMask) as isize);
         remain = remain & (remain - 1);
         let d = reg_distance(s, reg_resident(s, t));
         if d > farthest {
@@ -189,19 +142,19 @@ fn reg_choose(s: RegAllocator, requested: u64, v: LiveValue) -> isize {
         reg_bad(s, v, "no spill candidate");
     }
     if reg_wasm(s) {
-        reg_free(s, n);
+        state.freeReg(n as Register);
         return n
     }
     let old = reg_resident(s, n);
-    let move = reg_except(reg_available(s, old), reg_temporary(s) | reg_bit(n));
+    let move = reg_except(reg_available(s, old), (state.tmpused as u64) | reg_bit(n));
     if move != 0 && !reg_remat(s, old) && reg_single(reg_held(s, old)) {
-        reg_touch(s, n);
-        let dest = reg_pick(move);
-        let c = reg_move(s, old, reg_cached(s, n), value_position(old));
+        state.usedSinceBlockStart |= reg_bit(n) as RegisterMask;
+        let dest = (pick_reg(move as RegisterMask) as isize);
+        let c = reg_move(s, old, reg_cached(s, n), old.Pos);
         reg_record_copy(s, c);
         reg_trace_move(s, old, c, dest);
-        reg_set_original(s, c, old);
-        reg_home(s, dest, old, c);
+        state.setOrig(c, old);
+        state.assignReg(dest as Register, old, c);
     }
     let (start, touched) = reg_entry_masks(s);
     // Match allocReg's literal comparison, including its treatment of
@@ -209,8 +162,8 @@ fn reg_choose(s: RegAllocator, requested: u64, v: LiveValue) -> isize {
     if (touched & reg_bit(n)) == 0 && (start & reg_bit(n)) == 1 {
         reg_forget_entry(s, n);
     }
-    reg_free(s, n);
-    reg_touch(s, n);
+    state.freeReg(n as Register);
+    state.usedSinceBlockStart |= reg_bit(n) as RegisterMask;
     n
 }
 
@@ -219,7 +172,7 @@ fn reg_read(s: RegAllocator, v: LiveValue, n: isize) -> LiveValue {
     if !rw_same(reg_resident(s, n), v) || ffi::is_nil(c) {
         reg_bad(s, v, "inconsistent register contents");
     }
-    reg_touch(s, n);
+    s.s.usedSinceBlockStart |= reg_bit(n) as RegisterMask;
     c
 }
 
@@ -229,10 +182,10 @@ fn reg_read(s: RegAllocator, v: LiveValue, n: isize) -> LiveValue {
 fn reg_recover(s: RegAllocator, v: LiveValue, mask: u64, stack: bool, p: Pos) -> LiveValue {
     let held = reg_held(s, v);
     if held != 0 {
-        let current = if reg_except(held, reg_allowed(s)) != 0 {
+        let current = if reg_except(held, (s.s.allocatable as u64)) != 0 {
             v
         } else {
-            reg_read(s, v, reg_pick(held))
+            reg_read(s, v, (pick_reg(held as RegisterMask) as isize))
         };
         return reg_move(s, v, current, p)
     }
@@ -240,39 +193,39 @@ fn reg_recover(s: RegAllocator, v: LiveValue, mask: u64, stack: bool, p: Pos) ->
         let c = reg_materialize(s, v, p);
         let (_, source) = reg_output(reg_spec(s, c), 0);
         if (mask & source) == 0 && !stack {
-            reg_set_original(s, c, v);
-            reg_home(s, reg_choose(s, source, v), v, c);
+            s.s.setOrig(c, v);
+            s.s.assignReg(reg_choose(s, source, v) as Register, v, c);
             return reg_move(s, v, c, p)
         }
         return c
     }
-    let spill = reg_spill_at(s, v, reg_current(s));
+    let spill = reg_spill_at(s, v, s.s.curBlock);
     reg_load(s, v, spill, p)
 }
 
 fn reg_require(s: RegAllocator, v: LiveValue, mask: u64, pin: bool, p: Pos) -> LiveValue {
     if reg_wasm(s) && place_rematerializable(v) {
         let c = reg_materialize(s, v, p);
-        reg_mark_stack(c);
-        reg_set_original(s, c, v);
+        c.OnWasmStack = true;
+        s.s.setOrig(c, v);
         return c
     }
-    if reg_on_stack(v) {
+    if v.OnWasmStack {
         return v
     }
     let held = reg_held(s, v) & mask;
     if held != 0 {
-        let sp = reg_sp(s);
+        let sp = (s.s.SPReg as isize);
         let n = if (held & reg_bit(sp)) != 0 {
             sp
         } else {
-            reg_pick(held)
+            (pick_reg(held as RegisterMask) as isize)
         };
-        if (reg_allowed(s) & reg_bit(n)) == 0 {
+        if ((s.s.allocatable as u64) & reg_bit(n)) == 0 {
             return v
         }
         if pin {
-            reg_protect(s, reg_protected(s) | reg_bit(n));
+            s.s.nospill |= reg_bit(n) as RegisterMask;
         }
         return reg_read(s, v, n)
     }
@@ -283,17 +236,17 @@ fn reg_require(s: RegAllocator, v: LiveValue, mask: u64, pin: bool, p: Pos) -> L
         reg_choose(s, mask, v)
     };
     let c = reg_recover(s, v, mask, stack, reg_non_stmt(p));
-    reg_set_original(s, c, v);
+    s.s.setOrig(c, v);
     if stack {
-        reg_mark_stack(c);
+        c.OnWasmStack = true;
         return c
     }
-    reg_home(s, n, v, c);
-    if code_of(c) == OpLoadReg && n == reg_g(s) {
+    s.s.assignReg(n as Register, v, c);
+    if c.Op == LiveOpLoadReg && n == reg_g(s) {
         reg_bad(s, c, "reload targeting g");
     }
     if pin {
-        reg_protect(s, reg_protected(s) | reg_bit(n));
+        s.s.nospill |= reg_bit(n) as RegisterMask;
     }
     c
 }

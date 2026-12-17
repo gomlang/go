@@ -83,29 +83,29 @@ fn pass_prove(h: Host) -> () {
         if ffi::is_nil(ind) {
             break
         }
-        if live_args(ind).len() != 2 {
-            reject(h, bid(def_block(ind)), vid(ind), "unexpected induction arity");
+        if ind.Args.len() != 2 {
+            reject(h, (ind.Block.ID as isize), (ind.ID as isize), "unexpected induction arity");
         }
-        if uses_of(ind) != 2 || uses_of(next) != 1 {
+        if ind.Uses != 2 || next.Uses != 1 {
             bind_induction(s, i);
         }
         i = i + 1;
     }
     proof_checkpoint(s);
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if uses_of(v) == 0 {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if v.Uses == 0 {
                 continue
             }
-            match code_of(v) {
-                OpSliceLen => record_slice(s, v, false),
-                OpSliceCap => record_slice(s, v, true),
+            match v.Op {
+                LiveOpSliceLen => record_slice(s, v, false),
+                LiveOpSliceCap => record_slice(s, v, true),
                 _ => (),
             };
         }
     }
     let work: Vec[ProofTask] = Vec::new();
-    work.push(EnterBlock(live_entry(h)));
+    work.push(EnterBlock(h.f.Entry));
     while let Some(task) = work.pop() {
         match task {
             RestoreFacts => proof_restore(s),
@@ -121,7 +121,7 @@ fn pass_prove(h: Host) -> () {
                     proof_restore(s);
                 } else {
                     proof_topo(s, b);
-                    for v in members(b) {
+                    for v in b.Values {
                         flow_limit(s, v);
                         // Do not use a fact learned from v on an operand of v.
                         fold_arguments(s, v);

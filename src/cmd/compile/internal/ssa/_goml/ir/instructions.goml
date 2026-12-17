@@ -166,7 +166,7 @@ fn selected_instruction(g: Graph, v: RawValue) -> Option[LoweredInstruction] {
             return None
         }
     }
-    if code == OpGetG && !has_g_register(g.owner) {
+    if code == OpGetG && !g.owner.f.Config.hasGReg {
         return None
     }
     match code {

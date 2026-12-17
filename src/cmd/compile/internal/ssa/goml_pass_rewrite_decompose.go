@@ -79,7 +79,6 @@ func (h *GoMLHost) RewriteBadSlot(s *LocalSlot, array bool) {
 	h.f.Fatalf("undecomposed named type %s %v", s, s.Type)
 }
 
-func (h *GoMLHost) RewriteSoftFloat() bool          { return h.f.Config.SoftFloat }
 func (v *Value) RewriteUncache()                    { v.Block.Func.unCache(v) }
 func (v *Value) RewriteRetag(op int, t *types.Type) { v.Op, v.Type = Op(op), t }
 func (v *Value) RewriteFloatBits()                  { v.AuxInt = int64(int32(math.Float32bits(auxTo32F(v.AuxInt)))) }

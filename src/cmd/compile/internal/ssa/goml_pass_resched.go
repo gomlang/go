@@ -19,7 +19,6 @@ type GoMLResched struct {
 	frontier map[rewriteTarget]bool
 }
 
-func (h *GoMLHost) ReschedNoSplit() bool { return h.f.NoSplit }
 func (h *GoMLHost) ReschedPlan() *GoMLResched {
 	f := h.f
 	parents := f.Idom()

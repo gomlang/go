@@ -21,27 +21,27 @@ extern fn move_to_entry(b: LiveBlock, i: isize) -> ();
 
 fn pass_zcse(h: Host) -> () {
     let table = zero_table(h);
-    let entry = bid(live_entry(h));
-    for b in live_blocks(h) {
+    let entry = (h.f.Entry.ID as isize);
+    for b in h.f.Blocks {
         let mut i = 0;
-        while i < members(b).len() {
-            let v = members(b)[i];
-            if expected_arity(code_of(v)) == 0 && ffi::is_nil(find_zero(table, v, true))
-                && bid(b) != entry {
+        while i < b.Values.len() {
+            let v = b.Values[i];
+            if expected_arity((v.Op as isize)) == 0 && ffi::is_nil(find_zero(table, v, true))
+                && (b.ID as isize) != entry {
                 move_to_entry(b, i);
                 continue
             }
             i = i + 1;
         }
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            let args = live_args(v);
+    for b in h.f.Blocks {
+        for v in b.Values {
+            let args = v.Args;
             for i in 0..args.len() {
-                if expected_arity(code_of(args[i])) == 0 {
+                if expected_arity((args[i].Op as isize)) == 0 {
                     let x = find_zero(table, args[i], false);
                     if !ffi::is_nil(x) {
-                        set_arg(v, i, x);
+                        v.SetArg(i, x);
                     }
                 }
             }
@@ -94,13 +94,13 @@ extern fn replace_control(b: LiveBlock, i: isize, x: LiveValue) -> ();
 extern fn class_finish(s: Classes, rewrites: i64) -> ();
 
 fn equal_inputs(ids: Vec[isize], v: LiveValue, w: LiveValue) -> bool {
-    let a = live_args(v);
-    let b = live_args(w);
+    let a = v.Args;
+    let b = w.Args;
     for k in 0..a.len() {
-        if k == 1 && code_of(v) == OpLocalAddr {
+        if k == 1 && v.Op == LiveOpLocalAddr {
             continue
         }
-        if ids[vid(a[k])] != ids[vid(b[k])] {
+        if ids[a[k].ID as isize] != ids[b[k].ID as isize] {
             return false
         }
     }
@@ -109,15 +109,15 @@ fn equal_inputs(ids: Vec[isize], v: LiveValue, w: LiveValue) -> bool {
 
 fn pass_cse(h: Host) -> () {
     let s = classes_new(h);
-    let ids: Vec[isize] = Vec::with_capacity(live_count(h));
-    let subst: Vec[LiveValue] = Vec::with_capacity(live_count(h));
-    for i in 0..live_count(h) {
+    let ids: Vec[isize] = Vec::with_capacity(h.f.NumValues());
+    let subst: Vec[LiveValue] = Vec::with_capacity(h.f.NumValues());
+    for i in 0..h.f.NumValues() {
         ids.push(-i);
         subst.push(ffi::null());
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if !graph_memory(ty_of(v)) {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if !graph_memory(v.Type) {
                 class_include(s, v);
             }
         }
@@ -125,7 +125,7 @@ fn pass_cse(h: Host) -> () {
     let mut count = class_partition(s);
     for i in 0..count {
         for v in class_group(s, i) {
-            ids[vid(v)] = i + 1;
+            ids[v.ID as isize] = i + 1;
         }
     }
     let mut next = count + 1;
@@ -135,11 +135,11 @@ fn pass_cse(h: Host) -> () {
         let mut i = 0;
         while i < count {
             let e = class_group(s, i);
-            let (_, _, _, commutes) = op_effects(code_of(e[0]));
+            let (_, _, _, commutes) = op_effects((e[0].Op as isize));
             if commutes {
                 for v in e {
-                    let args = live_args(v);
-                    if ids[vid(args[0])] > ids[vid(args[1])] {
+                    let args = v.Args;
+                    if ids[args[0].ID as isize] > ids[args[1].ID as isize] {
                         swap_binary(v);
                     }
                 }
@@ -163,11 +163,11 @@ fn pass_cse(h: Host) -> () {
                 let lo = cuts[j - 1];
                 let hi = cuts[j];
                 if hi == lo + 1 {
-                    ids[vid(e[lo])] = -vid(e[lo]);
+                    ids[e[lo].ID as isize] = -(e[lo].ID as isize);
                     continue
                 }
                 for k in lo..hi {
-                    ids[vid(e[k])] = next;
+                    ids[e[k].ID as isize] = next;
                 }
                 next = next + 1;
                 class_append(s, e, lo, hi);
@@ -186,29 +186,29 @@ fn pass_cse(h: Host) -> () {
         let mut root = e[0];
         for j in 1..e.len() {
             let v = e[j];
-            if ancestor(def_block(root), def_block(v)) {
-                subst[vid(v)] = root;
+            if ancestor(root.Block, v.Block) {
+                subst[v.ID as isize] = root;
             } else {
                 root = v;
             }
         }
     }
     let mut replaced: i64 = 0;
-    for b in live_blocks(h) {
-        for v in members(b) {
-            let args = live_args(v);
+    for b in h.f.Blocks {
+        for v in b.Values {
+            let args = v.Args;
             for i in 0..args.len() {
-                let x = subst[vid(args[i])];
+                let x = subst[args[i].ID as isize];
                 if !ffi::is_nil(x) {
                     relink(v, i, x);
                     replaced = replaced + 1;
                 }
             }
         }
-        let cs = controls(b);
+        let cs = b.ControlValues();
         for i in 0..cs.len() {
-            let x = subst[vid(cs[i])];
-            if !ffi::is_nil(x) && code_of(cs[i]) != OpNilCheck {
+            let x = subst[cs[i].ID as isize];
+            if !ffi::is_nil(x) && cs[i].Op != LiveOpNilCheck {
                 replace_control(b, i, x);
             }
         }

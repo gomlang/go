@@ -1,2 +1,10 @@
 [module]
 path = "gssa"
+
+[go]
+mode = "in-package"
+import-path = "cmd/compile/internal/ssa"
+package = "ssa"
+directory = ".."
+output = "goml_generated.go"
+test-output = "goml_generated_test.go"

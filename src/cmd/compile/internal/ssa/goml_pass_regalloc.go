@@ -13,7 +13,7 @@ import (
 // storage. GoML drives allocation, including the backwards and forwards
 // walks over each block. No SSA snapshot is consulted after inserting code.
 type GoMLRegAllocator struct {
-	s       regAllocState
+	s       *regAllocState
 	live    *sparseSet
 	args    []*Value
 	outputs [32]register
@@ -24,16 +24,19 @@ type GoMLRegAllocator struct {
 	copies  []*Value
 }
 
+func newGoMLRegAllocator() *GoMLRegAllocator {
+	return &GoMLRegAllocator{s: &regAllocState{}}
+}
+
 func (h *GoMLHost) PassRegisters() *GoMLRegAllocator {
-	r := &GoMLRegAllocator{}
+	r := newGoMLRegAllocator()
 	r.s.initRegisters(h.f)
 	r.live = h.f.newSparseSet(h.f.NumValues())
 	r.second = make(map[ID][4]register)
 	return r
 }
-func (r *GoMLRegAllocator) Order() []*Block { return r.s.visitOrder }
 func (r *GoMLRegAllocator) Begin(b *Block) {
-	s := &r.s
+	s := r.s
 	if s.f.pass.debug > regDebug {
 		fmt.Printf("Begin processing block %v\n", b)
 	}
@@ -80,7 +83,7 @@ func (r *GoMLRegAllocator) NextCall(i, next int) {
 }
 func (b *Block) PassResize(n int) { b.Values = b.Values[:n] }
 func (r *GoMLRegAllocator) Inherit(p *Block) {
-	s := &r.s
+	s := r.s
 	s.setState(s.endRegs[p.ID])
 }
 func (r *GoMLRegAllocator) PredInfo(b *Block) (int, int, bool) {
@@ -91,7 +94,6 @@ func (r *GoMLRegAllocator) Needs(v *Value) bool    { return r.s.values[v.ID].nee
 func (r *GoMLRegAllocator) Copy(p *Block, v *Value, src, dst int) {
 	r.s.preserveMergeInput(p, v, register(src), register(dst))
 }
-func (r *GoMLRegAllocator) Free(n int) { r.s.freeReg(register(n)) }
 func (r *GoMLRegAllocator) FromEdge(p *Block, v *Value) uint64 {
 	for _, e := range r.s.endRegs[p.ID] {
 		if e.v == r.s.orig[v.ID] {
@@ -103,7 +105,6 @@ func (r *GoMLRegAllocator) FromEdge(p *Block, v *Value) uint64 {
 func (r *GoMLRegAllocator) SaveStart(b *Block, used uint64) {
 	r.s.snapshotMergeRegs(b, regMask(used))
 }
-func GoMLPickReg(mask uint64) int { return int(pickReg(regMask(mask))) }
 
 func (r *GoMLRegAllocator) Preferences(b *Block, n int) {
 	if cap(r.prefs) < n {

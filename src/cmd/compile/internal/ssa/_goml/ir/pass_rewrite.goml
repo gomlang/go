@@ -45,35 +45,35 @@ extern fn rw_named(h: Host, slot: RWSlot) -> MutSlice[LiveValue];
 // half-speed cursor, then compress the whole path, updating use counts.
 
 fn rw_copy_source(v: LiveValue) -> LiveValue {
-    let mut w = live_args(v)[0];
+    let mut w = v.Args[0];
     let mut slow = w;
     let mut advance = false;
-    while code_of(w) == OpCopy {
-        w = live_args(w)[0];
+    while w.Op == LiveOpCopy {
+        w = w.Args[0];
         if rw_same(w, slow) {
             rw_reset(w, OpUnknown);
             break
         }
         if advance {
-            slow = live_args(slow)[0];
+            slow = slow.Args[0];
         }
         advance = !advance;
     }
     let mut cursor = v;
     while !rw_same(cursor, w) {
-        let next = live_args(cursor)[0];
-        set_arg(cursor, 0, w);
+        let next = cursor.Args[0];
+        cursor.SetArg(0, w);
         cursor = next;
     }
     w
 }
 
 fn rw_eliminate_phi(v: LiveValue) -> bool {
-    if code_of(v) != OpPhi {
+    if v.Op != LiveOpPhi {
         return false
     }
     let mut candidate: LiveValue = ffi::null();
-    for x in live_args(v) {
+    for x in v.Args {
         if rw_same(v, x) || rw_same(x, candidate) {
             continue
         }
@@ -90,11 +90,11 @@ fn rw_eliminate_phi(v: LiveValue) -> bool {
 }
 
 fn rw_redirect_controls(b: LiveBlock, follow_chain: bool) -> () {
-    let ctrl = controls(b);
+    let ctrl = b.ControlValues();
     for i in 0..ctrl.len() {
         let mut c = ctrl[i];
-        while code_of(c) == OpCopy {
-            c = live_args(c)[0];
+        while c.Op == LiveOpCopy {
+            c = c.Args[0];
             rw_replace_control(b, i, c);
             if !follow_chain {
                 break
@@ -106,17 +106,17 @@ fn rw_redirect_controls(b: LiveBlock, follow_chain: bool) -> () {
 fn rewrite_copyelim(h: Host) -> () {
     loop {
         let mut changed = false;
-        for b in live_blocks(h) {
+        for b in h.f.Blocks {
             for v in rw_values(b) {
-                let t = ty_of(v);
+                let t = v.Type;
                 if (rw_struct(t) || rw_array(t)) && int_byte_size(t) == 0 {
                     rw_reset(v, OpEmpty);
                 }
-                let args = live_args(v);
+                let args = v.Args;
                 for i in 0..args.len() {
                     let a = args[i];
-                    if code_of(a) == OpCopy {
-                        set_arg(v, i, rw_copy_source(a));
+                    if a.Op == LiveOpCopy {
+                        v.SetArg(i, rw_copy_source(a));
                     }
                 }
                 if rw_eliminate_phi(v) {
@@ -128,15 +128,15 @@ fn rewrite_copyelim(h: Host) -> () {
             break
         }
     }
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         rw_redirect_controls(b, false);
     }
     for slot in rw_names(h) {
         let values = rw_named(h, slot);
         for i in 0..values.len() {
             let v = values[i];
-            if code_of(v) == OpCopy {
-                values[i] = live_args(v)[0];
+            if v.Op == LiveOpCopy {
+                values[i] = v.Args[0];
             }
         }
     }
@@ -197,21 +197,21 @@ fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool
     if trace && changed {
         rw_trace_value(r, v, false);
     }
-    let args = live_args(v);
+    let args = v.Args;
     for i in 0..args.len() {
         let mut a = args[i];
-        if code_of(a) != OpCopy {
+        if a.Op != LiveOpCopy {
             continue
         }
         let src = rw_copy_source(a);
-        set_arg(v, i, src);
+        v.SetArg(i, src);
         if rw_statement(a) && !rw_take(src, a) && !rw_take(v, a) {
             rw_defer(a);
         }
         changed = true;
         // Remove dead copies now. Many rules depend on Uses == 1.
-        while uses_of(a) == 0 {
-            let next = live_args(a)[0];
+        while a.Uses == 0 {
+            let next = a.Args[0];
             rw_reset(a, OpInvalid);
             a = next;
         }
@@ -232,12 +232,12 @@ fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool
 }
 
 fn rw_compact(h: Host) -> () {
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         let values = rw_values(b);
         let mut n = 0;
         for i in 0..values.len() {
             let v = values[i];
-            if code_of(v) == OpInvalid {
+            if v.Op == LiveOpInvalid {
                 rw_free(b, v);
                 continue
             }
@@ -273,7 +273,7 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
         }
         let mut changed = false;
         let mut deleted = false;
-        for b in live_blocks(h) {
+        for b in h.f.Blocks {
             if trace {
                 rw_trace_block(rules, b, true);
             }
@@ -290,8 +290,8 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
                 if trace {
                     rw_trace_value(rules, v, true);
                 }
-                if uses_of(v) == 0 && rw_removable(v) {
-                    if remove_dead && code_of(v) != OpInvalid {
+                if v.Uses == 0 && rw_removable(v) {
+                    if remove_dead && v.Op != LiveOpInvalid {
                         rw_reset(v, OpInvalid);
                         deleted = true;
                     }
@@ -328,18 +328,18 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
 extern fn rw_not_lowered(v: LiveValue) -> ();
 
 fn rw_check_lower(h: Host) -> () {
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         for v in rw_values(b) {
-            let op = code_of(v);
+            let op = (v.Op as isize);
             if !is_generic_op(op) {
                 continue
             }
             let ok = match op {
                 OpMakeResult => {
-                    let ctrl = controls(b);
+                    let ctrl = b.ControlValues();
                     ctrl.len() > 0 && rw_same(ctrl[0], v)
                 },
-                OpGetG => has_g_register(h),
+                OpGetG => h.f.Config.hasGReg,
                 _ => is_structural_op(op),
             };
             if !ok {

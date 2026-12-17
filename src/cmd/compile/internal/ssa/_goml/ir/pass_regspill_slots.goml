@@ -69,7 +69,7 @@ extern fn stack_done(
 fn stack_names(t: StackState, debug: bool) -> () {
     for name in stack_named_slots(t) {
         for v in stack_named_defs(t, name) {
-            let op = code_of(v);
+            let op = (v.Op as isize);
             let reg = op == OpArgIntReg || op == OpArgFloatReg;
             let skip = if reg {
                 !stack_matches(name, v)
@@ -80,15 +80,15 @@ fn stack_names(t: StackState, debug: bool) -> () {
                 if debug {
                     stack_skip_name(t, name, v, reg);
                 }
-            } else if !stack_has_name(t, vid(v)) {
+            } else if !stack_has_name(t, (v.ID as isize)) {
                 stack_name(t, name, v);
             }
         }
     }
-    for v in members(stack_entry(t)) {
-        if stack_is_argument(code_of(v)) {
+    for v in t.f.Entry.Values {
+        if stack_is_argument((v.Op as isize)) {
             stack_check_arg(t, v);
-            if code_of(v) == OpArg {
+            if v.Op == LiveOpArg {
                 stack_bind_arg(t, v);
             }
         }
@@ -97,7 +97,7 @@ fn stack_names(t: StackState, debug: bool) -> () {
 
 fn stack_conflict(t: StackState, id: isize, name: RewriteSlot) -> bool {
     for item in stack_edges(t, id) {
-        if stack_overlaps(t, name, stack_index(item)) {
+        if stack_overlaps(t, name, (item as isize)) {
             return true
         }
     }
@@ -120,9 +120,9 @@ fn stack_choose(s: RegAllocator, t: StackState, nv: isize) -> () {
     let mut autos = 0;
     let mut reused = 0;
     let mut conflicts = 0;
-    for b in stack_blocks(t) {
-        for v in members(b) {
-            let id = vid(v);
+    for b in t.f.Blocks {
+        for v in b.Values {
+            let id = (v.ID as isize);
             if !stack_need(t, id) {
                 skipped += 1;
                 continue
@@ -131,8 +131,8 @@ fn stack_choose(s: RegAllocator, t: StackState, nv: isize) -> () {
                 args += 1;
                 continue
             }
-            let src = if code_of(v) == OpStoreReg {
-                vid(live_args(v)[0])
+            let src = if v.Op == LiveOpStoreReg {
+                (v.Args[0].ID as isize)
             } else {
                 id
             };
@@ -145,7 +145,7 @@ fn stack_choose(s: RegAllocator, t: StackState, nv: isize) -> () {
                 }
                 conflicts += 1;
             }
-            let key = stack_key(ty_of(v));
+            let key = stack_key(v.Type);
             let pool = match ffi::map_get(pools, key) {
                 Some(found) => found,
                 None => {
@@ -158,7 +158,7 @@ fn stack_choose(s: RegAllocator, t: StackState, nv: isize) -> () {
                 used[i] = false;
             }
             for item in stack_edges(t, id) {
-                let index = slots[stack_index(item)];
+                let index = slots[(item as isize)];
                 if index >= 0 {
                     used[index] = true;
                 }

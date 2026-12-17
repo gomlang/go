@@ -18,8 +18,6 @@ type GoMLLines struct {
 func (h *GoMLHost) PassLines() *GoMLLines {
 	return &GoMLLines{h.f, make([]src.XPos, h.f.NumBlocks()), make(map[int]lineRange)}
 }
-func (b *Block) PassPosition() src.XPos      { return b.Pos }
-func (v *Value) PassPosition() src.XPos      { return v.Pos }
 func (s *GoMLLines) NoPos() src.XPos         { return src.NoXPos }
 func (s *GoMLLines) Missing(p src.XPos) bool { return p == src.NoXPos }
 func (s *GoMLLines) Note(p src.XPos) bool {

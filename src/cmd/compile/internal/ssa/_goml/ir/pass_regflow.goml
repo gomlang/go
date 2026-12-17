@@ -122,16 +122,16 @@ fn flow_call_free(
     stack: Vec[LiveBlock],
 ) -> bool {
     let header = flow_header(l);
-    let id = bid(header);
+    let id = (header.ID as isize);
     stack.truncate(0);
     stack.push(header);
     while let Some(b) = stack.pop() {
-        if calls[bid(b)] != 0 {
+        if calls[b.ID as isize] != 0 {
             continue
         }
         for i in 0..successors_count(b) {
             let succ = succ_at(b, i);
-            let dst = bid(succ);
+            let dst = (succ.ID as isize);
             if dst == id {
                 return true
             }
@@ -140,7 +140,7 @@ fn flow_call_free(
             }
             let scope = flow_loop(p, succ);
             if ffi::is_nil(scope)
-                || (flow_depth(scope) <= flow_depth(l) && bid(flow_header(scope)) != id) {
+                || (flow_depth(scope) <= flow_depth(l) && (flow_header(scope).ID as isize) != id) {
                 continue
             }
             stack.push(succ);
@@ -153,14 +153,14 @@ fn flow_call_free(
 fn flow_find_calls(p: RegFlow, blocks: Slice[LiveBlock], nb: isize) -> () {
     let calls = graph_indices(nb, 0);
     for b in blocks {
-        if live_kind(b) == BlockDefer {
-            calls[bid(b)] = 1;
+        if b.Kind == LiveBlockDefer {
+            calls[b.ID as isize] = 1;
             continue
         }
-        for v in members(b) {
-            let (_, call, _, _) = op_effects(code_of(v));
+        for v in b.Values {
+            let (_, call, _, _) = op_effects((v.Op as isize));
             if call {
-                calls[bid(b)] = 1;
+                calls[b.ID as isize] = 1;
                 break
             }
         }
@@ -199,12 +199,12 @@ fn flow_phi_uses(s: RegAllocator, p: RegFlow, b: LiveBlock, live: FlowSet) -> ()
     for i in 0..successors_count(b) {
         let (succ, slot) = flow_succ(b, i);
         let delta = flow_distance(b, succ);
-        for v in members(succ) {
-            if code_of(v) != OpPhi {
+        for v in succ.Values {
+            if v.Op != LiveOpPhi {
                 break
             }
-            let arg = live_args(v)[slot];
-            if reg_needs(s, arg) && flow_shorten(live, vid(arg), delta, value_position(v)) {
+            let arg = v.Args[slot];
+            if reg_needs(s, arg) && flow_shorten(live, (arg.ID as isize), delta, v.Pos) {
                 changed = true;
             }
         }
@@ -227,25 +227,25 @@ fn flow_scan(
     penalty: i32,
     remat: Vec[isize],
 ) -> isize {
-    let vs = members(b);
+    let vs = b.Values;
     let length = vs.len().to_i32();
     for i in 0..flow_size(live) {
         let _ = flow_adjust(live, i, length);
     }
-    for c in controls(b) {
+    for c in b.ControlValues() {
         if reg_needs(s, c) {
-            flow_set(live, vid(c), length, block_position(b));
+            flow_set(live, (c.ID as isize), length, b.Pos);
         }
     }
     let mut calls = 0;
     for k in 0..vs.len() {
         let i = vs.len() - 1 - k;
         let v = vs[i];
-        flow_remove(live, vid(v));
-        if code_of(v) == OpPhi {
+        flow_remove(live, (v.ID as isize));
+        if v.Op == LiveOpPhi {
             continue
         }
-        let (_, call, _, _) = op_effects(code_of(v));
+        let (_, call, _, _) = op_effects((v.Op as isize));
         if call {
             calls = calls + 1;
             remat.truncate(0);
@@ -259,9 +259,9 @@ fn flow_scan(
                 flow_remove(live, id);
             }
         }
-        for a in live_args(v) {
+        for a in v.Args {
             if reg_needs(s, a) {
-                flow_set(live, vid(a), i.to_i32(), value_position(v));
+                flow_set(live, (a.ID as isize), i.to_i32(), v.Pos);
             }
         }
     }
@@ -270,7 +270,7 @@ fn flow_scan(
 
 fn flow_predecessors(p: RegFlow, b: LiveBlock, live: FlowSet, temp: FlowSet) -> bool {
     let mut changed = false;
-    for i in 0..pred_count(b) {
+    for i in 0..b.Preds.len() {
         let (pred, _) = pred_at(b, i);
         let delta = flow_distance(pred, b);
         flow_restore(temp, flow_live(p, pred));
@@ -358,8 +358,8 @@ fn flow_distances(p: RegFlow, po: Slice[LiveBlock], live: FlowSet, calls: Vec[is
             let mut changed = false;
             for i in 0..successors_count(b) {
                 let succ = succ_at(b, i);
-                let delta = members(succ).len().to_i32() + flow_distance(b, succ)
-                    + calls[bid(succ)].to_i32() * penalty;
+                let delta = succ.Values.len().to_i32() + flow_distance(b, succ)
+                    + calls[succ.ID as isize].to_i32() * penalty;
                 for e in flow_live(p, succ) {
                     let (id, d, pos) = flow_entry(e);
                     let (old, found) = flow_get(live, id);
@@ -398,15 +398,15 @@ fn flow_desired(s: RegAllocator, po: Slice[LiveBlock], iterate: bool) -> () {
         let mut changed = false;
         for b in po {
             flow_start_desired(s, b);
-            let vs = members(b);
+            let vs = b.Values;
             for k in 0..vs.len() {
                 let v = vs[vs.len() - 1 - k];
                 let prefs = reg_take(s, v);
-                if code_of(v) != OpPhi {
+                if v.Op != LiveOpPhi {
                     reg_transfer(s, v, prefs);
                 }
             }
-            for i in 0..pred_count(b) {
+            for i in 0..b.Preds.len() {
                 let (pred, _) = pred_at(b, i);
                 if flow_merge(s, pred) {
                     changed = true;
@@ -424,7 +424,7 @@ fn flow_desired(s: RegAllocator, po: Slice[LiveBlock], iterate: bool) -> () {
 // Register preferences have their own convergence criterion.
 
 fn reg_flow(s: RegAllocator) -> () {
-    let blocks = reg_order(s);
+    let blocks = s.s.visitOrder;
     if blocks.len() == 1 {
         return ()
     }
@@ -452,9 +452,9 @@ fn reg_flow(s: RegAllocator) -> () {
             flow_phi_uses(s, p, b, live);
             let n = flow_scan(s, p, b, live, penalty, remat);
             if propagate {
-                calls[bid(b)] = n;
+                calls[b.ID as isize] = n;
                 let l = flow_loop(p, b);
-                if !ffi::is_nil(l) && bid(flow_header(l)) == bid(b) {
+                if !ffi::is_nil(l) && (flow_header(l).ID as isize) == (b.ID as isize) {
                     flow_save_in(p, l, live);
                 }
             }

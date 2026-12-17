@@ -46,10 +46,10 @@ extern fn spill_range(s: RegAllocator, v: LiveValue, spill: LiveValue, lo: i32, 
 
 fn reg_spill_at(s: RegAllocator, v: LiveValue, b: LiveBlock) -> LiveValue {
     let (entry, exit) = spill_span(s, b);
-    let (spill, lo, hi) = spill_info(s, vid(v));
+    let (spill, lo, hi) = spill_info(s, (v.ID as isize));
     if ffi::is_nil(spill) {
         let fresh = spill_new(s, v);
-        reg_set_original(s, fresh, v);
+        s.s.setOrig(fresh, v);
         spill_range(s, v, fresh, entry, exit);
         return fresh
     }
@@ -68,8 +68,8 @@ fn reg_spill_at(s: RegAllocator, v: LiveValue, b: LiveBlock) -> LiveValue {
 }
 
 fn spill_first(v: LiveValue) -> bool {
-    match code_of(v) {
-        OpPhi | OpArgIntReg | OpArgFloatReg => true,
+    match v.Op {
+        LiveOpPhi | LiveOpArgIntReg | LiveOpArgFloatReg => true,
         _ => place_closure_ptr(v),
     }
 }
@@ -78,7 +78,7 @@ fn spill_first(v: LiveValue) -> bool {
 // inherit the entire register file of their sole predecessor.
 
 fn spill_input(s: RegAllocator, b: LiveBlock, original: LiveValue) -> LiveValue {
-    let end = pred_count(b) == 1;
+    let end = b.Preds.len() == 1;
     let source = if end {
         let (p, _) = pred_at(b, 0);
         p
@@ -101,7 +101,7 @@ fn spill_input(s: RegAllocator, b: LiveBlock, original: LiveValue) -> LiveValue 
 const SPILL_SEARCH_LIMIT: isize = 100;
 
 fn spill_position(s: RegAllocator, original: LiveValue, lo: i32, hi: i32) -> (LiveBlock, LiveValue) {
-    let mut best = def_block(original);
+    let mut best = original.Block;
     let mut source = original;
     let mut depth = spill_loop_depth(s, best);
     let mut parent = best;
@@ -158,24 +158,24 @@ fn reg_place_spills(s: RegAllocator) -> () {
     let after: SpillSchedule = ffi::map_new();
     for id in 0..spill_count(s) {
         let (spill, lo, hi) = spill_info(s, id);
-        if ffi::is_nil(spill) || !ffi::is_nil(def_block(spill)) {
+        if ffi::is_nil(spill) || !ffi::is_nil(spill.Block) {
             continue
         }
         let original = spill_original(s, id);
         let (b, src) = spill_position(s, original, lo, hi);
         spill_move(spill, b);
         rw_add_arg(spill, src);
-        if bid(b) == bid(def_block(original)) && !spill_first(original) {
-            spill_record(after, vid(original), spill);
+        if b.ID == original.Block.ID && !spill_first(original) {
+            spill_record(after, (original.ID as isize), spill);
         } else {
-            spill_record(start, bid(b), spill);
+            spill_record(start, (b.ID as isize), spill);
         }
     }
     // Snapshot the old suffix before appending to the block's backing
     // array. Preserve the order of spills assigned to the same position.
     let old: Vec[LiveValue] = Vec::new();
-    for b in reg_order(s) {
-        let vs = members(b);
+    for b in s.s.visitOrder {
+        let vs = b.Values;
         let mut first = 0;
         while first < vs.len() && spill_first(vs[first]) {
             first += 1;
@@ -185,10 +185,10 @@ fn reg_place_spills(s: RegAllocator) -> () {
             old.push(vs[i]);
         }
         reg_resize(b, first);
-        spill_emit(b, start, bid(b));
+        spill_emit(b, start, (b.ID as isize));
         for v in old {
             sched_emit(b, v);
-            spill_emit(b, after, vid(v));
+            spill_emit(b, after, (v.ID as isize));
         }
     }
 }

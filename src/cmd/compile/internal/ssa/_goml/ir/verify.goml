@@ -9,9 +9,6 @@ extern fn check_dead_invalid(h: Host) -> ();
 #[go_method("State")]
 extern fn state(h: Host, stage: string) -> (bool, bool, bool);
 
-#[go_method("HasGRegister")]
-extern fn has_g_register(h: Host) -> bool;
-
 fn verify_value(h: Host, g: Graph, v: RawValue, facts: isize) -> () {
     let b = v.block.index;
     let id = v.id.index;
@@ -55,7 +52,7 @@ fn verify_value(h: Host, g: Graph, v: RawValue, facts: isize) -> () {
     }
     if facts & EXPANDED != 0 && v.phi
         && (is_complex(v.ty) || is_string(v.ty) || is_slice(v.ty) || is_interface(v.ty)
-            || (int_result(v.ty) && int_byte_size(v.ty) > register_size(h))) {
+            || (int_result(v.ty) && int_byte_size(v.ty) > h.f.Config.RegSize)) {
         reject(h, b, id, "undecomposed phi");
     }
     if facts & FLAGS != 0 && v.phi && graph_flags(v.ty) {
@@ -74,9 +71,6 @@ extern fn is_slice(t: Ty) -> bool;
 
 #[go_method("IsInterface")]
 extern fn is_interface(t: Ty) -> bool;
-
-#[go_method("RegisterSize")]
-extern fn register_size(h: Host) -> i64;
 
 #[go_method("ClobbersFlags")]
 extern fn clobbers_flags(h: Host, id: isize) -> bool;

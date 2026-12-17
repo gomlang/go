@@ -15,18 +15,18 @@ extern fn place_copy_into(v: LiveValue, b: LiveBlock) -> LiveValue;
 extern fn place_copy_of(v: LiveValue, a: LiveValue) -> ();
 
 fn pass_phi_tighten(h: Host) -> () {
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if code_of(v) != OpPhi {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if v.Op != LiveOpPhi {
                 continue
             }
-            let args = live_args(v);
+            let args = v.Args;
             for i in 0..args.len() {
                 let a = args[i];
                 if place_rematerializable(a) {
                     let (pred, _) = pred_at(b, i);
-                    if bid(def_block(a)) != bid(pred) {
-                        set_arg(v, i, place_copy_into(a, pred));
+                    if a.Block.ID != pred.ID {
+                        v.SetArg(i, place_copy_into(a, pred));
                     }
                 }
             }
@@ -45,21 +45,31 @@ struct PlaceSelector {
 
 fn pass_tuple(h: Host) -> () {
     let selectors: ffi::RawMap[PlaceSelector, LiveValue] = ffi::map_new();
-    for b in live_blocks(h) {
-        for v in members(b) {
-            let op = code_of(v);
+    for b in h.f.Blocks {
+        for v in b.Values {
+            let op = (v.Op as isize);
             if op != OpSelect0 && op != OpSelect1 && op != OpSelectN {
                 continue
             }
-            let tuple = live_args(v)[0];
+            let tuple = v.Args[0];
             let index = if op == OpSelectN {
-                if !is_results(ty_of(tuple)) {
-                    reject(h, bid(b), vid(v), "arg of result selector is not a results");
+                if !is_results(tuple.Type) {
+                    reject(
+                        h,
+                        (b.ID as isize),
+                        (v.ID as isize),
+                        "arg of result selector is not a results",
+                    );
                 }
-                bits_of(v).to_isize()
+                v.AuxInt.to_isize()
             } else {
-                if !graph_tuple(ty_of(tuple)) {
-                    reject(h, bid(b), vid(v), "arg of tuple selector is not a tuple");
+                if !graph_tuple(tuple.Type) {
+                    reject(
+                        h,
+                        (b.ID as isize),
+                        (v.ID as isize),
+                        "arg of tuple selector is not a tuple",
+                    );
                 }
                 if op == OpSelect0 {
                     0
@@ -67,13 +77,13 @@ fn pass_tuple(h: Host) -> () {
                     1
                 }
             };
-            let key = PlaceSelector { producer: vid(tuple), index };
+            let key = PlaceSelector { producer: (tuple.ID as isize), index };
             if let Some(prev) = ffi::map_get(selectors, key) {
-                if vid(prev) != vid(v) {
+                if prev.ID != v.ID {
                     place_copy_of(v, prev);
                 }
-            } else if bid(def_block(v)) != bid(def_block(tuple)) {
-                let t = place_copy_into(v, def_block(tuple));
+            } else if v.Block.ID != tuple.Block.ID {
+                let t = place_copy_into(v, tuple.Block);
                 place_copy_of(v, t);
                 ffi::map_set(selectors, key, t);
             } else {
@@ -125,21 +135,21 @@ fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
     let start = graph_indices(nb, -1);
     let finish = graph_indices(nb, -1);
     let queue: Vec[isize] = Vec::new();
-    for b in live_blocks(h) {
-        let id = bid(b);
-        for v in members(b) {
-            let op = code_of(v);
+    for b in h.f.Blocks {
+        let id = (b.ID as isize);
+        for v in b.Values {
+            let op = (v.Op as isize);
             let mut mem = -1;
             if op == OpPhi {
-                if graph_memory(ty_of(v)) {
-                    mem = vid(v);
+                if graph_memory(v.Type) {
+                    mem = (v.ID as isize);
                 }
             } else if op == OpInitMem {
-                mem = vid(v);
+                mem = (v.ID as isize);
             } else {
                 let m = place_memory_arg(v);
-                if !ffi::is_nil(m) && bid(def_block(m)) != id {
-                    mem = vid(m);
+                if !ffi::is_nil(m) && (m.Block.ID as isize) != id {
+                    mem = (m.ID as isize);
                 }
             }
             if mem >= 0 {
@@ -179,8 +189,8 @@ fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
 }
 
 fn place_can_move(v: LiveValue) -> bool {
-    match code_of(v) {
-        OpPhi | OpArg | OpArgIntReg | OpArgFloatReg | OpSelect0 | OpSelect1 | OpSelectN => {
+    match v.Op {
+        LiveOpPhi | LiveOpArg | LiveOpArgIntReg | LiveOpArgFloatReg | LiveOpSelect0 | LiveOpSelect1 | LiveOpSelectN => {
             return false
         },
         _ => (),
@@ -190,14 +200,14 @@ fn place_can_move(v: LiveValue) -> bool {
     }
     // Moving a non-flags result with two distinct register arguments
     // would tend to increase register pressure.
-    if !graph_flags(ty_of(v)) {
+    if !graph_flags(v.Type) {
         let mut first = -1;
-        for a in live_args(v) {
-            if place_needs_register(a) && code_of(a) != OpSB && code_of(a) != OpSP {
-                if first >= 0 && first != vid(a) {
+        for a in v.Args {
+            if place_needs_register(a) && a.Op != LiveOpSB && a.Op != LiveOpSP {
+                if first >= 0 && first != (a.ID as isize) {
                     return false
                 }
-                first = vid(a);
+                first = (a.ID as isize);
             }
         }
     }
@@ -216,36 +226,36 @@ fn place_targets(h: Host, lca: PlaceLCA, movable: Vec[isize], targets: Vec[isize
     for i in 0..targets.len() {
         targets[i] = -1;
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            let args = live_args(v);
+    for b in h.f.Blocks {
+        for v in b.Values {
+            let args = v.Args;
             for i in 0..args.len() {
-                let a = vid(args[i]);
+                let a = (args[i].ID as isize);
                 if movable[a] == 0 {
                     continue
                 }
-                let site = if code_of(v) == OpPhi {
+                let site = if v.Op == LiveOpPhi {
                     let (p, _) = pred_at(b, i);
-                    bid(p)
+                    (p.ID as isize)
                 } else {
-                    bid(b)
+                    (b.ID as isize)
                 };
                 place_use(lca, targets, a, site);
             }
         }
-        for c in controls(b) {
-            if movable[vid(c)] != 0 {
-                place_use(lca, targets, vid(c), bid(b));
+        for c in b.ControlValues() {
+            if movable[c.ID as isize] != 0 {
+                place_use(lca, targets, (c.ID as isize), (b.ID as isize));
             }
         }
     }
 }
 
 fn place_avoid_loops(h: Host, targets: Vec[isize]) -> () {
-    for b in live_blocks(h) {
-        let (_, _, depth) = place_loop(h, bid(b));
-        for v in members(b) {
-            let id = vid(v);
+    for b in h.f.Blocks {
+        let (_, _, depth) = place_loop(h, (b.ID as isize));
+        for v in b.Values {
+            let id = (v.ID as isize);
             while targets[id] >= 0 {
                 let (header, _, d) = place_loop(h, targets[id]);
                 if header < 0 || d <= depth {
@@ -264,10 +274,10 @@ fn pass_tighten(h: Host) -> () {
     }
     let start = place_start_memory(h, nb);
     let movable = graph_indices(nv, 0);
-    for b in live_blocks(h) {
-        for v in members(b) {
+    for b in h.f.Blocks {
+        for v in b.Values {
             if place_can_move(v) {
-                movable[vid(v)] = 1;
+                movable[v.ID as isize] = 1;
             }
         }
     }
@@ -282,15 +292,15 @@ fn pass_tighten(h: Host) -> () {
             place_avoid_loops(h, targets);
         }
         let mut changed = false;
-        for b in live_blocks(h) {
+        for b in h.f.Blocks {
             let mut i = 0;
-            while i < members(b).len() {
-                let v = members(b)[i];
-                let t = targets[vid(v)];
-                if t >= 0 && t != bid(b) {
+            while i < b.Values.len() {
+                let v = b.Values[i];
+                let t = targets[v.ID as isize];
+                if t >= 0 && t != (b.ID as isize) {
                     let mem = place_memory_arg(v);
-                    if ffi::is_nil(mem) || start[t] == vid(mem) {
-                        place_move(b, i, live_block(h, t));
+                    if ffi::is_nil(mem) || start[t] == (mem.ID as isize) {
+                        place_move(b, i, h.block(t));
                         changed = true;
                         continue
                     }

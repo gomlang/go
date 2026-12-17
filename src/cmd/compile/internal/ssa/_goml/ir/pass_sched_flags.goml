@@ -22,52 +22,52 @@ extern fn sched_live_out(b: LiveBlock, live: bool) -> ();
 
 fn flags_exit(h: Host, nb: isize) -> Vec[isize] {
     let end = graph_indices(nb, -1);
-    let postorder = live_postorder(h);
+    let postorder = h.f.postorder();
     for _ in 0..2 {
         for b in postorder {
             let mut flag = -1;
-            for c in controls(b) {
-                if graph_flags(ty_of(c)) {
+            for c in b.ControlValues() {
+                if graph_flags(c.Type) {
                     if flag >= 0 {
-                        reject(h, bid(b), vid(c), "multiple controls using flags");
+                        reject(h, (b.ID as isize), (c.ID as isize), "multiple controls using flags");
                     }
-                    flag = vid(c);
+                    flag = (c.ID as isize);
                 }
             }
             if flag < 0 {
-                flag = end[bid(b)];
+                flag = end[b.ID as isize];
             }
-            let vs = members(b);
+            let vs = b.Values;
             let mut j = vs.len();
             while j > 0 {
                 j -= 1;
                 let v = vs[j];
-                if flag == vid(v) || sched_clobber(v) {
+                if flag == (v.ID as isize) || sched_clobber(v) {
                     flag = -1;
                 }
-                for a in live_args(v) {
-                    if graph_flags(ty_of(a)) {
-                        flag = vid(a);
+                for a in v.Args {
+                    if graph_flags(a.Type) {
+                        flag = (a.ID as isize);
                     }
                 }
             }
             if flag >= 0 {
-                for i in 0..pred_count(b) {
+                for i in 0..b.Preds.len() {
                     let (p, _) = pred_at(b, i);
-                    end[bid(p)] = flag;
+                    end[p.ID as isize] = flag;
                 }
             }
         }
     }
     // A flags branch cannot accommodate a different outgoing generator.
-    for b in live_blocks(h) {
-        if live_kind(b) == BlockDefer {
-            end[bid(b)] = -1;
+    for b in h.f.Blocks {
+        if b.Kind == LiveBlockDefer {
+            end[b.ID as isize] = -1;
             continue
         }
-        for c in controls(b) {
-            if graph_flags(ty_of(c)) && end[bid(b)] != vid(c) {
-                end[bid(b)] = -1;
+        for c in b.ControlValues() {
+            if graph_flags(c.Type) && end[b.ID as isize] != (c.ID as isize) {
+                end[b.ID as isize] = -1;
             }
         }
     }
@@ -75,16 +75,16 @@ fn flags_exit(h: Host, nb: isize) -> Vec[isize] {
 }
 
 fn flags_entry(b: LiveBlock, end: Vec[isize]) -> isize {
-    if pred_count(b) == 0 {
+    if b.Preds.len() == 0 {
         return -1
     }
     let (p, _) = pred_at(b, 0);
-    end[bid(p)]
+    end[p.ID as isize]
 }
 
 fn flags_after(v: LiveValue, old: isize) -> isize {
-    if graph_flags(ty_of(v)) {
-        return vid(v)
+    if graph_flags(v.Type) {
+        return (v.ID as isize)
     }
     if sched_clobber(v) {
         return -1
@@ -93,24 +93,24 @@ fn flags_after(v: LiveValue, old: isize) -> isize {
 }
 
 fn flags_spills(h: Host, end: Vec[isize]) -> Vec[isize] {
-    let spill = graph_indices(live_count(h), 0);
-    for b in live_blocks(h) {
+    let spill = graph_indices(h.f.NumValues(), 0);
+    for b in h.f.Blocks {
         let mut flag = flags_entry(b, end);
-        for v in members(b) {
-            for a in live_args(v) {
-                if graph_flags(ty_of(a)) && flag != vid(a) {
-                    spill[vid(a)] = 1;
-                    flag = vid(a);
+        for v in b.Values {
+            for a in v.Args {
+                if graph_flags(a.Type) && flag != (a.ID as isize) {
+                    spill[a.ID as isize] = 1;
+                    flag = (a.ID as isize);
                 }
             }
             flag = flags_after(v, flag);
         }
-        for c in controls(b) {
-            if graph_flags(ty_of(c)) && flag != vid(c) {
-                spill[vid(c)] = 1;
+        for c in b.ControlValues() {
+            if graph_flags(c.Type) && flag != (c.ID as isize) {
+                spill[c.ID as isize] = 1;
             }
         }
-        let out = end[bid(b)];
+        let out = end[b.ID as isize];
         if out >= 0 && out != flag {
             spill[out] = 1;
         }
@@ -128,9 +128,9 @@ fn flags_remove(h: Host, candidates: Vec[LiveValue], nb: isize) -> () {
     // the swapped-in last candidate immediately, as in the native pass.
     while i < candidates.len() {
         let v = candidates[i];
-        if uses_of(v) == 0 {
+        if v.Uses == 0 {
             rw_reset(v, OpInvalid);
-            affected[bid(def_block(v))] = 1;
+            affected[v.Block.ID as isize] = 1;
             i += 1;
         } else {
             let last = candidates.len() - 1;
@@ -138,18 +138,18 @@ fn flags_remove(h: Host, candidates: Vec[LiveValue], nb: isize) -> () {
             candidates.truncate(last);
         }
     }
-    for b in live_blocks(h) {
-        if affected[bid(b)] == 0 {
+    for b in h.f.Blocks {
+        if affected[b.ID as isize] == 0 {
             continue
         }
         let mut keep = 0;
-        for v in members(b) {
-            if code_of(v) != OpInvalid {
+        for v in b.Values {
+            if v.Op != LiveOpInvalid {
                 sched_set(b, keep, v);
                 keep += 1;
             }
         }
-        dead_end_values(h, bid(b), keep);
+        dead_end_values(h, (b.ID as isize), keep);
     }
 }
 
@@ -159,50 +159,50 @@ fn pass_flags(h: Host) -> () {
     let spill = flags_spills(h, end);
     let remove: Vec[LiveValue] = Vec::new();
     let old: Vec[LiveValue] = Vec::new();
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         old.truncate(0);
-        for v in members(b) {
+        for v in b.Values {
             old.push(v);
         }
         sched_start(b);
         let mut flag = flags_entry(b, end);
-        for i in 1..pred_count(b) {
+        for i in 1..b.Preds.len() {
             let (p, _) = pred_at(b, i);
-            if end[bid(p)] != flag {
-                reject(h, bid(b), -1, "inconsistent flags on predecessors");
+            if end[p.ID as isize] != flag {
+                reject(h, (b.ID as isize), -1, "inconsistent flags on predecessors");
             }
         }
         for v in old {
-            if code_of(v) == OpPhi && graph_flags(ty_of(v)) {
-                reject(h, bid(b), vid(v), "phi of flags not supported");
+            if v.Op == LiveOpPhi && graph_flags(v.Type) {
+                reject(h, (b.ID as isize), (v.ID as isize), "phi of flags not supported");
             }
-            if spill[vid(v)] != 0 && !ffi::is_nil(sched_memory(v)) {
+            if spill[v.ID as isize] != 0 && !ffi::is_nil(sched_memory(v)) {
                 remove.push(v);
                 if !sched_split(v) {
-                    reject(h, bid(b), vid(v), "cannot split flag generator");
+                    reject(h, (b.ID as isize), (v.ID as isize), "cannot split flag generator");
                 }
             }
-            let args = live_args(v);
+            let args = v.Args;
             for i in 0..args.len() {
                 let a = args[i];
-                if graph_flags(ty_of(a)) && vid(a) != flag {
-                    set_arg(v, i, sched_copy_flags(a, b));
-                    flag = vid(a);
+                if graph_flags(a.Type) && (a.ID as isize) != flag {
+                    v.SetArg(i, sched_copy_flags(a, b));
+                    flag = (a.ID as isize);
                 }
             }
             sched_emit(b, v);
             flag = flags_after(v, flag);
         }
-        let cs = controls(b);
+        let cs = b.ControlValues();
         for i in 0..cs.len() {
             let c = cs[i];
-            if graph_flags(ty_of(c)) && vid(c) != flag {
+            if graph_flags(c.Type) && (c.ID as isize) != flag {
                 remove.push(c);
                 rw_replace_control(b, i, sched_copy_flags(c, b));
-                flag = vid(c);
+                flag = (c.ID as isize);
             }
         }
-        let out = end[bid(b)];
+        let out = end[b.ID as isize];
         if out >= 0 && out != flag {
             let v = sched_value(h, out);
             remove.push(v);
@@ -211,8 +211,8 @@ fn pass_flags(h: Host) -> () {
             let _ = sched_copy_flags(v, b);
         }
     }
-    for b in live_blocks(h) {
-        sched_live_out(b, end[bid(b)] >= 0);
+    for b in h.f.Blocks {
+        sched_live_out(b, end[b.ID as isize] >= 0);
     }
     flags_remove(h, remove, nb);
 }

@@ -59,15 +59,15 @@ extern fn nil_faults(v: LiveValue) -> (bool, bool, bool);
 extern fn nil_offset(v: LiveValue) -> (bool, i64, i64);
 
 fn nil_known(h: Host) -> Vec[isize] {
-    let known = graph_indices(live_count(h), -1);
+    let known = graph_indices(h.f.NumValues(), -1);
     let phis: Vec[LiveValue] = Vec::new();
-    for b in live_blocks(h) {
-        for v in members(b) {
-            match code_of(v) {
-                OpAddr | OpLocalAddr | OpAddPtr | OpOffPtr | OpAdd32 | OpAdd64 | OpSub32 | OpSub64 | OpSlicePtr => {
-                    known[vid(v)] = vid(v);
+    for b in h.f.Blocks {
+        for v in b.Values {
+            match v.Op {
+                LiveOpAddr | LiveOpLocalAddr | LiveOpAddPtr | LiveOpOffPtr | LiveOpAdd32 | LiveOpAdd64 | LiveOpSub32 | LiveOpSub64 | LiveOpSlicePtr => {
+                    known[v.ID as isize] = (v.ID as isize);
                 },
-                OpPhi => phis.push(v),
+                LiveOpPhi => phis.push(v),
                 _ => (),
             };
         }
@@ -75,18 +75,18 @@ fn nil_known(h: Host) -> Vec[isize] {
     loop {
         let mut change = false;
         for v in phis {
-            if known[vid(v)] >= 0 {
+            if known[v.ID as isize] >= 0 {
                 continue
             }
             let mut all = true;
-            for a in live_args(v) {
-                if known[vid(a)] < 0 {
+            for a in v.Args {
+                if known[a.ID as isize] < 0 {
                     all = false;
                     break
                 }
             }
             if all {
-                known[vid(v)] = vid(v);
+                known[v.ID as isize] = (v.ID as isize);
                 change = true;
             }
         }
@@ -109,7 +109,7 @@ fn pass_nil(h: Host) -> () {
     let order = nil_order_start(h);
     let known = nil_known(h);
     let work: Vec[NilWork] = Vec::new();
-    work.push(NilEnter(live_entry(h)));
+    work.push(NilEnter(h.f.Entry));
     while let Some(task) = work.pop() {
         let b = match task {
             NilForget(id) => {
@@ -118,10 +118,10 @@ fn pass_nil(h: Host) -> () {
             },
             NilEnter(block) => block,
         };
-        if pred_count(b) == 1 {
+        if b.Preds.len() == 1 {
             let (p, slot) = pred_at(b, 0);
-            if slot == 0 && live_kind(p) == BlockIf && code_of(controls(p)[0]) == OpIsNonNil {
-                let ptr = vid(live_args(controls(p)[0])[0]);
+            if slot == 0 && p.Kind == LiveBlockIf && p.ControlValues()[0].Op == LiveOpIsNonNil {
+                let ptr = (p.ControlValues()[0].Args[0].ID as isize);
                 if known[ptr] < 0 {
                     known[ptr] = ptr;
                     work.push(NilForget(ptr));
@@ -130,29 +130,29 @@ fn pass_nil(h: Host) -> () {
         }
         nil_order(order, b);
         dead_clear_lines(h);
-        for v in members(b) {
-            let op = code_of(v);
+        for v in b.Values {
+            let op = (v.Op as isize);
             if op == OpIsNonNil {
-                if known[vid(live_args(v)[0])] >= 0 {
+                if known[v.Args[0].ID as isize] >= 0 {
                     nil_save(v, true);
                     nil_true(v);
                 }
                 continue
             }
             if op == OpNilCheck {
-                let ptr = vid(live_args(v)[0]);
+                let ptr = (v.Args[0].ID as isize);
                 if known[ptr] >= 0 {
                     nil_warn(v);
                     nil_save(v, false);
                     nil_copy(v, sched_value(h, known[ptr]));
                     continue
                 }
-                known[ptr] = vid(v);
+                known[ptr] = (v.ID as isize);
                 work.push(NilForget(ptr));
             }
             nil_restore(v, false);
         }
-        for v in members(b) {
+        for v in b.Values {
             nil_restore(v, false);
         }
         nil_end_line(b, true);
@@ -167,13 +167,18 @@ fn pass_nil(h: Host) -> () {
 
 fn nil_small_offset(h: Host, v: LiveValue) -> bool {
     let (symbol, encoded, limit) = nil_offset(v);
-    match aux_kind(code_of(v)) {
+    match aux_kind((v.Op as isize)) {
         auxSym => !symbol,
-        auxSymOff => !symbol && bits_of(v) >= 0 && bits_of(v) < limit,
+        auxSymOff => !symbol && v.AuxInt >= 0 && v.AuxInt < limit,
         auxSymValAndOff => !symbol && encoded >= 0 && encoded < limit,
         auxInt32 | auxInt64 | auxNone | auxSizeAndAlign => true,
         _ => {
-            reject(h, bid(def_block(v)), vid(v), "unhandled faulting instruction offset");
+            reject(
+                h,
+                (v.Block.ID as isize),
+                (v.ID as isize),
+                "unhandled faulting instruction offset",
+            );
             false
         },
     }
@@ -184,24 +189,24 @@ fn nil_small_offset(h: Host, v: LiveValue) -> bool {
 // constant time without clearing a function-sized vector on each store.
 
 fn pass_late_nil(h: Host) -> () {
-    let epoch = graph_indices(live_count(h), -1);
-    let index = graph_indices(live_count(h), -1);
+    let epoch = graph_indices(h.f.NumValues(), -1);
+    let index = graph_indices(h.f.NumValues(), -1);
     let mut version = 0;
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         version += 1;
         dead_clear_lines(h);
-        let vs = members(b);
+        let vs = b.Values;
         let mut first = vs.len();
         let mut i = first;
         while i > 0 {
             i -= 1;
             let v = vs[i];
-            let op = code_of(v);
-            let args = live_args(v);
-            if place_checks_nil(v) && epoch[vid(args[0])] == version {
+            let op = (v.Op as isize);
+            let args = v.Args;
+            if place_checks_nil(v) && epoch[args[0].ID as isize] == version {
                 nil_warn(v);
-                let fault = vs[index[vid(args[0])]];
-                if !graph_memory(ty_of(fault)) && !nil_same_line(fault, v) {
+                let fault = vs[index[args[0].ID as isize]];
+                if !graph_memory(fault.Type) && !nil_same_line(fault, v) {
                     nil_save(fault, false);
                     nil_take_pos(fault, v);
                 } else {
@@ -211,8 +216,8 @@ fn pass_late_nil(h: Host) -> () {
                 first = i;
                 continue
             }
-            let memory = graph_memory(ty_of(v));
-            if memory || (graph_tuple(ty_of(v)) && graph_memory(graph_field(ty_of(v), 1))) {
+            let memory = graph_memory(v.Type);
+            if memory || (graph_tuple(v.Type) && graph_memory(graph_field(v.Type, 1))) {
                 // A VarDef of a pointer-bearing object protects the interval
                 // between announcing the slot and initializing its pointers.
                 if op == OpVarLive || (op == OpVarDef && !nil_has_pointers(v)) {
@@ -225,25 +230,25 @@ fn pass_late_nil(h: Host) -> () {
             let b1 = fault1 && (reads_fault || (memory && op != OpPPC64LoweredMove));
             if (a || b1) && nil_small_offset(h, v) {
                 if a {
-                    epoch[vid(args[0])] = version;
-                    index[vid(args[0])] = i;
+                    epoch[args[0].ID as isize] = version;
+                    index[args[0].ID as isize] = i;
                 }
                 if b1 {
-                    epoch[vid(args[1])] = version;
-                    index[vid(args[1])] = i;
+                    epoch[args[1].ID as isize] = version;
+                    index[args[1].ID as isize] = i;
                 }
             }
         }
         let mut keep = first;
         for j in first..vs.len() {
             let v = vs[j];
-            if code_of(v) != OpUnknown {
+            if v.Op != LiveOpUnknown {
                 nil_restore(v, true);
                 sched_set(b, keep, v);
                 keep += 1;
             }
         }
         nil_end_line(b, false);
-        dead_end_values(h, bid(b), keep);
+        dead_end_values(h, (b.ID as isize), keep);
     }
 }

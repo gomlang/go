@@ -62,6 +62,14 @@ table. The [barrier pass](ir/pass_wb.goml) selects and groups writes before
 invoking the runtime sequence emitter. The Go ABI, machine constraints and
 shared helpers can have bugs common to both paths.
 
+Only the IR package declares the fields it uses on live Go objects.
+`Value.Args` is a read-only slice of pointers. Replace operands through
+`SetArg` to maintain use counts. The [opcode generator](genops.go) emits
+`extern const` declarations for the live comparisons and matches. The
+numeric opcode and block tables serve snapshot encoding and replay.
+The allocator reads the native `regMask` fields and calls `assignReg` and
+`freeReg` on the same `*regAllocState` that the Go backend uses.
+
 ### Register allocation
 
 With `-d=gomlssa=16`, the [GoML allocator](ir/pass_regalloc.goml) runs a
@@ -365,16 +373,20 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 ## Regeneration and tests
 
-Use the checkout's Go toolchain and the installed GoML toolchain. The
+Use the checkout's Go toolchain and a GoML build supporting in-package exports. The
 first generator reads opGen.go and the architecture definitions. The
-[shared generator](../../_gomlgen/main.go) links GoML entry points and
-retains their reachable declarations in the compiler package.
+second command runs `goml export-go --in-package _goml` with the
+[target package](goml.toml). Production roots in [main.goml](main.goml)
+use `go_local`. The interpreter and pass coverage probe use
+`go_local_test` so their private dependencies stay in
+`goml_generated_test.go`. Keep both files and the ownership manifest
+together when regenerating.
 
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
-go generate cmd/compile/internal/ssa
-(cd src/cmd/compile/internal/ssa/_goml && goml check)
+go generate -run goml cmd/compile/internal/ssa
+(cd src/cmd/compile/internal/ssa/_goml && goml check --verify-go)
 go install cmd/compile
 go test -count=1 -run '^TestGoML' cmd/compile/internal/ssa cmd/compile/internal/test
 go test cmd/compile/internal/ssa/_goml/ssadiff

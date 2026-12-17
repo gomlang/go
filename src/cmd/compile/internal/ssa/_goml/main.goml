@@ -1,11 +1,11 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-package main;
+package gssa;
 
 use module::ir;
-use std::ffi;
 
+#[go_local("goMLPipeline")]
 fn pipeline(h: ir::Host) -> () {
     let generic = ir::start(h, optimize_generic);
     let calls = ir::expand_calls(generic);
@@ -21,18 +21,22 @@ fn pipeline(h: ir::Host) -> () {
     let _ = ir::finish(allocated);
 }
 
+#[go_local("goMLRunPass")]
 fn run_pass(h: ir::Host, name: string) -> () {
     ir::dispatch(h, name)
 }
 
+#[go_local_test("goMLHasPass")]
 fn has_pass(name: string) -> bool {
     ir::has_implementation(name)
 }
 
+#[go_local("goMLOptimizeOnly")]
 fn optimize_only(h: ir::Host) -> () {
     ir::optimize_only(h, optimize_generic)
 }
 
+#[go_local("goMLAuditOnly")]
 fn audit_only(h: ir::Host, stage: string) -> () {
     ir::audit_only(h, stage)
 }
@@ -40,15 +44,7 @@ fn audit_only(h: ir::Host, stage: string) -> () {
 // The generator keeps this entry point and its private dependencies in
 // goml_generated_test.go. No interpreter is linked into cmd/compile.
 
+#[go_local_test("goMLInterpret")]
 fn interpret(h: ir::Host, run: ir::Execution, budget: isize) -> () {
     ir::interpret_generic(h, run, budget)
-}
-
-fn main() {
-    pipeline(ffi::null());
-    run_pass(ffi::null(), "");
-    let _ = has_pass("");
-    optimize_only(ffi::null());
-    audit_only(ffi::null(), "generic");
-    interpret(ffi::null(), ffi::null(), 0);
 }

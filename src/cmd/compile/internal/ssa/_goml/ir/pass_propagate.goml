@@ -60,7 +60,7 @@ fn read_cell(s: Propagation, v: LiveValue) -> Cell {
 
 fn phi_meet(s: Propagation, v: LiveValue) -> Cell {
     let mut cell = Unseen;
-    let args = live_args(v);
+    let args = v.Args;
     for i in 0..args.len() {
         if !edge_taken(s, v, i) {
             continue
@@ -70,7 +70,7 @@ fn phi_meet(s: Propagation, v: LiveValue) -> Cell {
             Variable => return Variable,
             LiteralCell(x) => {
                 if let LiteralCell(y) = cell {
-                    if code_of(x) != code_of(y) || bits_of(x) != bits_of(y) {
+                    if x.Op != y.Op || x.AuxInt != y.AuxInt {
                         return Variable
                     }
                 } else {
@@ -86,11 +86,11 @@ fn transfer(s: Propagation, v: LiveValue) -> Cell {
     if is_literal(v) {
         return LiteralCell(v)
     }
-    if code_of(v) == OpPhi {
+    if v.Op == LiveOpPhi {
         return phi_meet(s, v)
     }
-    let args = live_args(v);
-    if code_of(v) == OpCopy {
+    let args = v.Args;
+    if v.Op == LiveOpCopy {
         return read_cell(s, args[0])
     }
     let mut x: LiveValue = ffi::null();
@@ -133,8 +133,8 @@ fn pass_sccp(h: Host) -> () {
     loop {
         let (b, first) = next_edge(s);
         if !ffi::is_nil(b) {
-            for v in members(b) {
-                if first || code_of(v) == OpPhi {
+            for v in b.Values {
+                if first || v.Op == LiveOpPhi {
                     propagate_value(s, v);
                 }
             }

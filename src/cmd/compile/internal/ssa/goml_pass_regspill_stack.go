@@ -48,12 +48,9 @@ func (r *GoMLRegAllocator) StackBegin() (*GoMLStack, int, int, bool) {
 	s.live = make([][]ID, nb)
 	return &GoMLStack{stackAllocState: s, set: f.newSparseSet(n)}, n, nb, debug
 }
-func (s *GoMLStack) StackBlocks() []*Block                   { return s.f.Blocks }
-func (s *GoMLStack) StackEntry() *Block                      { return s.f.Entry }
 func (s *GoMLStack) StackNamedSlots() []*LocalSlot           { return s.f.Names }
 func (s *GoMLStack) StackNamedDefs(name *LocalSlot) []*Value { return s.f.NamedValues[*name] }
 func (s *GoMLStack) StackHasHome(v *Value) bool              { return s.f.getHome(v.ID) != nil }
-func (v *Value) StackOnWasm() bool                           { return v.OnWasmStack }
 func (s *GoMLStack) StackDefine(v *Value, need, arg bool) {
 	x := &s.values[v.ID]
 	x.typ, x.needSlot, x.isArg, x.defBlock = v.Type, need, arg, v.Block.ID
@@ -66,7 +63,6 @@ func (s *GoMLStack) StackSpilled(id int) *Value          { return s.values[id].s
 func (s *GoMLStack) StackNeed(id int) bool               { return s.values[id].needSlot }
 func (s *GoMLStack) StackArg(id int) bool                { return s.values[id].isArg }
 func (s *GoMLStack) StackDefBlock(id int) int            { return int(s.values[id].defBlock) }
-func (id ID) StackIndex() int                            { return int(id) }
 func (r *GoMLRegAllocator) StackOutgoing(b *Block) []ID  { return r.s.spillLive[b.ID] }
 func (s *GoMLStack) StackUse(id int, b *Block, out bool) { s.values[id].addUseBlock(b, out) }
 func (s *GoMLStack) StackUseCount(id int) int            { return len(s.values[id].useBlocks) }

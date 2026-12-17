@@ -73,7 +73,6 @@ func (t *worklist) Finish() {
 	f.Cache.freeBoolSlice(t.visitedBlock)
 }
 
-func (h *GoMLHost) PassUnaligned() bool          { return h.f.Config.unalignedOK }
 func (v *Value) PassWidenLoads(width int64) bool { return combineLoads(v, width) }
 func (v *Value) PassWidenStores()                { combineStores(v) }
 func (v *Value) PassStoreSize() int64            { return GoMLStoreType(v.Aux).Size() }

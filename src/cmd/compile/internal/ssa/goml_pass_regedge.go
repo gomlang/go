@@ -20,7 +20,7 @@ type GoMLRegEdge struct {
 
 func (r *GoMLRegAllocator) EdgeState() *GoMLRegEdge {
 	e := &GoMLRegEdge{stack: r.stack}
-	e.s = &r.s
+	e.s = r.s
 	e.cache = make(map[ID][]*Value)
 	e.contents = make(map[Location]contentRecord)
 	return e

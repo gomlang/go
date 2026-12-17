@@ -38,7 +38,7 @@ fn phi_arm(b: LiveBlock, i: isize) -> (LiveBlock, LiveBlock) {
     let (start, _) = pred_at(b, i);
     let mut p = start;
     let mut child = b;
-    while successors_count(p) == 1 && pred_count(p) == 1 {
+    while successors_count(p) == 1 && p.Preds.len() == 1 {
         child = p;
         let (prev, _) = pred_at(p, 0);
         p = prev;
@@ -48,40 +48,40 @@ fn phi_arm(b: LiveBlock, i: isize) -> (LiveBlock, LiveBlock) {
 
 fn phi_diamond(h: Host, b: LiveBlock) -> () {
     let (p, left) = phi_arm(b, 0);
-    if live_kind(p) != BlockIf {
+    if p.Kind != LiveBlockIf {
         return ()
     }
     let (q, right) = phi_arm(b, 1);
-    if bid(p) != bid(q) {
+    if p.ID != q.ID {
         return ()
     }
-    let l = bid(succ_at(p, 0));
-    let r = bid(succ_at(p, 1));
-    let rev = if l == bid(left) && r == bid(right) {
+    let l = (succ_at(p, 0).ID as isize);
+    let r = (succ_at(p, 1).ID as isize);
+    let rev = if l == (left.ID as isize) && r == (right.ID as isize) {
         0
-    } else if l == bid(right) && r == bid(left) {
+    } else if l == (right.ID as isize) && r == (left.ID as isize) {
         1
     } else {
-        reject(h, bid(b), -1, "invalid phi predecessors");
+        reject(h, (b.ID as isize), -1, "invalid phi predecessors");
         return ()
     };
-    for v in members(b) {
-        if code_of(v) != OpPhi {
+    for v in b.Values {
+        if v.Op != LiveOpPhi {
             continue
         }
-        if int_result(ty_of(v)) {
+        if int_result(v.Type) {
             phi_integer(v, p, rev);
         }
-        if !graph_bool(ty_of(v)) {
+        if !graph_bool(v.Type) {
             continue
         }
-        let x = live_args(v)[rev];
-        let y = live_args(v)[1 - rev];
-        let c = controls(p)[0];
-        if code_of(x) == OpConstBool && code_of(y) == OpConstBool && bits_of(x) != bits_of(y) {
+        let x = v.Args[rev];
+        let y = v.Args[1 - rev];
+        let c = p.ControlValues()[0];
+        if x.Op == LiveOpConstBool && y.Op == LiveOpConstBool && x.AuxInt != y.AuxInt {
             phi_boolean(
                 v,
-                if bits_of(x) == 1 {
+                if x.AuxInt == 1 {
                     OpCopy
                 } else {
                     OpNot
@@ -89,45 +89,45 @@ fn phi_diamond(h: Host, b: LiveBlock) -> () {
                 c,
                 ffi::null(),
             );
-        } else if code_of(x) == OpConstBool && bits_of(x) == 1 && ancestor(def_block(y), b) {
+        } else if x.Op == LiveOpConstBool && x.AuxInt == 1 && ancestor(y.Block, b) {
             phi_boolean(v, OpOrB, c, y);
-        } else if ((code_of(y) == OpConstBool && bits_of(y) == 0) || vid(y) == vid(c))
-            && ancestor(def_block(x), b) {
+        } else if ((y.Op == LiveOpConstBool && y.AuxInt == 0) || y.ID == c.ID)
+            && ancestor(x.Block, b) {
             phi_boolean(v, OpAndB, c, x);
-        } else if vid(x) == vid(c) && ancestor(def_block(y), b) {
+        } else if x.ID == c.ID && ancestor(y.Block, b) {
             phi_boolean(v, OpOrB, c, y);
         }
     }
 }
 
 fn pass_phi(h: Host) -> () {
-    for b in live_blocks(h) {
-        if pred_count(b) == 2 && members(b).len() > 0 {
+    for b in h.f.Blocks {
+        if b.Preds.len() == 2 && b.Values.len() > 0 {
             phi_diamond(h, b);
         }
     }
     let mut tree: PhiLCA = ffi::null();
-    for b in live_blocks(h) {
-        if pred_count(b) != 2 {
+    for b in h.f.Blocks {
+        if b.Preds.len() != 2 {
             continue
         }
-        for v in members(b) {
-            if code_of(v) != OpPhi {
+        for v in b.Values {
+            if v.Op != LiveOpPhi {
                 continue
             }
-            let x = live_args(v)[0];
-            let y = live_args(v)[1];
-            if code_of(x) != OpConstBool || code_of(y) != OpConstBool || bits_of(x) == bits_of(y) {
+            let x = v.Args[0];
+            let y = v.Args[1];
+            if x.Op != LiveOpConstBool || y.Op != LiveOpConstBool || x.AuxInt == y.AuxInt {
                 continue
             }
             let (p, i) = pred_at(b, 0);
             let (q, j) = pred_at(b, 1);
-            if live_kind(p) == BlockIf && is_parent(b, p) {
+            if p.Kind == LiveBlockIf && is_parent(b, p) {
                 if ancestor(succ_at(p, 1 - i), q) {
                     convert_phi(v, p, i);
                     break
                 }
-            } else if live_kind(q) == BlockIf && is_parent(b, q) {
+            } else if q.Kind == LiveBlockIf && is_parent(b, q) {
                 if ancestor(succ_at(q, 1 - j), p) {
                     convert_phi(v, q, 1 - j);
                     break
@@ -137,12 +137,12 @@ fn pass_phi(h: Host) -> () {
                     tree = phi_lca(h);
                 }
                 let d = common_dom(tree, p, q);
-                if live_kind(d) != BlockIf {
+                if d.Kind != LiveBlockIf {
                     break
                 }
                 let a = succ_at(d, 0);
                 let z = succ_at(d, 1);
-                if pred_count(a) != 1 || pred_count(z) != 1 {
+                if a.Preds.len() != 1 || z.Preds.len() != 1 {
                     break
                 }
                 if ancestor(a, p) && ancestor(z, q) {

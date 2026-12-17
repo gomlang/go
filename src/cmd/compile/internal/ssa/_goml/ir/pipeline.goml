@@ -3,9 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("Mode")]
-extern fn mode(h: Host) -> isize;
-
 #[go_method("NextPass")]
 extern fn next_pass(h: Host) -> string;
 
@@ -167,10 +164,10 @@ fn finish_snapshot(g: Graph, opcode: (isize) -> isize) -> () {
             reject(h, v.block.index, v.id.index, "phase instruction does not round trip");
         }
     }
-    if mode(h) & 4 != 0 {
+    if h.mode & 4 != 0 {
         replay(h, g, opcode);
     }
-    if mode(h) & 8 != 0 {
+    if h.mode & 8 != 0 {
         dump_graph(h, g);
     }
 }
@@ -210,7 +207,7 @@ fn through(input: Graph, from: string, end: string, target: string) -> Graph {
             }
             return checked_graph(h, g, target, facts)
         }
-        if mode(h) & 2 != 0 && (end != "" || next_pass(h) != "") {
+        if h.mode & 2 != 0 && (end != "" || next_pass(h) != "") {
             g = checked_graph(h, g, stage_name(facts), facts);
             inspect(g, facts);
         }
@@ -315,7 +312,7 @@ fn generic_function(graph: Graph) -> GenericFunction {
 pub fn start(h: Host, optimize_generic: (GenericFunction) -> ()) -> GenericFunction {
     let initial = generic_function(checked_graph(h, empty_graph(), "generic", STRICT));
     // Run propagation only when the following pass can consume new copies.
-    if mode(h) & 1 == 0 || next_pass(h) != "number lines" {
+    if h.mode & 1 == 0 || next_pass(h) != "number lines" {
         return initial
     }
     let revision = run_pass(h, initial.graph.generation, "number lines");

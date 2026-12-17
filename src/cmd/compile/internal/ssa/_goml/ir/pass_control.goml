@@ -38,7 +38,7 @@ enum Fusion {
 fn pass_fuse(h: Host, kind: Fusion) -> () {
     loop {
         let mut changed = false;
-        let bs = live_blocks(h);
+        let bs = h.f.Blocks;
         for i in 0..bs.len() {
             let b = bs[bs.len() - i - 1];
             match kind {
@@ -63,34 +63,34 @@ fn pass_fuse(h: Host, kind: Fusion) -> () {
         if !changed {
             break
         }
-        invalidate_cfg(h);
+        h.f.invalidateCFG();
     }
 }
 
 fn pass_short(h: Host) -> () {
     let mut yes: LiveValue = ffi::null();
     let mut no: LiveValue = ffi::null();
-    for b in live_blocks(h) {
-        for v in members(b) {
-            if code_of(v) != OpPhi || !graph_bool(ty_of(v)) {
+    for b in h.f.Blocks {
+        for v in b.Values {
+            if v.Op != LiveOpPhi || !graph_bool(v.Type) {
                 continue
             }
-            let args = live_args(v);
+            let args = v.Args;
             for i in 0..args.len() {
                 let (p, slot) = pred_at(b, i);
-                if live_kind(p) != BlockIf || vid(controls(p)[0]) != vid(args[i]) {
+                if p.Kind != LiveBlockIf || p.ControlValues()[0].ID != args[i].ID {
                     continue
                 }
                 if slot == 0 {
                     if ffi::is_nil(yes) {
                         yes = live_bool(h, true);
                     }
-                    set_arg(v, i, yes);
+                    v.SetArg(i, yes);
                 } else {
                     if ffi::is_nil(no) {
                         no = live_bool(h, false);
                     }
-                    set_arg(v, i, no);
+                    v.SetArg(i, no);
                 }
             }
         }
@@ -135,31 +135,31 @@ fn pass_branches(h: Host) -> () {
     if ffi::is_nil(s) {
         return ()
     }
-    for b in live_blocks(h) {
-        for v in members(b) {
-            match code_of(v) {
-                OpLoad | OpAtomicLoad8 | OpAtomicLoad32 | OpAtomicLoad64 | OpAtomicLoadPtr | OpAtomicLoadAcq32 | OpAtomicLoadAcq64 => mark_address(
+    for b in h.f.Blocks {
+        for v in b.Values {
+            match v.Op {
+                LiveOpLoad | LiveOpAtomicLoad8 | LiveOpAtomicLoad32 | LiveOpAtomicLoad64 | LiveOpAtomicLoadPtr | LiveOpAtomicLoadAcq32 | LiveOpAtomicLoadAcq64 => mark_address(
                     s,
-                    live_args(v)[0],
+                    v.Args[0],
                 ),
-                OpMove => mark_address(s, live_args(v)[1]),
+                LiveOpMove => mark_address(s, v.Args[1]),
                 _ => (),
             };
         }
     }
     // Propagate address dependencies before introducing conditional moves.
-    let order = live_postorder(h);
+    let order = h.f.postorder();
     loop {
         let n = address_count(s);
         for b in order {
-            let vs = members(b);
+            let vs = b.Values;
             for i in 0..vs.len() {
                 let v = vs[vs.len() - 1 - i];
                 if !marked_address(s, v) {
                     continue
                 }
-                for a in live_args(v) {
-                    let t = ty_of(a);
+                for a in v.Args {
+                    let t = a.Type;
                     if int_result(t) || live_ptr(t) || live_unsafe_ptr(t) {
                         mark_address(s, a);
                     }
@@ -172,7 +172,7 @@ fn pass_branches(h: Host) -> () {
     }
     loop {
         let mut changed = false;
-        for b in live_blocks(h) {
+        for b in h.f.Blocks {
             changed = remove_if(s, b) || remove_if_else(s, b) || changed;
         }
         if !changed {
@@ -192,12 +192,12 @@ fn pass_bce(h: Host) -> () {
     if !check_bounds_enabled(h) {
         return ()
     }
-    for b in live_blocks(h) {
-        if live_kind(b) == BlockInvalid {
+    for b in h.f.Blocks {
+        if b.Kind == LiveBlockInvalid {
             continue
         }
-        for v in members(b) {
-            let op = code_of(v);
+        for v in b.Values {
+            let op = (v.Op as isize);
             if op == OpIsInBounds || op == OpIsSliceInBounds {
                 report_bounds(v, op == OpIsSliceInBounds);
             }

@@ -38,9 +38,9 @@ extern fn pair_store(
 
 fn pair_loads(h: Host) -> () {
     let loads: Vec[LiveValue] = Vec::new();
-    for b in live_blocks(h) {
+    for b in h.f.Blocks {
         loads.truncate(0);
-        for v in members(b) {
+        for v in b.Values {
             let (_, _, ok) = pair_info(v, true);
             if ok {
                 loads.push(v);
@@ -55,14 +55,13 @@ fn pair_loads(h: Host) -> () {
             let x = loads[i];
             let y = loads[i + 1];
             i += 1;
-            let xa = live_args(x);
-            let ya = live_args(y);
-            if code_of(x) != code_of(y) || vid(xa[0]) != vid(ya[0]) || vid(xa[1]) != vid(ya[1])
-                || !pair_same_aux(x, y) {
+            let xa = x.Args;
+            let ya = y.Args;
+            if x.Op != y.Op || xa[0].ID != ya[0].ID || xa[1].ID != ya[1].ID || !pair_same_aux(x, y) {
                 continue
             }
             let (width, op, _) = pair_info(x, true);
-            if bits_of(x) + width == bits_of(y) {
+            if x.AuxInt + width == y.AuxInt {
                 let load = pair_load(x, y, op);
                 pair_select(x, OpSelect0, load);
                 pair_select(y, OpSelect1, load);
@@ -76,32 +75,32 @@ fn pair_loads(h: Host) -> () {
 // block ends the walk, even if it has just one use.
 
 fn pair_prev(v: LiveValue) -> LiveValue {
-    if code_of(v) == OpPhi || code_of(v) == OpInitMem {
+    if v.Op == LiveOpPhi || v.Op == LiveOpInitMem {
         return ffi::null()
     }
     let m = place_memory_arg(v);
-    if ffi::is_nil(m) || bid(def_block(m)) != bid(def_block(v)) {
+    if ffi::is_nil(m) || m.Block.ID != v.Block.ID {
         return ffi::null()
     }
     m
 }
 
 fn pair_last(b: LiveBlock, last: Vec[isize]) -> LiveValue {
-    for v in members(b) {
-        if graph_memory(ty_of(v)) {
-            last[vid(v)] = 1;
+    for v in b.Values {
+        if graph_memory(v.Type) {
+            last[v.ID as isize] = 1;
         }
     }
-    for v in members(b) {
-        if graph_memory(ty_of(v)) {
+    for v in b.Values {
+        if graph_memory(v.Type) {
             let m = pair_prev(v);
             if !ffi::is_nil(m) {
-                last[vid(m)] = 0;
+                last[m.ID as isize] = 0;
             }
         }
     }
-    for v in members(b) {
-        if last[vid(v)] != 0 {
+    for v in b.Values {
+        if last[v.ID as isize] != 0 {
             return v
         }
     }
@@ -117,34 +116,34 @@ fn pair_overlaps(a: i64, n: i64, b: i64, m: i64) -> bool {
 // version makes its use count exceed one and stops the search.
 
 fn pair_try_store(v: LiveValue, width: i64, op: isize) -> () {
-    let ptr = vid(live_args(v)[0]);
-    let val = live_args(v)[1];
-    let low = bits_of(v) - width;
-    let high = bits_of(v) + width;
+    let ptr = (v.Args[0].ID as isize);
+    let val = v.Args[1];
+    let low = v.AuxInt - width;
+    let high = v.AuxInt + width;
     let mut lower_ok = true;
     let mut higher_ok = true;
     let mut w = v;
     for _ in 0..10 {
         w = pair_prev(w);
-        if ffi::is_nil(w) || uses_of(w) != 1 {
+        if ffi::is_nil(w) || w.Uses != 1 {
             return ()
         }
-        if code_of(w) == OpCopy {
+        if w.Op == LiveOpCopy {
             continue
         }
         let size = pair_store_width(w);
-        if size == 0 || vid(live_args(w)[0]) != ptr || !pair_same_aux(v, w) {
+        if size == 0 || (w.Args[0].ID as isize) != ptr || !pair_same_aux(v, w) {
             return ()
         }
-        let off = bits_of(w);
-        if code_of(w) == code_of(v) {
+        let off = w.AuxInt;
+        if w.Op == v.Op {
             if lower_ok && off == low {
-                pair_store(v, op, low, live_args(w)[1], val, w);
+                pair_store(v, op, low, w.Args[1], val, w);
                 pair_select(w, OpCopy, place_memory_arg(w));
                 return ()
             }
             if higher_ok && off == high {
-                pair_store(v, op, bits_of(v), val, live_args(w)[1], w);
+                pair_store(v, op, v.AuxInt, val, w.Args[1], w);
                 pair_select(w, OpCopy, place_memory_arg(w));
                 return ()
             }
@@ -162,12 +161,12 @@ fn pair_try_store(v: LiveValue, width: i64, op: isize) -> () {
 }
 
 fn pass_pair(h: Host) -> () {
-    if pass_arch(h) != "arm64" {
+    if h.f.Config.arch != "arm64" {
         return ()
     }
     pair_loads(h);
-    let last = graph_indices(live_count(h), 0);
-    for b in live_blocks(h) {
+    let last = graph_indices(h.f.NumValues(), 0);
+    for b in h.f.Blocks {
         let mut v = pair_last(b, last);
         while !ffi::is_nil(v) {
             let (width, op, ok) = pair_info(v, false);
@@ -205,13 +204,18 @@ extern fn address_split(v: LiveValue) -> ();
 // the upper half of ValAndOff while adjusting only its signed offset.
 
 fn address_aux(h: Host, v: LiveValue, p: LiveValue, limit: i64) -> (bool, bool, i64) {
-    let a = aux_kind(code_of(v));
-    let b = aux_kind(code_of(p));
+    let a = aux_kind((v.Op as isize));
+    let b = aux_kind((p.Op as isize));
     if (a != auxSymOff && a != auxSymValAndOff) || (b != auxNone && b != auxInt32 && b != auxSymOff) {
-        reject(h, bid(def_block(v)), vid(v), "unknown aux combining for addressing modes");
+        reject(
+            h,
+            (v.Block.ID as isize),
+            (v.ID as isize),
+            "unknown aux combining for addressing modes",
+        );
     }
     if b == auxNone {
-        return (true, false, bits_of(v))
+        return (true, false, v.AuxInt)
     }
     let (_, has_v) = pair_aux(v);
     let (_, has_p) = pair_aux(p);
@@ -220,27 +224,27 @@ fn address_aux(h: Host, v: LiveValue, p: LiveValue, limit: i64) -> (bool, bool, 
         return (false, false, 0)
     }
     if a == auxSymValAndOff {
-        let (bits, ok) = address_value_offset(v, bits_of(p));
+        let (bits, ok) = address_value_offset(v, p.AuxInt);
         return (ok, from_ptr, bits)
     }
-    let offset = bits_of(v) + bits_of(p);
+    let offset = v.AuxInt + p.AuxInt;
     (offset >= -limit && offset < limit, from_ptr, offset)
 }
 
 fn pass_address(h: Host) -> () {
-    let limit: i64 = match pass_arch(h) {
+    let limit: i64 = match h.f.Config.arch {
         "amd64" | "386" => 2147483648,
         "s390x" => 524288,
         _ => return (),
     };
     let args: Vec[LiveValue] = Vec::new();
-    for b in live_blocks(h) {
-        for v in members(b) {
+    for b in h.f.Blocks {
+        for v in b.Values {
             let idx = address_pointer_index(v);
             if idx < 0 {
                 continue
             }
-            let old = live_args(v);
+            let old = v.Args;
             let ptr = old[idx];
             let (op, matched, split) = address_combined_op(v, ptr);
             if !matched {
@@ -255,7 +259,7 @@ fn pass_address(h: Host) -> () {
             args.truncate(0);
             for i in 0..old.len() {
                 if i == idx {
-                    for a in live_args(ptr) {
+                    for a in ptr.Args {
                         args.push(a);
                     }
                 } else {

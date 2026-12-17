@@ -68,6 +68,12 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 可变视图，迭代时保留切片边界。跨 pass 传递的阶段类型仍通过版本号校验。两条路径共享上表中的辅助逻辑，
 逐阶段差分无法单独检出共享实现中的相同错误。下方的整程序执行和解释器测试分别提供可观测结果和通用指令语义的检查。
 
+仅 IR 包声明需要访问的原生 Go 字段。`Value.Args` 提供指针切片的只读视图，替换操作数时
+调用 `SetArg` 来维护使用计数。[操作码生成器](genops.go) 为原生对象上的比较和模式匹配
+生成 `extern const` 声明，数字操作码与块类型表用于快照编码和回放。
+分配器直接读取原生 `regMask` 字段，在 Go 后端使用的同一个 `*regAllocState` 上
+调用 `assignReg` 和 `freeReg`。
+
 ### 寄存器分配
 
 开启 `-d=gomlssa=16` 后，[分配器](ir/pass_regalloc.goml) 在调度好的图上做线性扫描。
@@ -324,15 +330,18 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 ## 重新生成与测试
 
-使用当前源码树中的 Go 工具链和 `~/.goml` 中的 GoML 工具链。[genops.go](genops.go)
+使用当前源码树中的 Go 工具链和支持同包导出的 GoML 工具链。[genops.go](genops.go)
 读取 [opGen.go](../opGen.go) 和各架构的定义，生成 GoML 所需的操作码和块元数据。
-[共享生成器](../../_gomlgen/main.go) 编译并链接 GoML 包，将入口函数及其依赖的声明保留在编译器包中。
+第二条命令按[目标包配置](goml.toml) 运行 `goml export-go --in-package _goml`。
+[main.goml](main.goml) 中的生产入口使用 `go_local`。解释器和 pass 覆盖率检查使用
+`go_local_test`，仅将其私有依赖写入 `goml_generated_test.go`。
+重新生成时应保留两个输出文件及其归属清单。
 
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
-go generate cmd/compile/internal/ssa
-(cd src/cmd/compile/internal/ssa/_goml && goml check)
+go generate -run goml cmd/compile/internal/ssa
+(cd src/cmd/compile/internal/ssa/_goml && goml check --verify-go)
 go install cmd/compile
 go test -count=1 -run '^TestGoML' cmd/compile/internal/ssa cmd/compile/internal/test
 go test cmd/compile/internal/ssa/_goml/ssadiff
