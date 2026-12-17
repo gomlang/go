@@ -1,0 +1,300 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Backwards preference propagation and use lists for the forward walk.
+// A choice list is ordered. A mask alone would lose the tie breaker.
+
+#[go_type("cmd/compile/internal/ssa", "GoMLRegSpec")]
+extern type RegSpec;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLRegChoices")]
+extern type RegChoices;
+
+const RegNone: isize = 255;
+
+#[go_method("Spec")]
+extern fn reg_spec(s: RegAllocator, v: LiveValue) -> RegSpec;
+
+#[go_method("Counts")]
+extern fn reg_counts(spec: RegSpec) -> (isize, isize);
+
+#[go_method("Input")]
+extern fn reg_input(spec: RegSpec, i: isize) -> (isize, u64);
+
+#[go_method("Output")]
+extern fn reg_output(spec: RegSpec, i: isize) -> (isize, u64);
+
+#[go_method("Clobbers")]
+extern fn reg_clobbers(spec: RegSpec) -> (u64, bool, bool);
+
+#[go_method("RegTied")]
+extern fn reg_tied(v: LiveValue) -> (bool, bool);
+
+#[go_method("RegNumber")]
+extern fn reg_number(v: LiveValue) -> isize;
+
+#[go_method("EntryCount")]
+extern fn reg_entry_count(s: RegAllocator, b: LiveBlock) -> isize;
+
+#[go_method("EntryAt")]
+extern fn reg_entry_at(s: RegAllocator, b: LiveBlock, i: isize) -> (LiveValue, isize);
+
+#[go_method("Want")]
+extern fn reg_want(s: RegAllocator, v: LiveValue, n: isize) -> ();
+
+#[go_method("WantList")]
+extern fn reg_want_list(s: RegAllocator, v: LiveValue, p: RegChoices) -> ();
+
+#[go_method("Take")]
+extern fn reg_take(s: RegAllocator, v: LiveValue) -> RegChoices;
+
+#[go_method("Wishes")]
+extern fn reg_wishes(s: RegAllocator, v: LiveValue) -> RegChoices;
+
+#[go_method("Forget")]
+extern fn reg_forget(s: RegAllocator, mask: u64) -> ();
+
+#[go_method("Avoid")]
+extern fn reg_avoid(s: RegAllocator) -> u64;
+
+#[go_method("NoteOutput")]
+extern fn reg_note_output(s: RegAllocator, i: isize, p: RegChoices) -> ();
+
+#[go_method("NoteInput")]
+extern fn reg_note_input(s: RegAllocator, i: isize, j: isize, p: RegChoices) -> ();
+
+#[go_method("NoteSecond")]
+extern fn reg_note_second(s: RegAllocator, v: LiveValue, p: RegChoices) -> ();
+
+#[go_method("OutPrefs")]
+extern fn reg_out_prefs(s: RegAllocator, i: isize) -> RegChoices;
+
+#[go_method("InPrefs")]
+extern fn reg_in_prefs(s: RegAllocator, i: isize, j: isize) -> RegChoices;
+
+#[go_method("SecondPrefs")]
+extern fn reg_second_prefs(s: RegAllocator, v: LiveValue) -> (RegChoices, bool);
+
+#[go_method("At")]
+extern fn reg_choice(p: RegChoices, i: isize) -> isize;
+
+fn reg_first(p: RegChoices, mask: u64) -> u64 {
+    for k in 0..4 {
+        let n = reg_choice(p, k);
+        if n != RegNone && (mask & reg_bit(n)) != 0 {
+            return reg_bit(n)
+        }
+    }
+    0
+}
+
+fn reg_preferred(p: RegChoices, mask: u64, busy: u64) -> u64 {
+    let choice = reg_first(p, reg_except(mask, busy));
+    if choice != 0 {
+        choice
+    } else {
+        mask
+    }
+}
+
+fn reg_relax(s: RegAllocator, mask: u64, busy: u64) -> u64 {
+    let other = reg_except(mask, reg_avoid(s));
+    if reg_except(other, busy) != 0 {
+        other
+    } else {
+        mask
+    }
+}
+
+fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> () {
+    let (succ, j) = flow_succ(b, i);
+    for k in 0..reg_entry_count(s, succ) {
+        let (v, n) = reg_entry_at(s, succ, k);
+        reg_want(s, v, n);
+    }
+    for v in members(succ) {
+        if code_of(v) != OpPhi {
+            break
+        }
+        if !reg_needs(s, v) {
+            continue
+        }
+        let mut n = reg_number(v);
+        if n < 0 {
+            for a in live_args(v) {
+                n = reg_number(a);
+                if n >= 0 {
+                    break
+                }
+            }
+        }
+        if n >= 0 {
+            reg_want(s, live_args(v)[j], n);
+        }
+    }
+}
+
+// The global fixed point and the per-block walk use the same transfer
+// function. The latter also saves the choices at each instruction.
+
+fn reg_transfer(s: RegAllocator, v: LiveValue, prefs: RegChoices) -> () {
+    let spec = reg_spec(s, v);
+    let (inputs, _) = reg_counts(spec);
+    let (clobbers, _, _) = reg_clobbers(spec);
+    reg_forget(s, clobbers);
+    let args = live_args(v);
+    for k in 0..inputs {
+        let (j, m) = reg_input(spec, k);
+        if reg_single(m) {
+            reg_forget(s, m);
+            reg_want(s, args[j], reg_pick(m));
+        }
+    }
+    let (tied, commute) = reg_tied(v);
+    let op = code_of(v);
+    if tied || op == OpAMD64ADDQconst || op == OpAMD64ADDLconst || op == OpSelect0 {
+        if commute {
+            reg_want_list(s, args[1], prefs);
+        }
+        reg_want_list(s, args[0], prefs);
+    }
+}
+
+fn reg_prefer(s: RegAllocator, v: LiveValue, i: isize) -> () {
+    let prefs = reg_take(s, v);
+    reg_transfer(s, v, prefs);
+    let args = live_args(v);
+    reg_note_output(s, i, prefs);
+    for j in 0..args.len() {
+        if j == 3 {
+            break
+        }
+        reg_note_input(s, i, j, reg_wishes(s, args[j]));
+    }
+    if code_of(v) == OpSelect1 && reg_choice(prefs, 0) != RegNone {
+        reg_note_second(s, args[0], prefs);
+    }
+}
+
+#[go_method("PopUse")]
+extern fn reg_pop(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("CallDistance")]
+extern fn reg_call_distance(s: RegAllocator, i: isize) -> isize;
+
+#[go_method("RegFixed")]
+extern fn reg_fixed(v: LiveValue) -> bool;
+
+#[go_method("LoopInfo")]
+extern fn reg_loop_info(s: RegAllocator, b: LiveBlock) -> (LiveBlock, bool);
+
+#[go_method("LiveCount")]
+extern fn reg_live_count(s: RegAllocator, b: LiveBlock) -> isize;
+
+#[go_method("LiveValue")]
+extern fn reg_live_value(s: RegAllocator, b: LiveBlock, i: isize) -> (LiveValue, isize);
+
+#[go_method("Unlikely")]
+extern fn reg_unlikely(s: RegAllocator) -> isize;
+
+#[go_method("Snapshot")]
+extern fn reg_snapshot(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("NoteSpill")]
+extern fn reg_note_spill(s: RegAllocator, b: LiveBlock, v: LiveValue, spill: LiveValue) -> ();
+
+#[go_method("Finish")]
+extern fn reg_finish(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("TraceControl")]
+extern fn reg_trace_control(s: RegAllocator, v: LiveValue) -> ();
+
+// A use beyond a call cannot keep a normal register occupied. For a
+// result produced by a call, lookup starts after that call.
+
+fn reg_expire(s: RegAllocator, v: LiveValue, call: isize) -> () {
+    let d = reg_distance(s, v);
+    if d < 0 || (!reg_fixed(v) && d > call) {
+        reg_release(s, reg_held(s, v));
+    }
+}
+
+fn reg_consume(s: RegAllocator, v: LiveValue, call: isize) -> () {
+    if reg_needs(s, v) {
+        reg_pop(s, v);
+        reg_expire(s, v, call);
+    }
+}
+
+fn reg_drop(s: RegAllocator, i: isize, v: LiveValue) -> () {
+    if reg_needs(s, v) {
+        let (_, call, _, _) = op_effects(code_of(v));
+        let k = if call {
+            i + 1
+        } else {
+            i
+        };
+        reg_expire(s, v, reg_call_distance(s, k));
+    }
+}
+
+fn reg_advance(s: RegAllocator, i: isize, v: LiveValue) -> () {
+    let call = reg_call_distance(s, i);
+    for a in live_args(v) {
+        reg_consume(s, a, call);
+    }
+    reg_drop(s, i, v);
+}
+
+fn reg_control(s: RegAllocator, b: LiveBlock, i: isize, v: LiveValue) -> () {
+    if reg_needs(s, v) {
+        reg_trace_control(s, v);
+        let c = reg_require(s, v, reg_compatible(s, v), false, block_position(b));
+        replace_control(b, i, c);
+    }
+}
+
+// Hoist a reload into a preheader only when the loop can reuse the
+// register and the load needs no eviction.
+
+fn reg_promote(s: RegAllocator, b: LiveBlock) -> () {
+    let g = reg_g(s);
+    if g >= 0 && !ffi::is_nil(reg_resident(s, g)) {
+        reg_free(s, g);
+    }
+    let top = succ_at(b, 0);
+    let (here, _, _) = reg_pred_info(s, b);
+    let (there, _, _) = reg_pred_info(s, top);
+    if here > there {
+        return
+    }
+    let (header, unavoidable) = reg_loop_info(s, top);
+    if ffi::is_nil(header) || bid(top) != bid(header) || unavoidable {
+        return
+    }
+    for i in 0..reg_live_count(s, b) {
+        let (v, d) = reg_live_value(s, b, i);
+        if d >= reg_unlikely(s) || reg_held(s, v) != 0 || reg_remat(s, v) {
+            continue
+        }
+        let mask = reg_preferred(reg_wishes(s, v), reg_available(s, v), 0);
+        if mask != 0 {
+            let _ = reg_require(s, v, reg_relax(s, mask, 0), false, block_position(b));
+        }
+    }
+}
+
+fn reg_save(s: RegAllocator, b: LiveBlock) -> () {
+    reg_snapshot(s, b);
+    for i in 0..reg_live_count(s, b) {
+        let (v, _) = reg_live_value(s, b, i);
+        if reg_held(s, v) == 0 && !reg_remat(s, v) {
+            reg_note_spill(s, b, v, reg_spill_at(s, v, b));
+        }
+    }
+    reg_finish(s, b);
+}

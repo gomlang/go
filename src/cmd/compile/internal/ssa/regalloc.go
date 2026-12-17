@@ -680,6 +680,15 @@ func (v *Value) needRegister() bool {
 }
 
 func (s *regAllocState) init(f *Func) {
+	s.initRegisters(f)
+	s.computeLive()
+	s.initBlocks()
+	s.markWasmStack()
+}
+
+// initRegisters sets up target constraints and the allocator's value tables.
+// Both allocation drivers use the same target ABI and cache.
+func (s *regAllocState) initRegisters(f *Func) {
 	s.f = f
 	s.f.RegAlloc = s.f.Cache.locs[:0]
 	s.registers = f.Config.registers
@@ -796,13 +805,26 @@ func (s *regAllocState) init(f *Func) {
 			// Instead, we mark the corresponding Selects as needReg.
 		}
 	}
-	s.computeLive()
+}
 
+func (s *regAllocState) initBlocks() {
+	f := s.f
 	s.endRegs = make([][]endReg, f.NumBlocks())
 	s.startRegs = make([][]startReg, f.NumBlocks())
 	s.spillLive = make([][]ID, f.NumBlocks())
 	s.sdom = f.Sdom()
 
+	// The clobberdeadreg experiment inserts code to clobber dead registers
+	// at call sites.
+	// Ignore huge functions to avoid doing too much work.
+	if base.Flag.ClobberDeadReg && len(s.f.Blocks) <= 10000 {
+		// TODO: honor GOCLOBBERDEADHASH, or maybe GOSSAHASH.
+		s.doClobber = true
+	}
+}
+
+func (s *regAllocState) markWasmStack() {
+	f := s.f
 	// wasm: Mark instructions that can be optimized to have their values only on the WebAssembly stack.
 	if f.Config.ctxt.Arch.Arch == sys.ArchWasm {
 		canLiveOnStack := f.newSparseSet(f.NumValues())
@@ -836,14 +858,6 @@ func (s *regAllocState) init(f *Func) {
 				}
 			}
 		}
-	}
-
-	// The clobberdeadreg experiment inserts code to clobber dead registers
-	// at call sites.
-	// Ignore huge functions to avoid doing too much work.
-	if base.Flag.ClobberDeadReg && len(s.f.Blocks) <= 10000 {
-		// TODO: honor GOCLOBBERDEADHASH, or maybe GOSSAHASH.
-		s.doClobber = true
 	}
 }
 
@@ -1464,6 +1478,10 @@ func (s *regAllocState) saveMergeRegs(b *Block, regValLiveSet *sparseSet, phiUse
 		}
 	}
 
+	s.snapshotMergeRegs(b, phiUsed)
+}
+
+func (s *regAllocState) snapshotMergeRegs(b *Block, phiUsed regMask) {
 	// Save the starting state for use by merge edges.
 	// We append to a stack allocated variable that we'll
 	// later copy into s.startRegs in one fell swoop, to save
@@ -2144,7 +2162,35 @@ func (s *regAllocState) promoteLoopInputs(b *Block, desired *desiredState) {
 
 // saveBlockRegs records output registers, spill uses and the actual input mask.
 func (s *regAllocState) saveBlockRegs(b *Block, regValLiveSet *sparseSet) {
-	f := s.f
+	s.snapshotRegs(b, regValLiveSet)
+
+	// If a value is live at the end of the block and
+	// isn't in a register, generate a use for the spill location.
+	// We need to remember this information so that
+	// the liveness analysis in stackalloc is correct.
+	if s.live != nil {
+		for _, e := range s.live[b.ID] {
+			vi := &s.values[e.ID]
+			if vi.regs != 0 {
+				// in a register, we'll use that source for the merge.
+				continue
+			}
+			if vi.rematerializeable {
+				// we'll rematerialize during the merge.
+				continue
+			}
+			if s.f.pass.debug > regDebug {
+				fmt.Printf("live-at-end spill for %s at %s\n", s.orig[e.ID], b)
+			}
+			spill := s.makeSpill(s.orig[e.ID], b)
+			s.spillLive[b.ID] = append(s.spillLive[b.ID], spill.ID)
+		}
+	}
+	s.finishBlock(b)
+}
+
+// snapshotRegs records the register file for successor edges.
+func (s *regAllocState) snapshotRegs(b *Block, regValLiveSet *sparseSet) {
 	// Save end-of-block register state.
 	// First count how many, this cuts allocations in half.
 	k := 0
@@ -2182,29 +2228,12 @@ func (s *regAllocState) saveBlockRegs(b *Block, regValLiveSet *sparseSet) {
 			}
 		}
 	}
+}
 
-	// If a value is live at the end of the block and
-	// isn't in a register, generate a use for the spill location.
-	// We need to remember this information so that
-	// the liveness analysis in stackalloc is correct.
+// finishBlock recycles pseudo-uses and commits the surviving entry mask.
+func (s *regAllocState) finishBlock(b *Block) {
+	f := s.f
 	if s.live != nil {
-		for _, e := range s.live[b.ID] {
-			vi := &s.values[e.ID]
-			if vi.regs != 0 {
-				// in a register, we'll use that source for the merge.
-				continue
-			}
-			if vi.rematerializeable {
-				// we'll rematerialize during the merge.
-				continue
-			}
-			if s.f.pass.debug > regDebug {
-				fmt.Printf("live-at-end spill for %s at %s\n", s.orig[e.ID], b)
-			}
-			spill := s.makeSpill(s.orig[e.ID], b)
-			s.spillLive[b.ID] = append(s.spillLive[b.ID], spill.ID)
-		}
-
 		// Clear any final uses.
 		// All that is left should be the pseudo-uses added for values which
 		// are live at the end of b.

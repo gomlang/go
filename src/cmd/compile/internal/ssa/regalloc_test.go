@@ -5,13 +5,40 @@
 package ssa
 
 import (
+	"bytes"
 	"cmd/compile/internal/types"
 	"cmd/internal/obj/x86"
 	"fmt"
 	"testing"
 )
 
+// Rebuild the graph for each allocator. Preserve the original regression
+// assertions and also compare the complete allocation, including copies,
+// stack slots, multi-result locations and temporary registers.
+func checkRegAllocators(t *testing.T, run func(*testing.T, func(*Func))) {
+	t.Helper()
+	var want []byte
+	var graph string
+	run(t, func(f *Func) {
+		regalloc(f)
+		want = goMLPassHash(f)
+		graph = f.String()
+	})
+	run(t, func(f *Func) {
+		h := &GoMLHost{f: f}
+		h.IndexGraph()
+		goMLRunPass(h, "regalloc")
+		if !bytes.Equal(goMLPassHash(f), want) {
+			t.Fatalf("register allocation differs\nnative:\n%s\nGoML:\n%s", graph, f)
+		}
+	})
+}
+
 func TestLiveControlOps(t *testing.T) {
+	checkRegAllocators(t, testLiveControlOps)
+}
+
+func testLiveControlOps(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -33,13 +60,17 @@ func TestLiveControlOps(t *testing.T) {
 		),
 	)
 	flagalloc(f.f)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 }
 
 // Test to make sure G register is never reloaded from spill (spill of G is okay)
 // See #25504
 func TestNoGetgLoadReg(t *testing.T) {
+	checkRegAllocators(t, testNoGetgLoadReg)
+}
+
+func testNoGetgLoadReg(t *testing.T, allocate func(*Func)) {
 	/*
 		Original:
 		func fff3(i int) *g {
@@ -73,7 +104,7 @@ func TestNoGetgLoadReg(t *testing.T) {
 			Goto("b3"),
 		),
 	)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	// Double-check that we never restore to the G register. Regalloc should catch it, but check again anyway.
 	r := f.f.RegAlloc
@@ -89,6 +120,10 @@ func TestNoGetgLoadReg(t *testing.T) {
 // Test to make sure we don't push spills into loops.
 // See issue #19595.
 func TestSpillWithLoop(t *testing.T) {
+	checkRegAllocators(t, testSpillWithLoop)
+}
+
+func testSpillWithLoop(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -112,7 +147,7 @@ func TestSpillWithLoop(t *testing.T) {
 			Exit("store"),
 		),
 	)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	for _, v := range f.blocks["loop"].Values {
 		if v.Op == OpStoreReg {
@@ -122,6 +157,10 @@ func TestSpillWithLoop(t *testing.T) {
 }
 
 func TestSpillMove1(t *testing.T) {
+	checkRegAllocators(t, testSpillMove1)
+}
+
+func testSpillMove1(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -152,7 +191,7 @@ func TestSpillMove1(t *testing.T) {
 		),
 	)
 	flagalloc(f.f)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	// Spill should be moved to exit2.
 	if numSpills(f.blocks["loop1"]) != 0 {
@@ -171,6 +210,10 @@ func TestSpillMove1(t *testing.T) {
 }
 
 func TestSpillMove2(t *testing.T) {
+	checkRegAllocators(t, testSpillMove2)
+}
+
+func testSpillMove2(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -201,7 +244,7 @@ func TestSpillMove2(t *testing.T) {
 		),
 	)
 	flagalloc(f.f)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	// There should be a spill in loop1, and nowhere else.
 	// TODO: resurrect moving spills out of loops? We could put spills at the start of both exit1 and exit2.
@@ -221,6 +264,10 @@ func TestSpillMove2(t *testing.T) {
 }
 
 func TestClobbersArg0(t *testing.T) {
+	checkRegAllocators(t, testClobbersArg0)
+}
+
+func testClobbersArg0(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -231,7 +278,7 @@ func TestClobbersArg0(t *testing.T) {
 			Valu("store", OpAMD64MOVQstore, types.TypeMem, 0, nil, "dst", "ptr", "zero"),
 			Exit("store")))
 	flagalloc(f.f)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	// LoweredZeroLoop clobbers its argument, so there must be a copy of "ptr" somewhere
 	// so we still have that value available at "store".
@@ -242,6 +289,10 @@ func TestClobbersArg0(t *testing.T) {
 }
 
 func TestClobbersArg1(t *testing.T) {
+	checkRegAllocators(t, testClobbersArg1)
+}
+
+func testClobbersArg1(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -255,7 +306,7 @@ func TestClobbersArg1(t *testing.T) {
 			Valu("store2", OpAMD64MOVQstore, types.TypeMem, 0, nil, "use2", "dst", "store1"),
 			Exit("store2")))
 	flagalloc(f.f)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	// LoweredMoveLoop clobbers its arguments, so there must be a copy of "src" and "dst" somewhere
 	// so we still have that value available at the stores.
@@ -266,6 +317,10 @@ func TestClobbersArg1(t *testing.T) {
 }
 
 func TestNoRematerializeDeadConstant(t *testing.T) {
+	checkRegAllocators(t, testNoRematerializeDeadConstant)
+}
+
+func testNoRematerializeDeadConstant(t *testing.T, allocate func(*Func)) {
 	c := testConfigARM64(t)
 	f := c.Fun("b1",
 		Bloc("b1",
@@ -296,7 +351,7 @@ func TestNoRematerializeDeadConstant(t *testing.T) {
 		),
 	)
 
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 
 	// Check that in block b4, there's no dead rematerialization of the constant -1
@@ -324,6 +379,10 @@ func numOps(b *Block, op Op) int {
 }
 
 func TestRematerializeableRegCompatible(t *testing.T) {
+	checkRegAllocators(t, testRematerializeableRegCompatible)
+}
+
+func testRematerializeableRegCompatible(t *testing.T, allocate func(*Func)) {
 	c := testConfig(t)
 	f := c.Fun("entry",
 		Bloc("entry",
@@ -334,7 +393,7 @@ func TestRematerializeableRegCompatible(t *testing.T) {
 			Ret("res"),
 		),
 	)
-	regalloc(f.f)
+	allocate(f.f)
 	checkFunc(f.f)
 	moveFound := false
 	for _, v := range f.f.Blocks[0].Values {

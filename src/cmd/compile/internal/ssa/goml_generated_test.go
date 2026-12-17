@@ -347,11 +347,6 @@ type gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int struct {
 	_1 int
 }
 
-type gssa_Tuple2_6uint64_6uint64 struct {
-	_0 uint64
-	_1 uint64
-}
-
 type gssa_Tuple2_5int64_3int struct {
 	_0 int64
 	_1 int

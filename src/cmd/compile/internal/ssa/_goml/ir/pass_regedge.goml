@@ -1,0 +1,322 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// A normal live-in only constrains the machine state. A phi also needs
+// the particular predecessor argument rewritten to its new representative.
+
+enum EdgeReference {
+    EdgeLiveIn,
+    EdgePhi(LiveValue, isize),
+}
+
+struct EdgeMove {
+    loc: Home,
+    id: isize,
+    reference: EdgeReference,
+    pos: Pos,
+}
+
+struct EdgeTransfer {
+    index: EdgeIndex,
+    pred: LiveBlock,
+    trace: bool,
+}
+
+fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMove]) -> () {
+    let e = t.index;
+    let (n_end, n_spill, n_start, no_pos) = edge_reset(e, t.pred, b);
+    for i in 0..n_end {
+        let (loc, id, c) = edge_end(e, i);
+        edge_set(e, loc, id, c, false, no_pos);
+    }
+    for i in 0..n_spill {
+        let (loc, id, c) = edge_spill(e, i);
+        // The spill may dominate all original uses but not this edge.
+        if edge_dominates(e, c) {
+            edge_set(e, loc, id, c, false, no_pos);
+        }
+    }
+    pending.truncate(0);
+    for i in 0..n_start {
+        let (loc, id, pos) = edge_start(e, i);
+        pending.push(EdgeMove { loc, id, reference: EdgeLiveIn, pos });
+    }
+    for v in members(b) {
+        if code_of(v) != OpPhi {
+            break
+        }
+        let (loc, allocated) = edge_home(e, v);
+        if allocated {
+            pending.push(
+                EdgeMove {
+                    loc,
+                    id: vid(live_args(v)[slot]),
+                    reference: EdgePhi(v, slot),
+                    pos: value_position(v),
+                },
+            );
+        }
+    }
+    if t.trace {
+        edge_trace_sources(e);
+        for d in pending {
+            edge_trace_destination(e, d.loc, d.id);
+        }
+    }
+}
+
+fn edge_splice(d: EdgeMove, c: LiveValue) -> () {
+    if let EdgePhi(phi, i) = d.reference {
+        set_arg(phi, i, c);
+    }
+}
+
+// Pick an unused compatible register, then a redundant non-final copy,
+// any redundant copy, and finally a rematerializable value. The fallback
+// spills one register in insertion order, never in map iteration order.
+
+fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
+    let e = t.index;
+    let (mask, used, unique, final, remat) = edge_masks(e, ty);
+    let mut candidates = reg_except(mask, used);
+    if candidates == 0 {
+        candidates = reg_except(mask, unique | final);
+    }
+    if candidates == 0 {
+        candidates = reg_except(mask, unique);
+    }
+    if candidates == 0 {
+        candidates = mask & remat;
+    }
+    if candidates != 0 {
+        return edge_register(e, reg_pick(candidates))
+    }
+    for i in 0..edge_cached_count(e) {
+        let id = edge_cached_id(e, i);
+        for c in edge_available(e, id) {
+            let (loc, _) = edge_home(e, c);
+            let (r, _) = edge_location(loc);
+            if r < 0 || (mask & reg_bit(r)) == 0 {
+                continue
+            }
+            if !place_rematerializable(c) {
+                let pos = value_position(c);
+                let saved = edge_new(e, pos, OpStoreReg, ty_of(c), c);
+                let slot = edge_slot(e, c);
+                edge_set(e, slot, id, saved, false, pos);
+                if t.trace {
+                    edge_trace_spill(e, loc, slot, saved);
+                }
+            }
+            return loc
+        }
+    }
+    edge_no_register(e, mask);
+    edge_register(e, 0)
+}
+
+// Fixed registers retain their original definition. Otherwise prefer the
+// last cached register over the first available stack representative.
+
+fn edge_source(e: EdgeIndex, id: isize, original: LiveValue) -> (LiveValue, bool) {
+    let mut c: LiveValue = ffi::null();
+    let mut in_reg = false;
+    if reg_fixed(original) {
+        let (loc, allocated) = edge_home(e, original);
+        if allocated {
+            let (r, _) = edge_location(loc);
+            in_reg = r >= 0;
+        }
+        return (original, in_reg)
+    }
+    for copy in edge_available(e, id) {
+        let (loc, _) = edge_home(e, copy);
+        let (r, _) = edge_location(loc);
+        if ffi::is_nil(c) || r >= 0 {
+            c = copy;
+            in_reg = r >= 0;
+        }
+    }
+    return (c, in_reg)
+}
+
+fn edge_to_register(
+    t: EdgeTransfer,
+    id: isize,
+    dst: isize,
+    pos: Pos,
+    v: LiveValue,
+    remat: bool,
+    c: LiveValue,
+    in_reg: bool,
+) -> LiveValue {
+    let e = t.index;
+    if !remat {
+        let op = if in_reg {
+            OpCopy
+        } else {
+            OpLoadReg
+        };
+        return edge_new(e, pos, op, ty_of(c), c)
+    }
+    // The instruction may not be able to write directly to this register.
+    // Reuse an existing register or materialize into a temporary first.
+    if (edge_outputs(e, v) & reg_bit(dst)) != 0 {
+        return place_copy_into(v, t.pred)
+    }
+    if in_reg {
+        return edge_new(e, pos, OpCopy, ty_of(c), c)
+    }
+    let x = place_copy_into(v, t.pred);
+    let tmp = edge_temp(t, ty_of(x));
+    edge_erase(e, tmp);
+    edge_set(e, tmp, id, x, false, pos);
+    edge_new(e, pos, OpCopy, ty_of(x), x)
+}
+
+fn edge_to_stack(
+    t: EdgeTransfer,
+    id: isize,
+    slot_type: Ty,
+    pos: Pos,
+    v: LiveValue,
+    remat: bool,
+    c: LiveValue,
+    in_reg: bool,
+) -> LiveValue {
+    let e = t.index;
+    let mut x = c;
+    if remat || !in_reg {
+        let ty = if remat {
+            ty_of(v)
+        } else {
+            ty_of(c)
+        };
+        let tmp = edge_temp(t, ty);
+        edge_erase(e, tmp);
+        x = if remat {
+            edge_materialize(e, v, pos)
+        } else {
+            edge_new(e, pos, OpLoadReg, ty, c)
+        };
+        edge_set(e, tmp, id, x, false, pos);
+    }
+    // A removed narrowing conversion can make x wider than the slot.
+    edge_new(e, pos, OpStoreReg, slot_type, x)
+}
+
+fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
+    let e = t.index;
+    let pos = edge_position(d.pos);
+    let (old, current) = edge_contents(e, d.loc);
+    if old == d.id {
+        edge_mark(e, d.loc, pos);
+        edge_splice(d, current);
+        edge_use_copy(e, current);
+        return true
+    }
+    if edge_available(e, old).len() == 1 {
+        let (occupant, remat) = edge_original(e, old);
+        if !remat && !reg_fixed(occupant) {
+            return false
+        }
+    }
+    let (v, remat) = edge_original(e, d.id);
+    let (c, in_reg) = edge_source(e, d.id, v);
+    if t.trace {
+        edge_trace_move(e, d.loc, d.id, c);
+    }
+    let (dst, slot_type) = edge_location(d.loc);
+    // Erase the destination before picking any temporary. If a stack slot
+    // and a register held the last two copies, that register is now unique.
+    edge_erase(e, d.loc);
+    if ffi::is_nil(c) && !remat {
+        edge_no_source(e, v);
+    }
+    let x = if dst >= 0 {
+        edge_to_register(t, d.id, dst, pos, v, remat, c, in_reg)
+    } else {
+        edge_to_stack(t, d.id, slot_type, pos, v, remat, c, in_reg)
+    };
+    edge_set(e, d.loc, d.id, x, true, pos);
+    if code_of(x) == OpLoadReg {
+        edge_check_load(e, d.loc, x, false);
+    }
+    edge_splice(d, x);
+    true
+}
+
+// No move could overwrite its destination. Duplicate the first occupant
+// to break the cycle, preserving the queue order for the next attempt.
+
+fn edge_break_cycle(t: EdgeTransfer, d: EdgeMove) -> () {
+    let e = t.index;
+    let (id, c) = edge_contents(e, d.loc);
+    let tmp = edge_temp(t, ty_of(c));
+    if t.trace {
+        edge_trace_cycle(e, d.loc, id, c);
+    }
+    edge_erase(e, tmp);
+    let pos = edge_position(d.pos);
+    let (r, _) = edge_location(d.loc);
+    let op = if r >= 0 {
+        OpCopy
+    } else {
+        OpLoadReg
+    };
+    let x = edge_new(e, pos, op, ty_of(c), c);
+    edge_set(e, tmp, id, x, false, pos);
+    if op == OpLoadReg {
+        edge_check_load(e, tmp, x, true);
+    }
+}
+
+fn edge_process(t: EdgeTransfer, pending: Vec[EdgeMove]) -> () {
+    let e = t.index;
+    while !pending.is_empty() {
+        let n = pending.len();
+        let mut failed = 0;
+        for i in 0..n {
+            let d = pending[i];
+            if !edge_try_move(t, d) {
+                pending[failed] = d;
+                failed += 1;
+            }
+        }
+        if failed == n {
+            edge_break_cycle(t, pending[0]);
+            continue
+        }
+        pending.truncate(failed);
+        // Reusing a final register creates a new obligation to put its
+        // value back. Retry older moves first, including after a cycle.
+        for i in 0..edge_extra_count(e) {
+            let (loc, id, pos) = edge_extra(e, i);
+            pending.push(EdgeMove { loc, id, reference: EdgeLiveIn, pos });
+        }
+        edge_clear_extra(e);
+    }
+}
+
+fn reg_edges(s: RegAllocator) -> () {
+    let e = edge_index(s);
+    let trace = edge_trace(e, false);
+    let pending: Vec[EdgeMove] = Vec::new();
+    for b in reg_order(s) {
+        let n = pred_count(b);
+        if n <= 1 {
+            continue
+        }
+        for i in 0..n {
+            let (pred, _) = pred_at(b, i);
+            let t = EdgeTransfer { index: e, pred, trace };
+            edge_prepare(t, b, i, pending);
+            edge_process(t, pending);
+        }
+    }
+    let _ = edge_trace(e, true);
+}

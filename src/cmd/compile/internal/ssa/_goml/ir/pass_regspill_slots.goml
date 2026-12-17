@@ -1,0 +1,181 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("StackNamedSlots")]
+extern fn stack_named_slots(t: StackState) -> Slice[RWSlot];
+
+#[go_method("StackNamedDefs")]
+extern fn stack_named_defs(t: StackState, slot: RWSlot) -> Slice[LiveValue];
+
+#[go_method("StackArgMatches")]
+extern fn stack_matches(name: RWSlot, v: LiveValue) -> bool;
+
+#[go_method("StackParameter")]
+extern fn stack_parameter(name: RWSlot) -> bool;
+
+#[go_method("StackSkipName")]
+extern fn stack_skip_name(t: StackState, name: RWSlot, v: LiveValue, reg: bool) -> ();
+
+#[go_method("StackHasName")]
+extern fn stack_has_name(t: StackState, id: isize) -> bool;
+
+#[go_method("StackName")]
+extern fn stack_name(t: StackState, name: RWSlot, v: LiveValue) -> ();
+
+#[go_method("StackCheckArg")]
+extern fn stack_check_arg(t: StackState, v: LiveValue) -> ();
+
+#[go_method("StackBindArg")]
+extern fn stack_bind_arg(t: StackState, v: LiveValue) -> ();
+
+#[go_method("StackCandidate")]
+extern fn stack_candidate(t: StackState, id: isize, v: LiveValue) -> (RewriteSlot, bool);
+
+#[go_method("StackOverlaps")]
+extern fn stack_overlaps(t: StackState, name: RewriteSlot, id: isize) -> bool;
+
+#[go_method("StackScratch")]
+extern fn stack_scratch(t: StackState) -> (MutSlice[isize], MutSlice[bool]);
+
+#[go_method("StackNew")]
+extern fn stack_new(t: StackState, v: LiveValue) -> RewriteSlot;
+
+#[go_method("StackBind")]
+extern fn stack_bind(t: StackState, v: LiveValue, slot: RewriteSlot) -> ();
+
+#[go_method("LinkString")]
+extern fn stack_key(ty: Ty) -> string;
+
+#[go_method("StackDone")]
+extern fn stack_done(
+    s: RegAllocator,
+    t: StackState,
+    args: isize,
+    skipped: isize,
+    named: isize,
+    autos: isize,
+    reused: isize,
+    conflicts: isize,
+) -> ();
+
+// Choose the first eligible name in the function's stable name order.
+// A register argument can only use its own declared location. Do not
+// invent a home for register arguments which lost their original name.
+
+fn stack_names(t: StackState, debug: bool) -> () {
+    for name in stack_named_slots(t) {
+        for v in stack_named_defs(t, name) {
+            let op = code_of(v);
+            let reg = op == OpArgIntReg || op == OpArgFloatReg;
+            let skip = if reg {
+                !stack_matches(name, v)
+            } else {
+                stack_parameter(name) && op != OpArg
+            };
+            if skip {
+                if debug {
+                    stack_skip_name(t, name, v, reg);
+                }
+            } else if !stack_has_name(t, vid(v)) {
+                stack_name(t, name, v);
+            }
+        }
+    }
+    for v in members(stack_entry(t)) {
+        if stack_is_argument(code_of(v)) {
+            stack_check_arg(t, v);
+            if code_of(v) == OpArg {
+                stack_bind_arg(t, v);
+            }
+        }
+    }
+}
+
+fn stack_conflict(t: StackState, id: isize, name: RewriteSlot) -> bool {
+    for item in stack_edges(t, id) {
+        if stack_overlaps(t, name, stack_index(item)) {
+            return true
+        }
+    }
+    false
+}
+
+// Each type has a separate, ordered pool. LinkString identifies equal
+// types even if their Type pointers differ. Only slots of interfering
+// values are excluded from the first-fit search.
+
+fn stack_choose(s: RegAllocator, t: StackState, nv: isize) -> () {
+    let pools: ffi::RawMap[string, Vec[RewriteSlot]] = ffi::map_new();
+    let (slots, used) = stack_scratch(t);
+    for i in 0..nv {
+        slots[i] = -1;
+    }
+    let mut args = 0;
+    let mut skipped = 0;
+    let mut named = 0;
+    let mut autos = 0;
+    let mut reused = 0;
+    let mut conflicts = 0;
+    for b in stack_blocks(t) {
+        for v in members(b) {
+            let id = vid(v);
+            if !stack_need(t, id) {
+                skipped += 1;
+                continue
+            }
+            if stack_argument(t, id) {
+                args += 1;
+                continue
+            }
+            let src = if code_of(v) == OpStoreReg {
+                vid(live_args(v)[0])
+            } else {
+                id
+            };
+            let (name, eligible) = stack_candidate(t, src, v);
+            if eligible {
+                if !stack_conflict(t, id, name) {
+                    stack_bind(t, v, name);
+                    named += 1;
+                    continue
+                }
+                conflicts += 1;
+            }
+            let key = stack_key(ty_of(v));
+            let pool = match ffi::map_get(pools, key) {
+                Some(found) => found,
+                None => {
+                    let fresh: Vec[RewriteSlot] = Vec::new();
+                    ffi::map_set(pools, key, fresh);
+                    fresh
+                },
+            };
+            for i in 0..pool.len() {
+                used[i] = false;
+            }
+            for item in stack_edges(t, id) {
+                let index = slots[stack_index(item)];
+                if index >= 0 {
+                    used[index] = true;
+                }
+            }
+            let mut choice = 0;
+            while choice < pool.len() && used[choice] {
+                choice += 1;
+            }
+            if choice == pool.len() {
+                pool.push(stack_new(t, v));
+                autos += 1;
+            } else {
+                reused += 1;
+            }
+            stack_bind(t, v, pool[choice]);
+            slots[id] = choice;
+        }
+    }
+    stack_done(s, t, args, skipped, named, autos, reused, conflicts)
+}

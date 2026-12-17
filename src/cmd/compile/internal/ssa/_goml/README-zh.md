@@ -62,11 +62,33 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 | 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理。 | 由 `.rules` 生成的单块和单值匹配器。 |
 | 值与控制流优化 | [CSE](ir/pass_cse.goml) 细分等价类，[SCCP](ir/pass_propagate.goml) 合并可达输入的常量，[prove](ir/pass_prove.goml) 按支配树维护条件。 | 排序、常量求值、事实表和局部改写。 |
 | 调用和写屏障 | [调用展开](ir/pass_expand.goml) 安排参数、结果及调用的改写顺序。[写屏障](ir/pass_wb.goml) 判断指针写入、检查已清零区域并划分写入序列。 | ABI 拆分、清零区域分析和运行时屏障序列生成。 |
-| 后端 | [布局](ir/pass_place.goml)、[调度](ir/pass_schedule.goml)、[标志寄存器](ir/pass_sched_flags.goml)、[寄存器分配](ir/pass_regalloc.goml) 和 [Phi 合流](ir/pass_merge.goml)。 | 目标约束、单指令寄存器分配、溢出位置、栈槽和合流边搬移。 |
+| 后端 | [布局](ir/pass_place.goml)、[调度](ir/pass_schedule.goml)、[标志寄存器](ir/pass_sched_flags.goml)、[寄存器分配](ir/pass_regalloc.goml) 和 [Phi 合流](ir/pass_merge.goml)。 | ABI 和寄存器约束表、寄存器状态及位置记录、图和缓存操作。 |
 
 这些 pass 会在一次遍历中增加和移动节点。[pass_live.goml](ir/pass_live.goml) 在 IR 包内提供仅限当前 pass 的
 可变视图，迭代时保留切片边界。跨 pass 传递的阶段类型仍通过版本号校验。两条路径共享上表中的辅助逻辑，
 逐阶段差分无法单独检出共享实现中的相同错误。下方的整程序执行和解释器测试分别提供可观测结果和通用指令语义的检查。
+
+### 寄存器分配
+
+开启 `-d=gomlssa=16` 后，[分配器](ir/pass_regalloc.goml) 在调度好的图上做线性扫描。
+默认路径仍使用 [Go 分配器](../regalloc.go)，便于在相同的调度结果上比较两种实现。
+
+1. [全局活性](ir/pass_regflow.goml) 沿前驱传播下次使用距离，处理 Phi 的边上使用和循环中无法避开的调用。
+   [偏好传播](ir/pass_regprefs.goml) 在全局迭代和块内逆向扫描中复用同一套规则。
+2. [Phi 合流](ir/pass_merge.goml) 选择主前驱并确定块入口位置。[逐指令分配](ir/pass_regassign.goml)
+   先固定已就位的输入，再分配其他输入、临时寄存器和结果。双地址指令优先覆盖不再使用的操作数。
+   [寄存器选择](ir/pass_regcore.goml) 优先用空闲寄存器，必要时淘汰下次使用最远的值。
+   使用列表按原始值索引，实际操作数可以是新插入的拷贝、重载或重新计算的值。
+3. [溢出放置](ir/pass_regspill.goml) 按所有重载的支配区间选择存储位置。
+   [栈槽活性和干涉](ir/pass_regspill_live.goml) 决定哪些值可以[复用栈槽](ir/pass_regspill_slots.goml)。
+4. [合流边搬移](ir/pass_regedge.goml) 使各前驱满足入口位置要求。平行拷贝成环时会使用临时寄存器，
+   必要时借用栈槽。最后清除未使用的拷贝。
+
+Go 端保留目标寄存器集合、调用约定、支配树、循环树、位置表和单条指令的创建等原语。
+[分配回归测试](../regalloc_test.go) 用相同输入分别运行两种实现并比较完整分配指纹。
+[活性](../goml_pass_regflow_test.go)、[栈槽](../goml_pass_regspill_test.go)和[边搬移](../goml_pass_regedge_test.go)
+测试还检查中间状态。[整程序测试](../../test/testdata/gomlssa_execute.go) 让整数和浮点值跨调用存活，
+在循环中交换多个值，并在 amd64 上额外覆盖死寄存器和死栈槽以检查结果。
 
 ## 编写类型化的优化 pass
 

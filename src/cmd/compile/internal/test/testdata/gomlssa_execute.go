@@ -83,6 +83,41 @@ func guarded(s *state, k int, z uint32) (result uint32, reached int) {
 	return
 }
 
+// Exercise fixed argument and result registers, variable shifts and
+// division while other integers and floating-point values remain live.
+//
+//go:noinline
+func pressureStep(a, b, c, d uint64, x, y float64) (uint64, uint64, float64) {
+	q, r := a/(b|1), a%(b|1)
+	return bits.RotateLeft64(q+c, int(d)), r ^ (d >> (c & 63)), x - y/2
+}
+
+// Keep the permutations as loop phis. On the call edge the untouched
+// values must survive even when dead registers and slots are clobbered.
+//
+//go:noinline
+func registerPressure(w *[16]uint32, seed uint64) uint64 {
+	a, b, c, d := uint64(w[0])+seed, uint64(w[1]), uint64(w[2]), uint64(w[3])
+	e, f, g, h := uint64(w[4]), uint64(w[5]), uint64(w[6]), uint64(w[7])
+	i, j, k, l := uint64(w[8]), uint64(w[9]), uint64(w[10]), uint64(w[11])
+	m, n, o, p := uint64(w[12]), uint64(w[13]), uint64(w[14]), uint64(w[15])
+	x, y, z := float64(a), float64(c), float64(e)
+	for t := range 11 {
+		if (a^h)&1 != 0 {
+			b, e, x = pressureStep(a, b, c, d, x, y)
+		} else {
+			a, e, i = i, a, e
+			b, f, j = j, b, f
+		}
+		a, b, c, d = b, c, d, a+e
+		e, f, g, h = f, g, h, e^i
+		i, j, k, l = j, k, l, i+m
+		m, n, o, p = n, o, p, p^a^m^uint64(t)
+		x, y, z = y, z, x+float64(b)
+	}
+	return (a + b + c + d) ^ (e + f + g + h) ^ (i + j + k + l) ^ (m + n + o + p) ^ math.Float64bits(x+y+z)
+}
+
 func main() {
 	s := &state{name: "ssa"}
 	s.parts = s.words[2:14]
@@ -100,7 +135,7 @@ func main() {
 		f := complex(float64(int64(x)), math.Sqrt(float64(k)))
 		g := f / complex(float64(k), 2)
 		s.name = s.name[1:] + string(byte('a'+i%26))
-		println(i, a, x, stage, r, s.name, math.Float64bits(real(g)), math.Float64bits(imag(g)))
+		println(i, a, x, stage, r, s.name, math.Float64bits(real(g)), math.Float64bits(imag(g)), registerPressure(&s.words, x))
 		for _, word := range s.words {
 			print(word, " ")
 		}

@@ -75,6 +75,10 @@ const OpInvalid: isize = 0;
 
 const OpAMD64ADDSS: isize = 237;
 
+const OpAMD64ADDQconst: isize = 285;
+
+const OpAMD64ADDLconst: isize = 286;
+
 const OpAMD64MOVQi2f: isize = 641;
 
 const OpAMD64PUNPCKLBW: isize = 810;
@@ -91,17 +95,29 @@ const OpAMD64PCMPEQB: isize = 815;
 
 const OpAMD64PMOVMSKB: isize = 816;
 
+const OpAMD64Zero128: isize = 869;
+
+const OpAMD64Zero256: isize = 870;
+
+const OpAMD64Zero512: isize = 871;
+
 const OpAMD64VZEROUPPER: isize = 882;
 
 const OpARMADD: isize = 3517;
 
 const OpARM64ADCSflags: isize = 3785;
 
+const OpARM64ZERO: isize = 4126;
+
 const OpLOONG64NEGV: isize = 4127;
+
+const OpLOONG64ZERO: isize = 4329;
 
 const OpMIPSADD: isize = 4330;
 
 const OpMIPS64ADDV: isize = 4446;
+
+const OpMIPS64ZERO: isize = 4511;
 
 const OpPPC64ADD: isize = 4572;
 

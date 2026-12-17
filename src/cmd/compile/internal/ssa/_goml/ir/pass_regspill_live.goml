@@ -1,0 +1,239 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLStack")]
+extern type StackStorage;
+
+type StackState = ffi::Ptr[StackStorage];
+
+#[go_type("cmd/compile/internal/ssa", "ID")]
+extern type StackID;
+
+#[go_method("StackIndex")]
+extern fn stack_index(id: StackID) -> isize;
+
+#[go_method("StackBegin")]
+extern fn stack_begin(s: RegAllocator) -> (StackState, isize, isize, bool);
+
+#[go_method("StackBlocks")]
+extern fn stack_blocks(t: StackState) -> Slice[LiveBlock];
+
+#[go_method("StackEntry")]
+extern fn stack_entry(t: StackState) -> LiveBlock;
+
+#[go_method("StackHasHome")]
+extern fn stack_home(t: StackState, v: LiveValue) -> bool;
+
+#[go_method("StackOnWasm")]
+extern fn stack_wasm(v: LiveValue) -> bool;
+
+#[go_method("StackDefine")]
+extern fn stack_define(t: StackState, v: LiveValue, need: bool, arg: bool) -> ();
+
+#[go_method("StackStore")]
+extern fn stack_store(t: StackState, id: isize, v: LiveValue) -> ();
+
+#[go_method("StackSpilled")]
+extern fn stack_spilled(t: StackState, id: isize) -> LiveValue;
+
+#[go_method("StackNeed")]
+extern fn stack_need(t: StackState, id: isize) -> bool;
+
+#[go_method("StackArg")]
+extern fn stack_argument(t: StackState, id: isize) -> bool;
+
+#[go_method("StackDefBlock")]
+extern fn stack_definition(t: StackState, id: isize) -> isize;
+
+#[go_method("StackOutgoing")]
+extern fn stack_outgoing(s: RegAllocator, b: LiveBlock) -> Slice[StackID];
+
+#[go_method("StackUse")]
+extern fn stack_use(t: StackState, id: isize, b: LiveBlock, liveout: bool) -> ();
+
+#[go_method("StackUseCount")]
+extern fn stack_use_count(t: StackState, id: isize) -> isize;
+
+#[go_method("StackUseAt")]
+extern fn stack_use_at(t: StackState, id: isize, i: isize) -> (LiveBlock, bool);
+
+#[go_method("StackPush")]
+extern fn stack_push(t: StackState, b: LiveBlock, id: isize) -> ();
+
+#[go_method("StackLiveStart")]
+extern fn stack_start(t: StackState, b: LiveBlock) -> ();
+
+#[go_method("StackLiveAdd")]
+extern fn stack_add(t: StackState, id: isize) -> ();
+
+#[go_method("StackLiveRemove")]
+extern fn stack_remove(t: StackState, id: isize) -> ();
+
+#[go_method("StackLiveSet")]
+extern fn stack_live(t: StackState) -> Slice[StackID];
+
+#[go_method("StackSameType")]
+extern fn stack_same_type(t: StackState, x: isize, y: isize) -> bool;
+
+#[go_method("StackLink")]
+extern fn stack_link(t: StackState, x: isize, y: isize) -> ();
+
+#[go_method("StackInterference")]
+extern fn stack_edges(t: StackState, id: isize) -> Slice[StackID];
+
+#[go_method("StackTraceLive")]
+extern fn stack_trace_live(t: StackState, b: LiveBlock) -> ();
+
+#[go_method("StackTraceEdges")]
+extern fn stack_trace_edges(t: StackState, id: isize) -> ();
+
+fn stack_is_argument(op: isize) -> bool {
+    op == OpArg || op == OpArgIntReg || op == OpArgFloatReg
+}
+
+// Register allocation introduced new nodes. Compute the spill map and
+// demand from the current schedule, including stack phis and OpStoreReg.
+
+fn stack_collect(s: RegAllocator, t: StackState) -> () {
+    for b in stack_blocks(t) {
+        for v in members(b) {
+            let ty = ty_of(v);
+            let need = !graph_memory(ty) && !graph_void(ty) && !graph_flags(ty) && !stack_home(t, v)
+                && !place_rematerializable(v)
+                && !stack_wasm(v);
+            stack_define(t, v, need, stack_is_argument(code_of(v)));
+            if code_of(v) == OpStoreReg {
+                stack_store(t, vid(live_args(v)[0]), v);
+            }
+        }
+    }
+    for b in stack_blocks(t) {
+        for spill in stack_outgoing(s, b) {
+            stack_use(t, stack_index(spill), b, true);
+        }
+        for v in members(b) {
+            let args = live_args(v);
+            let phi = code_of(v) == OpPhi;
+            for i in 0..args.len() {
+                let id = vid(args[i]);
+                // Phi operands are consumed on their own incoming edge.
+                let at = if phi {
+                    let (p, _) = pred_at(b, i);
+                    let spill = stack_spilled(t, id);
+                    if !ffi::is_nil(spill) {
+                        stack_use(t, vid(spill), p, true);
+                    }
+                    p
+                } else {
+                    b
+                };
+                if stack_need(t, id) {
+                    stack_use(t, id, at, phi);
+                }
+            }
+        }
+    }
+}
+
+// Walk backwards from each use to its definition. Use the current value
+// ID as a stamp in two independent sets. A block can need a live-out mark
+// even after we have visited all its predecessors.
+
+fn stack_mark(t: StackState, pushed: Vec[isize], b: LiveBlock, id: isize) -> () {
+    let k = bid(b);
+    if pushed[k] != id {
+        pushed[k] = id;
+        stack_push(t, b, id);
+    }
+}
+
+fn stack_liveness(t: StackState, nv: isize, nb: isize) -> () {
+    let seen = graph_indices(nb, -1);
+    let pushed = graph_indices(nb, -1);
+    let queue: Vec[LiveBlock] = Vec::with_capacity(nb);
+    for id in 0..nv {
+        if !stack_need(t, id) {
+            continue
+        }
+        let def = stack_definition(t, id);
+        for i in 0..stack_use_count(t, id) {
+            let (b, liveout) = stack_use_at(t, id, i);
+            if liveout {
+                stack_mark(t, pushed, b, id);
+            }
+            queue.push(b);
+        }
+        while !queue.is_empty() {
+            let last = queue.len() - 1;
+            let b = queue[last];
+            queue.truncate(last);
+            let k = bid(b);
+            if seen[k] == id || k == def {
+                continue
+            }
+            seen[k] = id;
+            for i in 0..pred_count(b) {
+                let (p, _) = pred_at(b, i);
+                stack_mark(t, pushed, p, id);
+                queue.push(p);
+            }
+        }
+    }
+}
+
+fn stack_interference(t: StackState) -> () {
+    for b in stack_blocks(t) {
+        stack_start(t, b);
+        let values = members(b);
+        for i in 0..values.len() {
+            let v = values[values.len() - 1 - i];
+            let id = vid(v);
+            let need = stack_need(t, id);
+            let arg = stack_argument(t, id);
+            if need {
+                stack_remove(t, id);
+                for item in stack_live(t) {
+                    let other = stack_index(item);
+                    // Args may overlap even when their types differ.
+                    if arg || stack_argument(t, other) || stack_same_type(t, id, other) {
+                        stack_link(t, id, other);
+                    }
+                }
+            }
+            for a in live_args(v) {
+                if stack_need(t, vid(a)) {
+                    stack_add(t, vid(a));
+                }
+            }
+            // Protect pre-spilled input slots all the way back to entry.
+            if arg && need {
+                stack_add(t, id);
+            }
+        }
+    }
+}
+
+fn reg_stack_slots(s: RegAllocator) -> () {
+    let (t, nv, nb, debug) = stack_begin(s);
+    stack_collect(s, t);
+    stack_liveness(t, nv, nb);
+    if debug {
+        for b in stack_blocks(t) {
+            stack_trace_live(t, b);
+        }
+    }
+    stack_interference(t);
+    if debug {
+        for id in 0..nv {
+            if stack_edges(t, id).len() > 0 {
+                stack_trace_edges(t, id);
+            }
+        }
+    }
+    stack_names(t, debug);
+    stack_choose(s, t, nv)
+}

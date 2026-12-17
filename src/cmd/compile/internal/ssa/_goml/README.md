@@ -59,11 +59,39 @@ Go matchers to a fixed point. [CSE](ir/pass_cse.goml) refines partitions,
 [SCCP](ir/pass_propagate.goml) propagates constants on executable edges,
 and [prove](ir/pass_prove.goml) walks the dominator tree using the Go facts
 table. The [barrier pass](ir/pass_wb.goml) selects and groups writes before
-invoking the runtime sequence emitter. [Register allocation](ir/pass_regalloc.goml)
-computes local use order, handles [phi merges](ir/pass_merge.goml) and
-drives the target-specific instruction allocator, spill placement, stack
-allocation and edge shuffles. The Go ABI, machine constraints and these
+invoking the runtime sequence emitter. The Go ABI, machine constraints and
 shared helpers can have bugs common to both paths.
+
+### Register allocation
+
+With `-d=gomlssa=16`, the [GoML allocator](ir/pass_regalloc.goml) runs a
+linear scan on the scheduled graph. The default path keeps the
+[Go allocator](../regalloc.go) available for differential testing.
+
+1. [Global liveness](ir/pass_regflow.goml) propagates next-use distances
+   across edges and loops. The global and block-local backwards walks share
+   the same [preference rules](ir/pass_regprefs.goml).
+2. [Phi merges](ir/pass_merge.goml) select incoming locations.
+   [Instruction allocation](ir/pass_regassign.goml) pins constrained inputs,
+   handles tied operands, reserves temporaries and assigns outputs.
+   [Register selection](ir/pass_regcore.goml) prefers free registers and
+   evicts the value whose next use is furthest away. Use lists refer to
+   original values even when a copy, reload or rematerialization supplies
+   the actual operand.
+3. [Spill placement](ir/pass_regspill.goml) chooses a store that dominates
+   every restore. [Stack liveness and interference](ir/pass_regspill_live.goml)
+   determine which values may [share slots](ir/pass_regspill_slots.goml).
+4. [Edge moves](ir/pass_regedge.goml) reconcile predecessor locations with
+   the merge, breaking cycles with a spare register or an emergency spill.
+   The final sweep deletes unused copies.
+
+The Go bindings expose target masks and ABI constraints, dominator and loop
+trees, register and location tables, and individual SSA mutations.
+[Allocator regressions](../regalloc_test.go) run both allocators on fresh
+graphs and compare fingerprints. Separate tests check [liveness](../goml_pass_regflow_test.go),
+[stack slots](../goml_pass_regspill_test.go) and [edge transfers](../goml_pass_regedge_test.go).
+The [execution fixture](../../test/testdata/gomlssa_execute.go) keeps integer
+and floating-point values live across calls and permutes them around a loop.
 
 ## Writing a typed pass
 

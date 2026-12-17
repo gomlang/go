@@ -37,41 +37,8 @@ extern fn reg_resize(b: LiveBlock, n: isize) -> ();
 #[go_method("Inherit")]
 extern fn reg_inherit(s: RegAllocator, p: LiveBlock) -> ();
 
-#[go_method("Drop")]
-extern fn reg_drop(s: RegAllocator, i: isize, v: LiveValue) -> ();
-
 #[go_method("Preferences")]
 extern fn reg_preferences(s: RegAllocator, b: LiveBlock, n: isize) -> ();
-
-#[go_method("Successor")]
-extern fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> ();
-
-#[go_method("Prefer")]
-extern fn reg_prefer(s: RegAllocator, v: LiveValue, i: isize) -> ();
-
-#[go_method("Assign")]
-extern fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize) -> ();
-
-#[go_method("Control")]
-extern fn reg_control(s: RegAllocator, b: LiveBlock, i: isize, v: LiveValue) -> ();
-
-#[go_method("Advance")]
-extern fn reg_advance(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("Promote")]
-extern fn reg_promote(s: RegAllocator, b: LiveBlock) -> ();
-
-#[go_method("Save")]
-extern fn reg_save(s: RegAllocator, b: LiveBlock) -> ();
-
-#[go_method("Spill")]
-extern fn reg_spills(s: RegAllocator) -> ();
-
-#[go_method("Stack")]
-extern fn reg_stack(s: RegAllocator) -> ();
-
-#[go_method("Shuffle")]
-extern fn reg_shuffle(s: RegAllocator) -> ();
 
 #[go_method("Copies")]
 extern fn reg_copies(s: RegAllocator) -> Slice[LiveValue];
@@ -113,6 +80,11 @@ fn reg_liveness(s: RegAllocator, b: LiveBlock) -> () {
 
 fn pass_regalloc(h: Host) -> () {
     let s = reg_new(h);
+    reg_flow(s);
+    reg_init_blocks(s);
+    if reg_wasm(s) {
+        reg_wasm_stack(h, s);
+    }
     let entry = bid(live_entry(h));
     if entry != bid(live_blocks(h)[0]) {
         reject(h, entry, -1, "entry block must be first");
@@ -143,6 +115,7 @@ fn pass_regalloc(h: Host) -> () {
             if bid(b) != entry {
                 let (p, _) = pred_at(b, 0);
                 reg_inherit(s, p);
+                reg_prune(s, 0);
             }
         } else {
             reg_merge(h, s, b, phis, regs);
@@ -172,16 +145,16 @@ fn pass_regalloc(h: Host) -> () {
             reg_control(s, b, i, saved[i]);
         }
         for v in saved {
-            reg_advance(s, v);
+            reg_consume(s, v, 2147483647);
         }
         if successors_count(b) == 1 {
             reg_promote(s, b);
         }
         reg_save(s, b);
     }
-    reg_spills(s);
-    reg_stack(s);
-    reg_shuffle(s);
+    reg_place_spills(s);
+    reg_stack_slots(s);
+    reg_edges(s);
     // Deleting an unused copy can make its source redundant.
     loop {
         let mut progress = false;

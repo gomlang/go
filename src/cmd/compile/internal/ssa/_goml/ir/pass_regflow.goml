@@ -1,0 +1,480 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLRegFlow")]
+extern type FlowState;
+
+type RegFlow = ffi::Ptr[FlowState];
+
+#[go_type("cmd/compile/internal/ssa", "GoMLFlowSet")]
+extern type FlowSetData;
+
+type FlowSet = ffi::Ptr[FlowSetData];
+
+#[go_type("cmd/compile/internal/ssa", "GoMLFlowLoop")]
+extern type FlowLoopData;
+
+type FlowLoop = ffi::Ptr[FlowLoopData];
+
+#[go_type("cmd/compile/internal/ssa", "GoMLFlowEntry")]
+extern type FlowEntry;
+
+#[go_method("FlowInit")]
+extern fn flow_init(s: RegAllocator) -> RegFlow;
+
+#[go_method("FlowData")]
+extern fn flow_data(p: RegFlow) -> (Slice[LiveBlock], isize, bool, i32, Pos);
+
+#[go_method("FlowSets")]
+extern fn flow_sets(p: RegFlow) -> (FlowSet, FlowSet);
+
+#[go_method("FlowEnd")]
+extern fn flow_end(p: RegFlow) -> ();
+
+#[go_method("FlowDebug")]
+extern fn flow_debug(p: RegFlow, stage: string) -> ();
+
+#[go_method("FlowLoops")]
+extern fn flow_loops(p: RegFlow) -> Slice[FlowLoop];
+
+#[go_method("FlowDepthOrder")]
+extern fn flow_depth_order(p: RegFlow) -> Slice[FlowLoop];
+
+#[go_method("FlowLoop")]
+extern fn flow_loop(p: RegFlow, b: LiveBlock) -> FlowLoop;
+
+#[go_method("FlowHeader")]
+extern fn flow_header(l: FlowLoop) -> LiveBlock;
+
+#[go_method("FlowOuter")]
+extern fn flow_outer(l: FlowLoop) -> FlowLoop;
+
+#[go_method("FlowDepth")]
+extern fn flow_depth(l: FlowLoop) -> isize;
+
+#[go_method("FlowUnavoidable")]
+extern fn flow_unavoidable(l: FlowLoop) -> ();
+
+#[go_method("FlowSucc")]
+extern fn flow_succ(b: LiveBlock, i: isize) -> (LiveBlock, isize);
+
+#[go_method("FlowDistance")]
+extern fn flow_distance(b: LiveBlock, dest: LiveBlock) -> i32;
+
+#[go_method("FlowRemat")]
+extern fn flow_remat(p: RegFlow, id: isize) -> bool;
+
+#[go_method("FlowLive")]
+extern fn flow_live(p: RegFlow, b: LiveBlock) -> Slice[FlowEntry];
+
+#[go_method("FlowSave")]
+extern fn flow_save(p: RegFlow, b: LiveBlock, m: FlowSet) -> ();
+
+#[go_method("FlowIn")]
+extern fn flow_in(p: RegFlow, l: FlowLoop) -> Slice[FlowEntry];
+
+#[go_method("FlowSaveIn")]
+extern fn flow_save_in(p: RegFlow, l: FlowLoop, m: FlowSet) -> ();
+
+#[go_method("FlowEntry")]
+extern fn flow_entry(e: FlowEntry) -> (isize, i32, Pos);
+
+#[go_method("FlowClear")]
+extern fn flow_clear(m: FlowSet) -> ();
+
+#[go_method("FlowSet")]
+extern fn flow_set(m: FlowSet, id: isize, d: i32, pos: Pos) -> ();
+
+#[go_method("FlowGet")]
+extern fn flow_get(m: FlowSet, id: isize) -> (i32, bool);
+
+#[go_method("FlowRemove")]
+extern fn flow_remove(m: FlowSet, id: isize) -> ();
+
+#[go_method("FlowSize")]
+extern fn flow_size(m: FlowSet) -> isize;
+
+#[go_method("FlowAt")]
+extern fn flow_at(m: FlowSet, i: isize) -> (isize, i32, Pos);
+
+#[go_method("FlowAdjust")]
+extern fn flow_adjust(m: FlowSet, i: isize, d: i32) -> isize;
+
+#[go_method("FlowStartDesired")]
+extern fn flow_start_desired(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("FlowMerge")]
+extern fn flow_merge(s: RegAllocator, b: LiveBlock) -> bool;
+
+// A call anywhere in a loop isn't enough to rule out keeping values in
+// registers. Search from the header for a call-free path to a backedge.
+// Reuse one visited array and DFS stack across all loops.
+
+fn flow_call_free(
+    p: RegFlow,
+    l: FlowLoop,
+    calls: Vec[isize],
+    seen: Vec[isize],
+    stack: Vec[LiveBlock],
+) -> bool {
+    let header = flow_header(l);
+    let id = bid(header);
+    stack.truncate(0);
+    stack.push(header);
+    while let Some(b) = stack.pop() {
+        if calls[bid(b)] != 0 {
+            continue
+        }
+        for i in 0..successors_count(b) {
+            let succ = succ_at(b, i);
+            let dst = bid(succ);
+            if dst == id {
+                return true
+            }
+            if seen[dst] == id {
+                continue
+            }
+            let scope = flow_loop(p, succ);
+            if ffi::is_nil(scope)
+                || (flow_depth(scope) <= flow_depth(l) && bid(flow_header(scope)) != id) {
+                continue
+            }
+            stack.push(succ);
+            seen[dst] = id;
+        }
+    }
+    false
+}
+
+fn flow_find_calls(p: RegFlow, blocks: Slice[LiveBlock], nb: isize) -> () {
+    let calls = graph_indices(nb, 0);
+    for b in blocks {
+        if live_kind(b) == BlockDefer {
+            calls[bid(b)] = 1;
+            continue
+        }
+        for v in members(b) {
+            let (_, call, _, _) = op_effects(code_of(v));
+            if call {
+                calls[bid(b)] = 1;
+                break
+            }
+        }
+    }
+    let seen = graph_indices(nb, -1);
+    let stack: Vec[LiveBlock] = Vec::with_capacity(8);
+    for l in flow_loops(p) {
+        if !flow_call_free(p, l, calls, seen, stack) {
+            flow_unavoidable(l);
+        }
+    }
+}
+
+fn flow_restore(m: FlowSet, entries: Slice[FlowEntry]) -> () {
+    flow_clear(m);
+    for e in entries {
+        let (id, d, pos) = flow_entry(e);
+        flow_set(m, id, d, pos);
+    }
+}
+
+fn flow_shorten(m: FlowSet, id: isize, dist: i32, pos: Pos) -> bool {
+    let (old, found) = flow_get(m, id);
+    if found && old <= dist {
+        return false
+    }
+    flow_set(m, id, dist, pos);
+    true
+}
+
+// Phi operands are uses at the predecessor's exit. The incoming edge
+// index identifies the right argument even if both edges share a target.
+
+fn flow_phi_uses(s: RegAllocator, p: RegFlow, b: LiveBlock, live: FlowSet) -> () {
+    let mut changed = false;
+    for i in 0..successors_count(b) {
+        let (succ, slot) = flow_succ(b, i);
+        let delta = flow_distance(b, succ);
+        for v in members(succ) {
+            if code_of(v) != OpPhi {
+                break
+            }
+            let arg = live_args(v)[slot];
+            if reg_needs(s, arg) && flow_shorten(live, vid(arg), delta, value_position(v)) {
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        flow_save(p, b, live);
+    }
+}
+
+// Walk instructions backwards to convert live-out into live-in. A call
+// increases the cost of keeping a value and cuts the range of values that
+// can be rematerialized. Remove these in dense order after the scan since
+// removal moves the last entry into the vacated position.
+
+fn flow_scan(
+    s: RegAllocator,
+    p: RegFlow,
+    b: LiveBlock,
+    live: FlowSet,
+    penalty: i32,
+    remat: Vec[isize],
+) -> isize {
+    let vs = members(b);
+    let length = vs.len().to_i32();
+    for i in 0..flow_size(live) {
+        let _ = flow_adjust(live, i, length);
+    }
+    for c in controls(b) {
+        if reg_needs(s, c) {
+            flow_set(live, vid(c), length, block_position(b));
+        }
+    }
+    let mut calls = 0;
+    for k in 0..vs.len() {
+        let i = vs.len() - 1 - k;
+        let v = vs[i];
+        flow_remove(live, vid(v));
+        if code_of(v) == OpPhi {
+            continue
+        }
+        let (_, call, _, _) = op_effects(code_of(v));
+        if call {
+            calls = calls + 1;
+            remat.truncate(0);
+            for j in 0..flow_size(live) {
+                let id = flow_adjust(live, j, penalty);
+                if flow_remat(p, id) {
+                    remat.push(id);
+                }
+            }
+            for id in remat {
+                flow_remove(live, id);
+            }
+        }
+        for a in live_args(v) {
+            if reg_needs(s, a) {
+                flow_set(live, vid(a), i.to_i32(), value_position(v));
+            }
+        }
+    }
+    calls
+}
+
+fn flow_predecessors(p: RegFlow, b: LiveBlock, live: FlowSet, temp: FlowSet) -> bool {
+    let mut changed = false;
+    for i in 0..pred_count(b) {
+        let (pred, _) = pred_at(b, i);
+        let delta = flow_distance(pred, b);
+        flow_restore(temp, flow_live(p, pred));
+        let mut update = false;
+        for j in 0..flow_size(live) {
+            let (id, dist, pos) = flow_at(live, j);
+            if flow_shorten(temp, id, dist + delta, pos) {
+                update = true;
+            }
+        }
+        if update {
+            flow_save(p, pred, temp);
+            changed = true;
+        }
+    }
+    changed
+}
+
+// Propagate live-in from outer loops to inner headers in nesting order,
+// then to all blocks including the headers. The next use is still unknown
+// at the newly live block exits.
+
+fn flow_fill_loops(p: RegFlow, po: Slice[LiveBlock], m: FlowSet, no_pos: Pos) -> () {
+    for l in flow_depth_order(p) {
+        let outer = flow_outer(l);
+        if ffi::is_nil(outer) {
+            continue
+        }
+        flow_restore(m, flow_in(p, l));
+        let mut changed = false;
+        for e in flow_in(p, outer) {
+            let (id, d, pos) = flow_entry(e);
+            let (_, found) = flow_get(m, id);
+            if !found {
+                flow_set(m, id, d, pos);
+                changed = true;
+            }
+        }
+        if changed {
+            flow_save_in(p, l, m);
+        }
+    }
+    for b in po {
+        let l = flow_loop(p, b);
+        if ffi::is_nil(l) {
+            continue
+        }
+        flow_restore(m, flow_live(p, b));
+        let mut changed = false;
+        for e in flow_in(p, l) {
+            let (id, _, _) = flow_entry(e);
+            let (_, found) = flow_get(m, id);
+            if !found {
+                flow_set(m, id, -1, no_pos);
+                changed = true;
+            }
+        }
+        if changed {
+            flow_save(p, b, m);
+        }
+    }
+}
+
+// Refine all distances in the first iteration. Subsequent iterations only
+// revisit blocks with unknown distances, preserving postorder and ties.
+
+fn flow_distances(p: RegFlow, po: Slice[LiveBlock], live: FlowSet, calls: Vec[isize], penalty: i32) -> () {
+    let todo: Vec[LiveBlock] = Vec::with_capacity(po.len());
+    for b in po {
+        todo.push(b);
+    }
+    while todo.len() > 0 {
+        let mut keep = 0;
+        for j in 0..todo.len() {
+            let b = todo[j];
+            flow_clear(live);
+            let mut unknown = 0;
+            for e in flow_live(p, b) {
+                let (id, d, pos) = flow_entry(e);
+                if d == -1 {
+                    unknown = unknown + 1;
+                }
+                flow_set(live, id, d, pos);
+            }
+            let mut changed = false;
+            for i in 0..successors_count(b) {
+                let succ = succ_at(b, i);
+                let delta = members(succ).len().to_i32() + flow_distance(b, succ)
+                    + calls[bid(succ)].to_i32() * penalty;
+                for e in flow_live(p, succ) {
+                    let (id, d, pos) = flow_entry(e);
+                    let (old, found) = flow_get(live, id);
+                    if !found || d == -1 {
+                        continue
+                    }
+                    let dist = d + delta;
+                    if old == -1 {
+                        unknown = unknown - 1;
+                    }
+                    if old == -1 || dist < old {
+                        changed = true;
+                        flow_set(live, id, dist, pos);
+                    }
+                }
+            }
+            if changed {
+                flow_save(p, b, live);
+            }
+            if unknown > 0 {
+                todo[keep] = b;
+                keep = keep + 1;
+            }
+        }
+        todo.truncate(keep);
+    }
+}
+
+// Track machine register preferences backwards through the graph. Fixed
+// inputs override clobbered preferences. For two-address operations favor
+// the incoming operand that can also hold the output. ADDQ/Lconst can then
+// use ADD instead of LEA, and Select0 forwards a tuple's first result.
+
+fn flow_desired(s: RegAllocator, po: Slice[LiveBlock], iterate: bool) -> () {
+    while true {
+        let mut changed = false;
+        for b in po {
+            flow_start_desired(s, b);
+            let vs = members(b);
+            for k in 0..vs.len() {
+                let v = vs[vs.len() - 1 - k];
+                let prefs = reg_take(s, v);
+                if code_of(v) != OpPhi {
+                    reg_transfer(s, v, prefs);
+                }
+            }
+            for i in 0..pred_count(b) {
+                let (pred, _) = pred_at(b, i);
+                if flow_merge(s, pred) {
+                    changed = true;
+                }
+            }
+        }
+        if !changed || !iterate {
+            break
+        }
+    }
+}
+
+// In reducible graphs a single postorder walk supplies live-in at loop
+// headers. Irreducible loops require the iterative predecessor transfer.
+// Register preferences have their own convergence criterion.
+
+fn reg_flow(s: RegAllocator) -> () {
+    let blocks = reg_order(s);
+    if blocks.len() == 1 {
+        return ()
+    }
+    let p = flow_init(s);
+    let (po, nb, irregular, penalty, no_pos) = flow_data(p);
+    let (live, temp) = flow_sets(p);
+    let loops = flow_loops(p).len() > 0;
+    let propagate = loops && !irregular;
+    if loops {
+        flow_find_calls(p, blocks, nb);
+    }
+    let calls = graph_indices(
+        if propagate {
+            nb
+        } else {
+            0
+        },
+        0,
+    );
+    let remat: Vec[isize] = Vec::with_capacity(64);
+    while true {
+        let mut changed = false;
+        for b in po {
+            flow_restore(live, flow_live(p, b));
+            flow_phi_uses(s, p, b, live);
+            let n = flow_scan(s, p, b, live, penalty, remat);
+            if propagate {
+                calls[bid(b)] = n;
+                let l = flow_loop(p, b);
+                if !ffi::is_nil(l) && bid(flow_header(l)) == bid(b) {
+                    flow_save_in(p, l, live);
+                }
+            }
+            if flow_predecessors(p, b, live, temp) {
+                changed = true;
+            }
+        }
+        if !changed || propagate || !loops {
+            break
+        }
+    }
+    flow_debug(p, "after dfs walk");
+    if propagate {
+        flow_fill_loops(p, po, temp, no_pos);
+        flow_debug(p, "after live loop prop");
+        flow_distances(p, po, live, calls, penalty);
+    }
+    flow_desired(s, po, irregular || loops);
+    if propagate {
+        flow_debug(p, "final");
+    }
+    flow_end(p);
+}

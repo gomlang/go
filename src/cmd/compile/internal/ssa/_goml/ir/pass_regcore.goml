@@ -1,0 +1,299 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// The register file is shared with the backend. A resident is the SSA
+// value before allocation, while the cached value is its current copy.
+// Only residents may index the table of pre-allocation use lists.
+
+#[go_method("InitBlocks")]
+extern fn reg_init_blocks(s: RegAllocator) -> ();
+
+#[go_method("Wasm")]
+extern fn reg_wasm(s: RegAllocator) -> bool;
+
+#[go_method("RegOnStack")]
+extern fn reg_on_stack(v: LiveValue) -> bool;
+
+#[go_method("RegMarkStack")]
+extern fn reg_mark_stack(v: LiveValue) -> ();
+
+#[go_method("ClearLive")]
+extern fn reg_clear_live(s: RegAllocator) -> ();
+
+#[go_method("AddLive")]
+extern fn reg_add_live(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("Live")]
+extern fn reg_live(s: RegAllocator, v: LiveValue) -> bool;
+
+#[go_method("Allocatable")]
+extern fn reg_allowed(s: RegAllocator) -> u64;
+
+#[go_method("Used")]
+extern fn reg_used(s: RegAllocator) -> u64;
+
+#[go_method("Protected")]
+extern fn reg_protected(s: RegAllocator) -> u64;
+
+#[go_method("Temporary")]
+extern fn reg_temporary(s: RegAllocator) -> u64;
+
+#[go_method("MarkTemporary")]
+extern fn reg_set_temporary(s: RegAllocator, mask: u64) -> ();
+
+#[go_method("Protect")]
+extern fn reg_protect(s: RegAllocator, mask: u64) -> ();
+
+#[go_method("Compatible")]
+extern fn reg_compatible(s: RegAllocator, v: LiveValue) -> u64;
+
+#[go_method("Held")]
+extern fn reg_held(s: RegAllocator, v: LiveValue) -> u64;
+
+#[go_method("Remat")]
+extern fn reg_remat(s: RegAllocator, v: LiveValue) -> bool;
+
+#[go_method("Resident")]
+extern fn reg_resident(s: RegAllocator, n: isize) -> LiveValue;
+
+#[go_method("Cached")]
+extern fn reg_cached(s: RegAllocator, n: isize) -> LiveValue;
+
+#[go_method("NextUse")]
+extern fn reg_distance(s: RegAllocator, v: LiveValue) -> isize;
+
+#[go_method("Touch")]
+extern fn reg_touch(s: RegAllocator, n: isize) -> ();
+
+#[go_method("EntryMasks")]
+extern fn reg_entry_masks(s: RegAllocator) -> (u64, u64);
+
+#[go_method("ForgetEntry")]
+extern fn reg_forget_entry(s: RegAllocator, n: isize) -> ();
+
+#[go_method("RecordCopy")]
+extern fn reg_record_copy(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("TraceMove")]
+extern fn reg_trace_move(s: RegAllocator, v: LiveValue, c: LiveValue, n: isize) -> ();
+
+#[go_method("AssignHome")]
+extern fn reg_home(s: RegAllocator, n: isize, v: LiveValue, c: LiveValue) -> ();
+
+#[go_method("SetOriginal")]
+extern fn reg_set_original(s: RegAllocator, c: LiveValue, v: LiveValue) -> ();
+
+#[go_method("Release")]
+extern fn reg_release(s: RegAllocator, mask: u64) -> ();
+
+#[go_method("Materialize")]
+extern fn reg_materialize(s: RegAllocator, v: LiveValue, p: Pos) -> LiveValue;
+
+#[go_method("Move")]
+extern fn reg_move(s: RegAllocator, v: LiveValue, c: LiveValue, p: Pos) -> LiveValue;
+
+#[go_method("Current")]
+extern fn reg_current(s: RegAllocator) -> LiveBlock;
+
+#[go_method("Load")]
+extern fn reg_load(s: RegAllocator, v: LiveValue, spill: LiveValue, p: Pos) -> LiveValue;
+
+#[go_method("StackPointer")]
+extern fn reg_sp(s: RegAllocator) -> isize;
+
+#[go_method("GRegister")]
+extern fn reg_g(s: RegAllocator) -> isize;
+
+#[go_method("BadReg")]
+extern fn reg_bad(s: RegAllocator, v: LiveValue, message: string) -> ();
+
+#[go_method("WithNotStmt")]
+extern fn reg_non_stmt(p: Pos) -> Pos;
+
+fn reg_bit(n: isize) -> u64 {
+    1.to_u64() << n
+}
+
+fn reg_except(mask: u64, remove: u64) -> u64 {
+    mask & ((0.to_u64() - 1) ^ remove)
+}
+
+fn reg_single(mask: u64) -> bool {
+    mask != 0 && (mask & (mask - 1)) == 0
+}
+
+// Mark only uninterrupted chains of single-use WebAssembly operations.
+// A scheduled instruction that stays in a register breaks the chain.
+
+fn reg_wasm_stack(h: Host, s: RegAllocator) -> () {
+    for b in live_blocks(h) {
+        reg_clear_live(s);
+        for c in controls(b) {
+            if uses_of(c) == 1 && !is_generic_op(code_of(c)) {
+                reg_add_live(s, c);
+            }
+        }
+        let vs = members(b);
+        for k in 0..vs.len() {
+            let v = vs[vs.len() - 1 - k];
+            if reg_live(s, v) {
+                reg_mark_stack(v);
+            } else {
+                reg_clear_live(s);
+            }
+            for a in live_args(v) {
+                if uses_of(a) == 1 && bid(def_block(a)) == bid(b) && !graph_memory(ty_of(a))
+                    && !is_generic_op(code_of(a)) {
+                    reg_add_live(s, a);
+                }
+            }
+        }
+    }
+}
+
+// When all candidates are occupied, discard the value whose next use is
+// furthest away. Visit low bits first so equal distances break ties in
+// target register order. Re-read the file after every eviction.
+
+fn reg_choose(s: RegAllocator, requested: u64, v: LiveValue) -> isize {
+    if reg_on_stack(v) {
+        return RegNone
+    }
+    let mask = reg_except(requested & reg_allowed(s), reg_protected(s));
+    if mask == 0 {
+        reg_bad(s, v, "no register available");
+    }
+    let free = reg_except(mask, reg_used(s));
+    if free != 0 {
+        let n = reg_pick(free);
+        reg_touch(s, n);
+        return n
+    }
+    let mut remain = mask;
+    let mut n = RegNone;
+    let mut farthest = -1;
+    while remain != 0 {
+        let t = reg_pick(remain);
+        remain = remain & (remain - 1);
+        let d = reg_distance(s, reg_resident(s, t));
+        if d > farthest {
+            n = t;
+            farthest = d;
+        }
+    }
+    if n == RegNone {
+        reg_bad(s, v, "no spill candidate");
+    }
+    if reg_wasm(s) {
+        reg_free(s, n);
+        return n
+    }
+    let old = reg_resident(s, n);
+    let move = reg_except(reg_available(s, old), reg_temporary(s) | reg_bit(n));
+    if move != 0 && !reg_remat(s, old) && reg_single(reg_held(s, old)) {
+        reg_touch(s, n);
+        let dest = reg_pick(move);
+        let c = reg_move(s, old, reg_cached(s, n), value_position(old));
+        reg_record_copy(s, c);
+        reg_trace_move(s, old, c, dest);
+        reg_set_original(s, c, old);
+        reg_home(s, dest, old, c);
+    }
+    let (start, touched) = reg_entry_masks(s);
+    // Match allocReg's literal comparison, including its treatment of
+    // nonzero register numbers, to keep edge shuffles identical.
+    if (touched & reg_bit(n)) == 0 && (start & reg_bit(n)) == 1 {
+        reg_forget_entry(s, n);
+    }
+    reg_free(s, n);
+    reg_touch(s, n);
+    n
+}
+
+fn reg_read(s: RegAllocator, v: LiveValue, n: isize) -> LiveValue {
+    let c = reg_cached(s, n);
+    if !rw_same(reg_resident(s, n), v) || ffi::is_nil(c) {
+        reg_bad(s, v, "inconsistent register contents");
+    }
+    reg_touch(s, n);
+    c
+}
+
+// A rematerialized integer may have to cross register classes before a
+// vector operation can use it. Give the producer a legal home first.
+
+fn reg_recover(s: RegAllocator, v: LiveValue, mask: u64, stack: bool, p: Pos) -> LiveValue {
+    let held = reg_held(s, v);
+    if held != 0 {
+        let current = if reg_except(held, reg_allowed(s)) != 0 {
+            v
+        } else {
+            reg_read(s, v, reg_pick(held))
+        };
+        return reg_move(s, v, current, p)
+    }
+    if place_rematerializable(v) {
+        let c = reg_materialize(s, v, p);
+        let (_, source) = reg_output(reg_spec(s, c), 0);
+        if (mask & source) == 0 && !stack {
+            reg_set_original(s, c, v);
+            reg_home(s, reg_choose(s, source, v), v, c);
+            return reg_move(s, v, c, p)
+        }
+        return c
+    }
+    let spill = reg_spill_at(s, v, reg_current(s));
+    reg_load(s, v, spill, p)
+}
+
+fn reg_require(s: RegAllocator, v: LiveValue, mask: u64, pin: bool, p: Pos) -> LiveValue {
+    if reg_wasm(s) && place_rematerializable(v) {
+        let c = reg_materialize(s, v, p);
+        reg_mark_stack(c);
+        reg_set_original(s, c, v);
+        return c
+    }
+    if reg_on_stack(v) {
+        return v
+    }
+    let held = reg_held(s, v) & mask;
+    if held != 0 {
+        let sp = reg_sp(s);
+        let n = if (held & reg_bit(sp)) != 0 {
+            sp
+        } else {
+            reg_pick(held)
+        };
+        if (reg_allowed(s) & reg_bit(n)) == 0 {
+            return v
+        }
+        if pin {
+            reg_protect(s, reg_protected(s) | reg_bit(n));
+        }
+        return reg_read(s, v, n)
+    }
+    let stack = pin && reg_wasm(s);
+    let n = if stack {
+        RegNone
+    } else {
+        reg_choose(s, mask, v)
+    };
+    let c = reg_recover(s, v, mask, stack, reg_non_stmt(p));
+    reg_set_original(s, c, v);
+    if stack {
+        reg_mark_stack(c);
+        return c
+    }
+    reg_home(s, n, v, c);
+    if code_of(c) == OpLoadReg && n == reg_g(s) {
+        reg_bad(s, c, "reload targeting g");
+    }
+    if pin {
+        reg_protect(s, reg_protected(s) | reg_bit(n));
+    }
+    c
+}

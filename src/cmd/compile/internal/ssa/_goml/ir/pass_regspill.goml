@@ -1,0 +1,194 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("SpillCount")]
+extern fn spill_count(s: RegAllocator) -> isize;
+
+#[go_method("SpillInfo")]
+extern fn spill_info(s: RegAllocator, id: isize) -> (LiveValue, i32, i32);
+
+#[go_method("SpillOriginal")]
+extern fn spill_original(s: RegAllocator, id: isize) -> LiveValue;
+
+#[go_method("SpillLoopDepth")]
+extern fn spill_loop_depth(s: RegAllocator, b: LiveBlock) -> isize;
+
+#[go_method("SpillChild")]
+extern fn spill_child(s: RegAllocator, b: LiveBlock) -> LiveBlock;
+
+#[go_method("SpillSibling")]
+extern fn spill_sibling(s: RegAllocator, b: LiveBlock) -> LiveBlock;
+
+#[go_method("SpillSpan")]
+extern fn spill_span(s: RegAllocator, b: LiveBlock) -> (i32, i32);
+
+#[go_method("SpillRegCount")]
+extern fn spill_reg_count(s: RegAllocator, b: LiveBlock, end: bool) -> isize;
+
+#[go_method("SpillRegAt")]
+extern fn spill_reg_at(s: RegAllocator, b: LiveBlock, end: bool, i: isize) -> (LiveValue, LiveValue);
+
+#[go_method("SpillMove")]
+extern fn spill_move(spill: LiveValue, b: LiveBlock) -> ();
+
+#[go_method("SpillNew")]
+extern fn spill_new(s: RegAllocator, v: LiveValue) -> LiveValue;
+
+#[go_method("SpillRange")]
+extern fn spill_range(s: RegAllocator, v: LiveValue, spill: LiveValue, lo: i32, hi: i32) -> ();
+
+// Create a blockless StoreReg on demand. Its eventual block must dominate
+// every restore, including those requested on outgoing edges.
+
+fn reg_spill_at(s: RegAllocator, v: LiveValue, b: LiveBlock) -> LiveValue {
+    let (entry, exit) = spill_span(s, b);
+    let (spill, lo, hi) = spill_info(s, vid(v));
+    if ffi::is_nil(spill) {
+        let fresh = spill_new(s, v);
+        reg_set_original(s, fresh, v);
+        spill_range(s, v, fresh, entry, exit);
+        return fresh
+    }
+    let first = if entry < lo {
+        entry
+    } else {
+        lo
+    };
+    let last = if exit > hi {
+        exit
+    } else {
+        hi
+    };
+    spill_range(s, v, spill, first, last);
+    spill
+}
+
+fn spill_first(v: LiveValue) -> bool {
+    match code_of(v) {
+        OpPhi | OpArgIntReg | OpArgFloatReg => true,
+        _ => place_closure_ptr(v),
+    }
+}
+
+// At a merge only the selected incoming registers survive. Other blocks
+// inherit the entire register file of their sole predecessor.
+
+fn spill_input(s: RegAllocator, b: LiveBlock, original: LiveValue) -> LiveValue {
+    let end = pred_count(b) == 1;
+    let source = if end {
+        let (p, _) = pred_at(b, 0);
+        p
+    } else {
+        b
+    };
+    for i in 0..spill_reg_count(s, source, end) {
+        let (v, copy) = spill_reg_at(s, source, end, i);
+        if rw_same(v, original) {
+            return copy
+        }
+    }
+    ffi::null()
+}
+
+// Each child inspected costs one probe, whether or not it contains
+// the interval of all restores in the dominator tree. A deeper loop
+// may be crossed on the way to a good placement outside that loop.
+
+const SPILL_SEARCH_LIMIT: isize = 100;
+
+fn spill_position(s: RegAllocator, original: LiveValue, lo: i32, hi: i32) -> (LiveBlock, LiveValue) {
+    let mut best = def_block(original);
+    let mut source = original;
+    let mut depth = spill_loop_depth(s, best);
+    let mut parent = best;
+    let mut probes = 0;
+    while probes < SPILL_SEARCH_LIMIT {
+        let mut child = spill_child(s, parent);
+        let mut found = false;
+        while !ffi::is_nil(child) && probes < SPILL_SEARCH_LIMIT {
+            probes += 1;
+            let (entry, exit) = spill_span(s, child);
+            if entry <= lo && hi <= exit {
+                found = true;
+                break
+            }
+            child = spill_sibling(s, child);
+        }
+        if !found {
+            break
+        }
+        parent = child;
+        let next_depth = spill_loop_depth(s, child);
+        if next_depth > depth {
+            continue
+        }
+        let copy = spill_input(s, child, original);
+        if !ffi::is_nil(copy) {
+            best = child;
+            source = copy;
+            depth = next_depth;
+        }
+    }
+    return (best, source)
+}
+
+type SpillSchedule = ffi::RawMap[isize, Vec[LiveValue]];
+
+fn spill_record(schedule: SpillSchedule, key: isize, spill: LiveValue) -> () {
+    match ffi::map_get(schedule, key) {
+        Some(vs) => vs.push(spill),
+        None => ffi::map_set(schedule, key, Vec::from_array([spill])),
+    }
+}
+
+fn spill_emit(b: LiveBlock, schedule: SpillSchedule, key: isize) -> () {
+    if let Some(vs) = ffi::map_get(schedule, key) {
+        for v in vs {
+            sched_emit(b, v);
+        }
+    }
+}
+
+fn reg_place_spills(s: RegAllocator) -> () {
+    let start: SpillSchedule = ffi::map_new();
+    let after: SpillSchedule = ffi::map_new();
+    for id in 0..spill_count(s) {
+        let (spill, lo, hi) = spill_info(s, id);
+        if ffi::is_nil(spill) || !ffi::is_nil(def_block(spill)) {
+            continue
+        }
+        let original = spill_original(s, id);
+        let (b, src) = spill_position(s, original, lo, hi);
+        spill_move(spill, b);
+        rw_add_arg(spill, src);
+        if bid(b) == bid(def_block(original)) && !spill_first(original) {
+            spill_record(after, vid(original), spill);
+        } else {
+            spill_record(start, bid(b), spill);
+        }
+    }
+    // Snapshot the old suffix before appending to the block's backing
+    // array. Preserve the order of spills assigned to the same position.
+    let old: Vec[LiveValue] = Vec::new();
+    for b in reg_order(s) {
+        let vs = members(b);
+        let mut first = 0;
+        while first < vs.len() && spill_first(vs[first]) {
+            first += 1;
+        }
+        old.truncate(0);
+        for i in first..vs.len() {
+            old.push(vs[i]);
+        }
+        reg_resize(b, first);
+        spill_emit(b, start, bid(b));
+        for v in old {
+            sched_emit(b, v);
+            spill_emit(b, after, vid(v));
+        }
+    }
+}
