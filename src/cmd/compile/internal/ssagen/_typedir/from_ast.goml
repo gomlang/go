@@ -1,4 +1,4 @@
-package main;
+package tir;
 
 use std::ffi;
 
@@ -26,7 +26,7 @@ extern fn as_name(n: Node) -> Name;
 #[go_method("Val")]
 extern fn literal(n: Node) -> Constant;
 
-#[go_method("Init")]
+#[go_local_ffi("cmd/compile/internal/ssagen", "typedInitializers")]
 extern fn initializers(n: Node) -> Slice[Node];
 
 #[go_ffi("cmd/compile/internal/ir", "HasUniquePos")]
@@ -139,6 +139,7 @@ extern fn non_nil(n: Node) -> bool;
 #[go_ffi("cmd/compile/internal/ssagen", "TypedKeepAlive")]
 extern fn keep_alive(n: Node) -> Slice[Name];
 
+#[go_local("lowerTypedFunction")]
 fn from_ast(name: Name, locals: Slice[Name], nodes: Slice[Node]) -> Function {
     let ids = new_ids();
     let body = lower_block(ids, nodes);
@@ -445,17 +446,6 @@ fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
             Zero
         },
     }
-}
-
-fn main() {
-    optimize_object(ffi::null());
-    let f = from_ast(
-        ffi::null(),
-        ffi::slice_trusted_readonly(ffi::slice_nil()),
-        ffi::slice_trusted_readonly(ffi::slice_nil()),
-    );
-    simplify(f);
-    emit_function(ffi::null(), f, ffi::null())
 }
 
 #[go_ffi("cmd/compile/internal/ssagen", "TypedChildren")]

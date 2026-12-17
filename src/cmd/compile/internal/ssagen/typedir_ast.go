@@ -17,7 +17,9 @@ import (
 )
 
 // The GoML frontend uses these accessors for fields of opaque Go types.
-func TypedList(n ir.Node) ir.Nodes {
+func typedInitializers(n ir.Node) []ir.Node { return n.Init() }
+
+func TypedList(n ir.Node) []ir.Node {
 	if n.Op() == ir.OBLOCK {
 		return n.(*ir.BlockStmt).List
 	}
@@ -36,7 +38,7 @@ func TypedLabel(n ir.Node) *types.Sym {
 	return n.(*ir.BranchStmt).Label
 }
 
-func CompiledCases(n ir.Node) (*types.Sym, ir.Nodes) {
+func CompiledCases(n ir.Node) (*types.Sym, []ir.Node) {
 	if sw, ok := n.(*ir.SwitchStmt); ok {
 		return sw.Label, sw.Compiled
 	}
@@ -157,7 +159,7 @@ func TypedAssignment(node ir.Node) (dst, rhs ir.Node, flags WriteFlags) {
 	return n.X, rhs, flags
 }
 
-func TypedIf(n ir.Node) (ir.Node, ir.Nodes, ir.Nodes, int8) {
+func TypedIf(n ir.Node) (ir.Node, []ir.Node, []ir.Node, int8) {
 	i := n.(*ir.IfStmt)
 	var likely int8
 	if i.Likely {
@@ -166,7 +168,7 @@ func TypedIf(n ir.Node) (ir.Node, ir.Nodes, ir.Nodes, int8) {
 	return i.Cond, i.Body, i.Else, likely
 }
 
-func TypedLoop(n ir.Node) (*types.Sym, ir.Node, ir.Nodes, ir.Node) {
+func TypedLoop(n ir.Node) (*types.Sym, ir.Node, []ir.Node, ir.Node) {
 	f := n.(*ir.ForStmt)
 	base.Assert(!f.DistinctVars)
 	return f.Label, f.Cond, f.Body, f.Post
@@ -252,7 +254,7 @@ func TypedPair(n ir.Node) (ir.Node, ir.Node, ir.Node) {
 	return a.Lhs[0], a.Lhs[1], a.Rhs[0]
 }
 
-func TypedCall(n ir.Node) (*types.Type, ir.Node, ir.Nodes, bool, bool, int64, *types.Sym) {
+func TypedCall(n ir.Node) (*types.Type, ir.Node, []ir.Node, bool, bool, int64, *types.Sym) {
 	c := n.(*ir.CallExpr)
 	signature := c.Fun.Type()
 	if c.Op() == ir.OCALLINTER {
@@ -350,7 +352,7 @@ func (ids *ASTIDs) appendInfo(c *ir.CallExpr) AppendInfo {
 	return AppendInfo{ids.StorageInfo(c.Args[0]), c.Pos(), c.Type(), c.Esc() != ir.EscNone, c.UseBuf, c.AppendNoAlias}
 }
 
-func (ids *ASTIDs) AppendParts(n ir.Node) (AppendInfo, ir.Node, ir.Node, ir.Nodes) {
+func (ids *ASTIDs) AppendParts(n ir.Node) (AppendInfo, ir.Node, ir.Node, []ir.Node) {
 	c := n.(*ir.CallExpr)
 	return ids.appendInfo(c), c.Args[0], c.Fun, c.Args[1:]
 }
@@ -394,7 +396,7 @@ func TypedChildren(owner *ir.Name) []*ir.Name {
 	return children
 }
 
-func TypedChildBody(n *ir.Name) ([]*ir.Name, []*ir.Name, ir.Nodes) {
+func TypedChildBody(n *ir.Name) ([]*ir.Name, []*ir.Name, []ir.Node) {
 	return n.Func.Dcl, n.Func.ClosureVars, n.Func.Body
 }
 

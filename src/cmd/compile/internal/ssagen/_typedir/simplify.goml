@@ -1,4 +1,4 @@
-package main;
+package tir;
 
 use std::ffi;
 
@@ -127,6 +127,7 @@ fn compact(body: Block) -> () {
     }
 }
 
+#[go_local("simplifyTypedFunction")]
 fn simplify(f: Function) -> () {
     borrow_strings(f.body);
     contify(f);

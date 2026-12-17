@@ -17,7 +17,7 @@ import (
 	"cmd/internal/src"
 )
 
-//go:generate go run ../_gomlgen/main.go
+//go:generate goml export-go --in-package _typedir
 
 // typedBody translates the entire walked body before emitting any of its SSA.
 func (s *state) typedBody() {

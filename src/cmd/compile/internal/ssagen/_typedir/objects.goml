@@ -1,4 +1,4 @@
-package main;
+package tir;
 
 use std::ffi;
 
@@ -134,6 +134,7 @@ fn virtual_object(o: ObjectPlan) -> Option[VirtualObject] {
 // followed by reads of the scalar snapshot. Do not clone arbitrarily
 // many materializations or split objects that have no field accesses.
 
+#[go_local("optimizeTypedObject")]
 fn optimize_object(o: ObjectPlan) -> () {
     let Some(obj) = virtual_object(o) else {
         return ()

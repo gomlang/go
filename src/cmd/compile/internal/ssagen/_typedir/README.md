@@ -369,21 +369,21 @@ and checkptr checks.
 ## Regenerate and test
 
 The checked-in [generated Go file](../typedir_generated.go) lets the Go
-toolchain bootstrap without GoML. To edit the passes, use GoML 0.1.68 and
-run these commands from the Go tree root.
+toolchain bootstrap without GoML. To edit the passes, use a GoML build
+supporting in-package exports and run these commands from the Go tree root.
 
 ```sh
-export PATH="$PWD/bin:$HOME/.goml/bin:$PATH"
-(cd src/cmd/compile/internal/ssagen/_typedir && goml fmt && goml check)
+export GOROOT="$PWD" GOTOOLCHAIN=local
+export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
+(cd src/cmd/compile/internal/ssagen/_typedir && goml fmt && goml check --verify-go)
 ./bin/go generate cmd/compile/internal/ssagen
 ./bin/go install cmd/compile
 ./bin/go test -count=1 -run '^TestTypedIR' cmd/compile/internal/ssagen cmd/compile/internal/test
 ./bin/go build -a -gcflags=all=-d=typedir=1,ssa/check/on std cmd/compile
 ```
 
-The GoML library export ABI cannot expose the compiler's internal pointer
-and slice types. [the binding generator](../../_gomlgen/main.go) uses the GoML program linker with a small
-`main` to retain the four entry points. It extracts their declarations,
-binds calls to the local package and drops the program entry point. The
-generator depends on the symbol naming and layout of the installed GoML
-compiler. Check the generated diff when upgrading GoML.
+The `go generate` directive invokes `goml export-go --in-package _typedir`.
+The [manifest](goml.toml) selects the host package. The four `go_local`
+entry points pass the internal function representation between lowering,
+simplification and emission within that package. Regenerate all entries
+together and keep the output file with its ownership manifest.

@@ -1,2 +1,9 @@
 [module]
 path = "tir"
+
+[go]
+mode = "in-package"
+import-path = "cmd/compile/internal/ssagen"
+package = "ssagen"
+directory = ".."
+output = "typedir_generated.go"

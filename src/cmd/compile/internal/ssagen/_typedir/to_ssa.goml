@@ -1,4 +1,4 @@
-package main;
+package tir;
 
 use std::ffi;
 
@@ -378,6 +378,7 @@ fn emit_checked(b: Backend, expr: Expr, check: bool) -> Value {
     result
 }
 
+#[go_local("emitTypedFunction")]
 fn emit_function(b: Backend, f: Function, out: Output) -> () {
     verify(f);
     if !ffi::is_nil(out) {

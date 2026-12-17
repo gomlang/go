@@ -1,4 +1,4 @@
-package main;
+package tir;
 
 #[go_method("IsUnsigned")]
 extern fn is_unsigned(t: Ty) -> bool;
