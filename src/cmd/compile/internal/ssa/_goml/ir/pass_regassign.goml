@@ -9,89 +9,23 @@ use std::ffi;
 // Allocation walks the original arguments until it has chosen every home.
 // Only then can we rewrite an operand to a copy created by this pass.
 
-#[go_method("TraceInstruction")]
-extern fn reg_trace_instruction(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("TraceChoices")]
-extern fn reg_trace_choices(s: RegAllocator, v: LiveValue, i: isize) -> ();
-
-#[go_method("NoteSP")]
-extern fn reg_note_sp(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("NoteSB")]
-extern fn reg_note_sb(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("RegPair")]
-extern fn reg_pair(v: LiveValue, i: isize) -> isize;
-
-#[go_method("RegResult")]
-extern fn reg_result(v: LiveValue, i: isize) -> isize;
-
-#[go_method("StackArg")]
-extern fn reg_stack_arg(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("RegNamed")]
-extern fn reg_named(v: LiveValue) -> bool;
-
-#[go_method("RegVarLive")]
-extern fn reg_var_live(v: LiveValue, a: LiveValue) -> ();
-
-#[go_method("RegMemoryCopy")]
-extern fn reg_memory_copy(v: LiveValue) -> ();
-
-#[go_method("RegUnuse")]
-extern fn reg_unuse(v: LiveValue) -> ();
-
-#[go_method("RegOther")]
-extern fn reg_other(v: LiveValue) -> (bool, bool);
-
-#[go_method("Clobber")]
-extern fn reg_clobber(s: RegAllocator, mask: u64) -> ();
-
-#[go_method("Arguments")]
-extern fn reg_arguments(s: RegAllocator, n: isize) -> MutSlice[LiveValue];
-
-#[go_method("LiveAfter")]
-extern fn reg_after(s: RegAllocator, v: LiveValue) -> bool;
-
-#[go_method("TempValue")]
-extern fn reg_temp_value(s: RegAllocator) -> LiveValue;
-
-#[go_method("ClearOutputs")]
-extern fn reg_clear_outputs(s: RegAllocator) -> ();
-
-#[go_method("ResultAt")]
-extern fn reg_result_at(s: RegAllocator, i: isize) -> isize;
-
-#[go_method("Result")]
-extern fn reg_record_result(s: RegAllocator, i: isize, n: isize) -> ();
-
-#[go_method("SetPair")]
-extern fn reg_set_pair(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("SetResults")]
-extern fn reg_set_results(s: RegAllocator, v: LiveValue, n: isize) -> ();
-
-#[go_method("SetTemp")]
-extern fn reg_set_temp(s: RegAllocator, v: LiveValue, n: isize) -> ();
-
-fn reg_dedicated(s: RegAllocator, v: LiveValue, spec: RegSpec) -> isize {
+fn reg_dedicated(s: RegAllocator, v: LiveValue, spec: RegSpec) -> Register {
     match v.Op {
         LiveOpSP => {
-            reg_note_sp(s, v);
-            (s.s.SPReg as isize)
+            s.s.sp = v.ID;
+            s.s.SPReg
         },
         LiveOpSB => {
-            reg_note_sb(s, v);
-            (s.s.SBReg as isize)
+            s.s.sb = v.ID;
+            s.s.SBReg
         },
-        LiveOpARM64ZERO | LiveOpLOONG64ZERO | LiveOpMIPS64ZERO => (s.s.ZeroIntReg as isize),
+        LiveOpARM64ZERO | LiveOpLOONG64ZERO | LiveOpMIPS64ZERO => s.s.ZeroIntReg,
         LiveOpAMD64Zero128 | LiveOpAMD64Zero256 | LiveOpAMD64Zero512 => {
-            let (_, mask) = reg_output(spec, 0);
+            let mask = spec.outputs[0].regs;
             if !reg_single(mask) {
                 reg_bad(s, v, "invalid fixed output");
             }
-            pick_reg(mask as RegisterMask) as isize
+            pick_reg(mask)
         },
         _ => {
             reg_bad(s, v, "unknown fixed-register op");
@@ -103,23 +37,23 @@ fn reg_dedicated(s: RegAllocator, v: LiveValue, spec: RegSpec) -> isize {
 fn reg_special(s: RegAllocator, v: LiveValue, spec: RegSpec) -> bool {
     let op = (v.Op as isize);
     if reg_fixed(v) {
-        s.s.assignReg(reg_dedicated(s, v, spec) as Register, v, v);
+        s.s.assignReg(reg_dedicated(s, v, spec), v, v);
     } else if op == OpSelect0 || op == OpSelect1 || op == OpSelectN {
-        if reg_needs(s, v) {
+        if s.s.values[v.ID].needReg {
             let a = v.Args[0];
             let n = match op {
                 OpSelectN => reg_result(a, v.AuxInt.to_isize()),
                 OpSelect1 => reg_pair(a, 1),
                 _ => reg_pair(a, 0),
             };
-            s.s.assignReg(n as Register, v, v);
+            s.s.assignReg(n, v, v);
         }
-    } else if op == OpGetG && reg_g(s) >= 0 {
-        let n = reg_g(s);
-        if !ffi::is_nil(reg_resident(s, n)) {
-            s.s.freeReg(n as Register);
+    } else if op == OpGetG && s.s.f.Config.hasGReg {
+        let n = s.s.GReg;
+        if !ffi::is_nil(s.s.regs[n].v) {
+            s.s.freeReg(n);
         }
-        s.s.assignReg(n as Register, v, v);
+        s.s.assignReg(n, v, v);
     } else if op == OpArg {
         reg_stack_arg(s, v);
     } else {
@@ -130,9 +64,9 @@ fn reg_special(s: RegAllocator, v: LiveValue, spec: RegSpec) -> bool {
 
 fn reg_keep_alive(s: RegAllocator, b: LiveBlock, v: LiveValue) -> () {
     let a = v.Args[0];
-    if reg_held(s, a) == 0 && !reg_remat(s, a) {
+    if s.s.values[a.ID].regs == 0 && !s.s.values[a.ID].rematerializeable {
         v.SetArg(0, reg_spill_at(s, a, b));
-    } else if reg_named(a) && reg_remat(s, a) {
+    } else if reg_named(a) && s.s.values[a.ID].rematerializeable {
         reg_var_live(v, a);
     } else {
         reg_memory_copy(v);
@@ -144,33 +78,35 @@ fn reg_keep_alive(s: RegAllocator, b: LiveBlock, v: LiveValue) -> () {
 // the last sweep may have to evict something.
 
 fn reg_inputs(s: RegAllocator, v: LiveValue, spec: RegSpec, i: isize) -> MutSlice[LiveValue] {
-    let (count, _) = reg_counts(spec);
-    let (clobbers, _, _) = reg_clobbers(spec);
+    let count = spec.inputs.len();
+    let clobbers = spec.clobbers;
     let p = v.Pos;
     let a = v.Args;
     let args = reg_arguments(s, a.len());
     for j in 0..a.len() {
-        if !reg_needs(s, a[j]) {
+        if !s.s.values[a[j].ID].needReg {
             args[j] = a[j];
         }
     }
     for k in 0..count {
-        let (j, m) = reg_input(spec, k);
-        if reg_single(m) && (reg_held(s, a[j]) & m) != 0 {
+        let j = spec.inputs[k].idx;
+        let m = spec.inputs[k].regs;
+        if reg_single(m) && (s.s.values[a[j].ID].regs & m) != 0 {
             args[j] = reg_require(s, a[j], m, true, p);
         }
     }
     loop {
         let mut freed = false;
         for k in 0..count {
-            let (j, m) = reg_input(spec, k);
-            if !ffi::is_nil(args[j]) || !reg_single(m) || reg_except(m, (s.s.used as u64)) == 0 {
+            let j = spec.inputs[k].idx;
+            let m = spec.inputs[k].regs;
+            if !ffi::is_nil(args[j]) || !reg_single(m) || reg_except(m, s.s.used) == 0 {
                 continue
             }
             args[j] = reg_require(s, a[j], m, true, p);
-            let old = reg_held(s, a[j]);
-            if reg_except(old, clobbers) == 0 || !reg_after(s, a[j]) {
-                s.s.freeRegs(reg_except(old, m | (s.s.nospill as u64)) as RegisterMask);
+            let old = s.s.values[a[j].ID].regs;
+            if reg_except(old, clobbers) == 0 || !s.s.liveAfterCurrentInstruction(a[j]) {
+                s.s.freeRegs(reg_except(old, m | s.s.nospill));
                 freed = true;
             }
         }
@@ -179,20 +115,21 @@ fn reg_inputs(s: RegAllocator, v: LiveValue, spec: RegSpec, i: isize) -> MutSlic
         }
     }
     for k in 0..count {
-        let (j, m) = reg_input(spec, k);
+        let j = spec.inputs[k].idx;
+        let m = spec.inputs[k].regs;
         if !ffi::is_nil(args[j]) {
             continue
         }
-        let held = reg_held(s, a[j]);
+        let held = s.s.values[a[j].ID].regs;
         let mut mask = m;
         if (mask & held) == 0 {
-            mask = reg_except(mask & (s.s.allocatable as u64), (s.s.nospill as u64));
+            mask = reg_except(mask & s.s.allocatable, s.s.nospill);
             if j < 3 {
-                mask = reg_preferred(reg_in_prefs(s, i, j), mask, (s.s.used as u64));
+                mask = reg_preferred(reg_in_prefs(s, i, j), mask, s.s.used);
             }
             mask = reg_relax(s, mask, 0);
         }
-        let sp = reg_bit((s.s.SPReg as isize));
+        let sp = reg_bit(s.s.SPReg);
         if (mask & held & sp) != 0 {
             mask = sp;
         }
@@ -228,10 +165,10 @@ fn reg_tie_input(
         };
         for j in 0..limit {
             let cheap = match rank {
-                0 => !reg_after(s, a[j]),
-                1 => reg_remat(s, a[j]),
+                0 => !s.s.liveAfterCurrentInstruction(a[j]),
+                1 => s.s.values[a[j].ID].rematerializeable,
                 _ => {
-                    let m = reg_held(s, a[j]);
+                    let m = s.s.values[a[j].ID].regs;
                     m != 0 && !reg_single(m)
                 },
             };
@@ -247,7 +184,7 @@ fn reg_tie_input(
     if free == 0 {
         return
     }
-    let (_, out) = reg_output(spec, 0);
+    let out = spec.outputs[0].regs;
     let p = v.Pos;
     let desired = reg_first(reg_out_prefs(s, i), free & out);
     if desired != 0 {
@@ -273,7 +210,7 @@ fn reg_tie_input(
     let c = reg_require(s, a[0], reg_relax(s, free, 0), true, p);
     reg_record_copy(s, c);
     let old = reg_number(args[0]);
-    if (out & reg_bit(reg_number(c))) != 0 && old >= 0
+    if (out & reg_bit(reg_number(c))) != 0 && old != RegNone
         && reg_first(reg_in_prefs(s, i, 0), reg_bit(old)) != 0 {
         args[0] = c;
     }
@@ -281,10 +218,10 @@ fn reg_tie_input(
 
 fn reg_preserve_clobbered(s: RegAllocator, v: LiveValue, j: isize) -> () {
     let a = v.Args[j];
-    if !reg_after(s, a) || reg_remat(s, a) {
+    if !s.s.liveAfterCurrentInstruction(a) || s.s.values[a.ID].rematerializeable {
         return
     }
-    let held = reg_held(s, a);
+    let held = s.s.values[a.ID].regs;
     if held != 0 && !reg_single(held) {
         return
     }
@@ -294,18 +231,18 @@ fn reg_preserve_clobbered(s: RegAllocator, v: LiveValue, j: isize) -> () {
     }
 }
 
-fn reg_scratch(s: RegAllocator, spec: RegSpec) -> isize {
-    let (_, count) = reg_counts(spec);
-    let mut mask = (s.s.f.Config.gpRegMask as u64) & (s.s.allocatable as u64);
+fn reg_scratch(s: RegAllocator, spec: RegSpec) -> Register {
+    let count = spec.outputs.len();
+    let mut mask = s.s.f.Config.gpRegMask & s.s.allocatable;
     for k in 0..count {
-        let (_, m) = reg_output(spec, k);
+        let m = spec.outputs[k].regs;
         if reg_single(m) {
             mask = reg_except(mask, m);
         }
     }
-    let n = reg_choose(s, reg_relax(s, mask, (s.s.nospill as u64)), reg_temp_value(s));
-    s.s.nospill |= reg_bit(n) as RegisterMask;
-    s.s.tmpused |= reg_bit(n) as RegisterMask;
+    let n = reg_choose(s, reg_relax(s, mask, s.s.nospill), reg_temp_value(s));
+    s.s.nospill |= reg_bit(n);
+    s.s.tmpused |= reg_bit(n);
     n
 }
 
@@ -314,9 +251,9 @@ fn reg_tie_output(
     v: LiveValue,
     i: isize,
     args: MutSlice[LiveValue],
-    mask: u64,
+    mask: RegisterMask,
     commute: bool,
-) -> u64 {
+) -> RegisterMask {
     let first = reg_bit(reg_number(args[0]));
     if !commute {
         if (first & mask) == 0 {
@@ -325,10 +262,7 @@ fn reg_tie_output(
         return first
     }
     let second = reg_bit(reg_number(args[1]));
-    let best = reg_first(
-        reg_out_prefs(s, i),
-        reg_except(mask & (first | second), (s.s.used as u64)),
-    );
+    let best = reg_first(reg_out_prefs(s, i), reg_except(mask & (first | second), s.s.used));
     if best == 0 {
         return first
     }
@@ -344,22 +278,23 @@ fn reg_outputs(
     i: isize,
     spec: RegSpec,
     args: MutSlice[LiveValue],
-    temp: isize,
+    temp: Register,
 ) -> () {
     reg_clear_outputs(s);
-    let (_, count) = reg_counts(spec);
+    let count = spec.outputs.len();
     let (tied, commute) = reg_tied(v);
     let mut size = 0;
-    let mut used: u64 = 0;
+    let mut used: RegisterMask = 0;
     if temp != RegNone {
         used = reg_bit(temp);
     }
     for k in 0..count {
-        let (j, m) = reg_output(spec, k);
+        let j = spec.outputs[k].idx;
+        let m = spec.outputs[k].regs;
         if m == 0 {
             continue
         }
-        let mut mask = reg_except(m & (s.s.allocatable as u64), used);
+        let mut mask = reg_except(m & s.s.allocatable, used);
         if mask == 0 {
             reg_bad(s, v, "no output register");
         }
@@ -367,21 +302,21 @@ fn reg_outputs(
             if tied {
                 mask = reg_tie_output(s, v, i, args, mask, commute);
             }
-            mask = reg_preferred(reg_out_prefs(s, i), mask, (s.s.used as u64));
+            mask = reg_preferred(reg_out_prefs(s, i), mask, s.s.used);
         } else if j == 1 {
             let (prefs, ok) = reg_second_prefs(s, v);
             if ok {
-                mask = reg_preferred(prefs, mask, (s.s.used as u64));
+                mask = reg_preferred(prefs, mask, s.s.used);
             }
         }
-        mask = reg_relax(s, mask, (s.s.nospill as u64) | (s.s.used as u64));
+        mask = reg_relax(s, mask, s.s.nospill | s.s.used);
         let n = reg_choose(s, mask, v);
         if j >= size {
             size = j + 1;
         }
         reg_record_result(s, j, n);
         used = used | reg_bit(n);
-        s.s.tmpused |= reg_bit(n) as RegisterMask;
+        s.s.tmpused |= reg_bit(n);
     }
     if graph_tuple(v.Type) {
         reg_set_pair(s, v);
@@ -390,7 +325,7 @@ fn reg_outputs(
     } else {
         let n = reg_result_at(s, 0);
         if n != RegNone {
-            s.s.assignReg(n as Register, v, v);
+            s.s.assignReg(n, v, v);
         }
     }
     if temp != RegNone {
@@ -404,7 +339,7 @@ fn reg_outputs(
 
 fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize) -> () {
     reg_trace_instruction(s, v);
-    let spec = reg_spec(s, v);
+    let spec = s.s.regspec(v);
     if reg_special(s, v, spec) {
         sched_emit(b, v);
         reg_advance(s, idx, v);
@@ -416,19 +351,22 @@ fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize)
         sched_emit(b, v);
         return
     }
-    let (clobbers, c0, c1) = reg_clobbers(spec);
-    let (inputs, outputs) = reg_counts(spec);
+    let clobbers = spec.clobbers;
+    let c0 = spec.clobbersArg0;
+    let c1 = spec.clobbersArg1;
+    let inputs = spec.inputs.len();
+    let outputs = spec.outputs.len();
     let (_, call, _, _) = op_effects((v.Op as isize));
     if inputs == 0 && outputs == 0 {
         if call {
             reg_clobber(s, clobbers);
         }
-        s.s.freeRegs(clobbers as RegisterMask);
+        s.s.freeRegs(clobbers);
         sched_emit(b, v);
         reg_advance(s, idx, v);
         return
     }
-    if reg_remat(s, v) {
+    if s.s.values[v.ID].rematerializeable {
         for a in v.Args {
             reg_unuse(a);
         }
@@ -454,10 +392,10 @@ fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize)
         RegNone
     };
     if c0 {
-        s.s.freeReg(reg_number(args[0]) as Register);
+        s.s.freeReg(reg_number(args[0]));
     }
     if c1 && (!c0 || reg_number(args[0]) != reg_number(args[1])) {
-        s.s.freeReg(reg_number(args[1]) as Register);
+        s.s.freeReg(reg_number(args[1]));
     }
     if !distinct {
         s.s.tmpused = s.s.nospill;
@@ -465,10 +403,10 @@ fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize)
         reg_advance(s, idx, v);
     }
     if call {
-        reg_clobber(s, reg_except(clobbers, (s.s.tmpused as u64) | (s.s.nospill as u64)));
+        reg_clobber(s, reg_except(clobbers, s.s.tmpused | s.s.nospill));
     }
-    s.s.freeRegs(clobbers as RegisterMask);
-    s.s.tmpused |= clobbers as RegisterMask;
+    s.s.freeRegs(clobbers);
+    s.s.tmpused |= clobbers;
     reg_outputs(s, v, i, spec, args, temp);
     if distinct {
         s.s.nospill = 0;

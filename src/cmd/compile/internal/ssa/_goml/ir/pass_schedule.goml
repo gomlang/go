@@ -5,68 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLSchedule")]
-extern type ScheduleData;
-
-type Schedule = ffi::Ptr[ScheduleData];
-
-#[go_method("SchedNew")]
-extern fn sched_new(h: Host) -> (Schedule, bool);
-
-#[go_method("SchedFinish")]
-extern fn sched_finish(h: Host, q: Schedule) -> ();
-
-#[go_method("SchedLocal")]
-extern fn sched_local(q: Schedule, id: isize) -> ();
-
-#[go_method("SchedPriority")]
-extern fn sched_priority(q: Schedule, id: isize) -> isize;
-
-#[go_method("SchedSetPriority")]
-extern fn sched_set_priority(q: Schedule, id: isize, score: isize) -> ();
-
-#[go_method("SchedClear")]
-extern fn sched_clear(q: Schedule) -> ();
-
-#[go_method("SchedEdge")]
-extern fn sched_edge(q: Schedule, from: isize, to: isize) -> ();
-
-#[go_method("SchedSort")]
-extern fn sched_sort(q: Schedule) -> ();
-
-#[go_method("SchedRange")]
-extern fn sched_range(q: Schedule, id: isize) -> (isize, isize);
-
-#[go_method("SchedTarget")]
-extern fn sched_target(q: Schedule, i: isize) -> isize;
-
-#[go_method("SchedPush")]
-extern fn sched_push(q: Schedule, v: LiveValue) -> ();
-
-#[go_method("SchedPop")]
-extern fn sched_pop(q: Schedule) -> LiveValue;
-
-#[go_method("SchedValue")]
-extern fn sched_value(h: Host, id: isize) -> LiveValue;
-
-#[go_method("SchedFlags")]
-extern fn sched_flags(v: LiveValue) -> (bool, bool);
-
-#[go_method("SchedVoid")]
-extern fn sched_void(v: LiveValue) -> ();
-
-#[go_method("SchedSet")]
-extern fn sched_set(b: LiveBlock, i: isize, v: LiveValue) -> ();
-
-#[go_method("SchedStart")]
-extern fn sched_start(b: LiveBlock) -> ();
-
-#[go_method("SchedEmit")]
-extern fn sched_emit(b: LiveBlock, v: LiveValue) -> ();
-
-#[go_method("MemoryArg")]
-extern fn sched_memory(v: LiveValue) -> LiveValue;
-
 // Ordered like the Score constants in schedule.go. ValHeap supplies the
 // native tie breakers, including statement positions and type ordering.
 

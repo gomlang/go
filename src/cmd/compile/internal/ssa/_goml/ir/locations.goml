@@ -30,21 +30,6 @@ pub enum PhysicalHome {
     ResultsHome(Vec[Option[RegisterId]]),
 }
 
-#[go_method("RegisterCount")]
-extern fn register_count(h: Host) -> isize;
-
-#[go_method("HomeParts")]
-extern fn home_parts(h: Host, home: Home) -> (isize, isize, Ty, i64);
-
-#[go_method("OutputRegister")]
-extern fn output_register(h: Host, home: Home, index: isize) -> isize;
-
-#[go_method("IsResults")]
-extern fn is_results(t: Ty) -> bool;
-
-#[go_method("NumFields")]
-extern fn result_count(t: Ty) -> isize;
-
 fn allocation(h: Host, g: Graph) -> Allocation {
     Allocation { generation: g.generation, registers: register_count(h) }
 }

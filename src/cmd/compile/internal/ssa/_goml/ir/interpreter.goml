@@ -3,43 +3,9 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
 // The host supplies argument bit patterns and the initial byte image. Only
 // observations cross this interface. Neither the evaluator nor its host calls
 // the optimizer to compute the meaning of an instruction.
-
-#[go_type("cmd/compile/internal/ssa", "GoMLExecution")]
-pub extern type ExecutionHost;
-
-pub type Execution = ffi::Ptr[ExecutionHost];
-
-#[go_method("EnterBlock")]
-extern fn take_step(run: Execution, block: isize) -> bool;
-
-#[go_method("Executed")]
-extern fn executed(run: Execution, id: isize) -> ();
-
-#[go_method("BigEndian")]
-extern fn exec_big_endian(run: Execution) -> bool;
-
-#[go_method("Recovered")]
-extern fn recovered(run: Execution, version: isize) -> bool;
-
-#[go_method("MemorySize")]
-extern fn memory_size(run: Execution) -> isize;
-
-#[go_method("InitialByte")]
-extern fn initial_byte(run: Execution, index: isize) -> i64;
-
-#[go_method("FinalByte")]
-extern fn final_byte(run: Execution, index: isize, bits: i64) -> ();
-
-#[go_method("ReturnValue")]
-extern fn return_value(run: Execution, bits: i64) -> ();
-
-#[go_method("Halt")]
-extern fn halt(run: Execution, reason: string, block: isize, id: isize) -> ();
 
 // Integer slots hold sign-extended bit patterns, independent of signedness.
 // Pointers are one-based byte addresses, with zero reserved for nil. Each

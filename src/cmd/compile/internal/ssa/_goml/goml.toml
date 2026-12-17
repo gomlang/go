@@ -8,3 +8,981 @@ package = "ssa"
 directory = ".."
 output = "goml_generated.go"
 test-output = "goml_generated_test.go"
+
+[bindings.ssa]
+package = "cmd/compile/internal/ssa"
+output = "ir/bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.ssa.Aux]
+name = "Aux"
+
+[bindings.ssa.AuxCall]
+name = "GoAuxCall"
+
+[bindings.ssa.Block]
+name = "LiveBlockData"
+pointer-alias = "LiveBlock"
+fields = ["ID", "Kind", "Values", "Preds", "Succs", "Pos"]
+
+[bindings.ssa.BlockKind]
+name = "LiveBlockKind"
+
+[bindings.ssa.Config]
+name = "LiveConfigData"
+pointer-alias = "LiveConfig"
+fields = ["arch", "RegSize", "SoftFloat", "hasGReg", "unalignedOK", "gpRegMask"]
+
+[bindings.ssa.Edge]
+name = "LiveEdge"
+fields = ["b", "i"]
+
+[bindings.ssa.Func]
+name = "LiveFuncData"
+pointer-alias = "LiveFunc"
+fields = ["Blocks", "Entry", "Config", "NoSplit", "Names"]
+
+[bindings.ssa.GoMLBarrier]
+name = "BarrierStateData"
+pointer-alias = "BarrierState"
+
+[bindings.ssa.GoMLClasses]
+name = "ClassesData"
+pointer-alias = "Classes"
+
+[bindings.ssa.GoMLExecution]
+name = "ExecutionHost"
+pointer-alias = "Execution"
+public = true
+
+[bindings.ssa.expandState]
+name = "ExpansionData"
+pointer-alias = "Expansion"
+
+[bindings.ssa.GoMLHost]
+name = "GoHost"
+pointer-alias = "Host"
+public = true
+fields = ["f", "mode"]
+
+[bindings.ssa.GoMLLines]
+name = "LineTableData"
+pointer-alias = "LineTable"
+
+[bindings.ssa.GoMLLoadSet]
+name = "LoadSetData"
+pointer-alias = "LoadSet"
+
+[bindings.ssa.GoMLNilOrder]
+name = "NilOrderData"
+pointer-alias = "NilOrder"
+
+[bindings.ssa.lcaRange]
+name = "PhiLCAData"
+pointer-alias = "PhiLCA"
+
+[bindings.ssa.GoMLPlaceLCA]
+name = "GoPlaceLCA"
+pointer-alias = "PlaceLCA"
+
+[bindings.ssa.GoMLProof]
+name = "ProofData"
+pointer-alias = "Proof"
+
+[bindings.ssa.GoMLRegAllocator]
+name = "RegAllocatorData"
+pointer-alias = "RegAllocator"
+fields = ["s", "live"]
+
+[bindings.ssa.GoMLRegChoices]
+name = "RegChoices"
+
+[bindings.ssa.GoMLRegEdge]
+name = "EdgeIndexData"
+pointer-alias = "EdgeIndex"
+fields = ["s", "p", "usedRegs", "uniqueRegs", "finalRegs", "rematerializeableRegs", "cachedVals"]
+
+[bindings.ssa.GoMLRegFlow]
+name = "FlowState"
+pointer-alias = "RegFlow"
+fields = ["s", "live", "temp"]
+
+[bindings.ssa.GoMLResched]
+name = "ReschedData"
+pointer-alias = "Resched"
+
+[bindings.ssa.GoMLRewrite]
+name = "RewriteRules"
+pointer-alias = "Rules"
+
+[bindings.ssa.worklist]
+name = "PropagationData"
+pointer-alias = "Propagation"
+
+[bindings.ssa.GoMLSchedule]
+name = "ScheduleData"
+pointer-alias = "Schedule"
+
+[bindings.ssa.GoMLStack]
+name = "StackStorage"
+pointer-alias = "StackState"
+fields = ["f", "values", "interfere", "set"]
+
+[bindings.ssa.GoMLZeroTable]
+name = "ZeroTableData"
+opaque = true
+pointer-alias = "ZeroTable"
+
+[bindings.ssa.ID]
+name = "SSAID"
+
+[bindings.ssa.LocalSlot]
+name = "RewriteSlot"
+pointer-alias = "RWSlot"
+
+[bindings.ssa.Location]
+name = "Home"
+
+[bindings.ssa.Op]
+name = "LiveOp"
+
+[bindings.ssa.Value]
+name = "LiveValueData"
+pointer-alias = "LiveValue"
+fields = ["ID", "Op", "Type", "AuxInt", "Args", "Block", "Pos", "Uses", "OnWasmStack"]
+mutable = ["OnWasmStack"]
+
+[bindings.ssa.endReg]
+name = "EndRegister"
+
+[bindings.ssa.inputInfo]
+name = "InputConstraint"
+fields = ["idx", "regs"]
+
+[bindings.ssa.liveInfo]
+name = "FlowEntry"
+fields = ["ID", "dist", "pos"]
+
+[bindings.ssa.loop]
+name = "FlowLoopData"
+pointer-alias = "FlowLoop"
+fields = ["header", "outer", "depth", "containsUnavoidableCall"]
+mutable = ["containsUnavoidableCall"]
+
+[bindings.ssa.loopnest]
+name = "LoopNestData"
+pointer-alias = "LoopNest"
+fields = ["loops", "b2l"]
+
+[bindings.ssa.outputInfo]
+name = "OutputConstraint"
+fields = ["idx", "regs"]
+
+[bindings.ssa.regAllocState]
+name = "RegStateData"
+pointer-alias = "RegState"
+fields = ["f", "loopnest", "values", "orig", "regs", "live", "startRegs", "endRegs", "startRegsMask", "spillLive", "GReg", "sp", "sb", "SPReg", "SBReg", "ZeroIntReg", "allocatable", "used", "nospill", "tmpused", "usedSinceBlockStart", "curBlock", "visitOrder"]
+mutable = ["sp", "sb", "nospill", "tmpused", "usedSinceBlockStart"]
+
+[bindings.ssa.regInfo]
+name = "RegSpec"
+fields = ["inputs", "outputs", "clobbers", "clobbersArg0", "clobbersArg1"]
+
+[bindings.ssa.regMask]
+name = "RegisterMask"
+
+[bindings.ssa.regState]
+name = "RegContents"
+fields = ["v", "c"]
+
+[bindings.ssa.register]
+name = "Register"
+
+[bindings.ssa.sparseMapPos]
+name = "FlowSetData"
+pointer-alias = "FlowSet"
+
+[bindings.ssa.sparseSet]
+name = "LiveSetData"
+pointer-alias = "LiveSet"
+
+[bindings.ssa.stackUseBlock]
+name = "StackUseBlock"
+fields = ["b", "liveout"]
+
+[bindings.ssa.stackValState]
+name = "StackValueState"
+fields = ["needSlot", "isArg", "defBlock", "spill", "useBlocks"]
+
+[bindings.ssa.startReg]
+name = "StartRegister"
+fields = ["v", "r"]
+
+[bindings.ssa.use]
+name = "NextUseData"
+pointer-alias = "NextUse"
+fields = ["dist"]
+
+[bindings.ssa.valState]
+name = "ValueState"
+fields = ["regs", "uses", "spill", "restoreMin", "restoreMax", "needReg", "rematerializeable"]
+
+[bindings.ssa.Block.methods]
+ControlValues = ""
+NewValue1 = ""
+PassAncestor = "ancestor"
+PassFuseBit = "fuse_bit"
+PassFuseIf = "fuse_if"
+PassFuseNan = "fuse_nan"
+PassFusePlain = "fuse_plain"
+PassFuseRange = "fuse_range"
+PassMoveToEntry = "move_to_entry"
+PassMultiExit = "multi_exit"
+PassNext = "next_statement"
+PassParent = "is_parent"
+PassResize = "reg_resize"
+PassShort = "short_block"
+PassSucc = "succ_at"
+PassSuccessors = "successors_count"
+PlaceMove = "place_move"
+ReplaceControl = "rw_replace_control"
+ReschedInit = "resched_init"
+ReschedSelect = "resched_select"
+RewriteBranchFeatures = "cpu_branch"
+RewriteFeatureChange = "cpu_change"
+RewriteFeatureSummary = "cpu_summary"
+RewriteFree = "rw_free"
+RewriteRestoreStmt = "rw_restore"
+RewriteSetFeatures = "cpu_write"
+RewriteTruncate = "rw_truncate"
+RewriteValues = "rw_values"
+SchedEmit = "sched_emit"
+SchedEndLine = "nil_end_line"
+SchedLiveOut = "sched_live_out"
+SchedSet = "sched_set"
+SchedStart = "sched_start"
+
+[bindings.ssa.Func.methods]
+NumValues = ""
+invalidateCFG = ""
+postorder = ""
+
+[bindings.ssa.GoMLBarrier.methods]
+Close = "barrier_close"
+Compute = "compute_zeroes"
+Emit = "emit_barrier"
+Mark = "mark_barrier"
+Order = "order_stores"
+PointerWrite = "pointer_write"
+Selector = "record_selector"
+ZeroMask = "zero_mask"
+
+[bindings.ssa.GoMLClasses.methods]
+Append = "class_append"
+DomOrder = "class_dom_order"
+Finish = "class_finish"
+Group = "class_group"
+Include = "class_include"
+Partition = "class_partition"
+Remove = "class_remove"
+Reorder = "class_reorder"
+
+[bindings.ssa.GoMLExecution.methods]
+BigEndian = "exec_big_endian"
+BoundsFailure = "bounds_failure"
+EnterBlock = "take_step"
+Executed = "executed"
+FinalByte = "final_byte"
+Halt = "halt"
+InitialByte = "initial_byte"
+Inputs = "execution_inputs"
+Invoke = "invoke"
+MemorySize = "memory_size"
+Recovered = "recovered"
+ResultAddress = "result_address"
+ReturnValue = "return_value"
+Vector = "vector_eval"
+
+[bindings.ssa.expandState.methods]
+Argument = "expand_argument"
+Call = "expand_call"
+Exit = "expand_exit"
+MemResult = "memory_result"
+Result = "expand_result"
+ResultAddress = "expand_address"
+Wide = "remember_wide"
+
+[bindings.ssa.GoMLHost.methods]
+ArgAt = "arg_at"
+BeginReplay = "begin_replay"
+BlockAt = "block_at"
+BlockInfo = "block_info"
+BlockSize = "block_size"
+CanForwardInteger = "can_forward_integer"
+CheckDeadInvalid = "check_dead_invalid"
+CheckGeneration = "check_generation"
+CheckValueOwner = "check_value_owner"
+ClobbersFlags = "clobbers_flags"
+Commit = "commit"
+DeadAux = "dead_aux"
+DeadClearLines = "dead_clear_lines"
+DeadCopyMemory = "dead_copy_memory"
+DeadEndBlocks = "dead_end_blocks"
+DeadEndName = "dead_end_name"
+DeadEndNames = "dead_end_names"
+DeadEndValues = "dead_end_values"
+DeadFacts = "dead_facts"
+DeadKind = "dead_kind"
+DeadLineBlock = "dead_line_block"
+DeadMemory = "dead_memory"
+DeadNameAt = "dead_name_at"
+DeadNameSize = "dead_name_size"
+DeadNames = "dead_names"
+DeadOwner = "dead_owner"
+DeadPhiPred = "dead_phi_pred"
+DeadPlaceBlock = "dead_place_block"
+DeadPlaceValue = "dead_place_value"
+DeadPlain = "dead_plain"
+DeadPosition = "dead_position"
+DeadRemoveEdge = "dead_remove_edge"
+DeadResetArgs = "dead_reset_args"
+DeadResetControls = "dead_reset_controls"
+DeadSaveLine = "dead_save_line"
+DeadSetName = "dead_set_name"
+DeadShape = "dead_shape"
+DeadStatement = "dead_statement"
+DeadSymbol = "dead_symbol"
+DumpBlock = "dump_block"
+DumpHeader = "dump_header"
+DumpValue = "dump_value"
+EdgeAt = "edge_at"
+GraphDominates = "graph_dominates"
+GraphIntType = "graph_int_type"
+GraphVarDef = "graph_var_def"
+GraphWordType = "graph_word_type"
+HomeParts = "home_parts"
+IndexGraph = "index_graph"
+MemberAt = "member_at"
+NextPass = "next_pass"
+OutputRegister = "output_register"
+PairSort = "pair_sort"
+PassBarrier = "barrier_state"
+PassBool = "live_bool"
+PassCheckBCE = "check_bounds_enabled"
+PassClasses = "classes_new"
+PassExpansion = "expansion"
+PassFacts = "new_proof"
+PassLCA = "phi_lca"
+PassLines = "new_lines"
+PassLoadSet = "load_set"
+PassPropagation = "new_propagation"
+PassRedirect = "redirect_edges"
+PassRegisters = "reg_new"
+PassZeroTable = "zero_table"
+PlaceAddArg = "place_add_arg"
+PlaceBounds = "place_bounds"
+PlaceCall = "place_call"
+PlaceDominatingBlock = "place_dominating_block"
+PlaceDropPred = "place_drop_pred"
+PlaceHot = "place_hot"
+PlaceKind = "place_kind"
+PlaceLCA = "place_lca"
+PlaceLikelihood = "place_likelihood"
+PlaceLink = "place_link"
+PlaceLoop = "place_loop"
+PlaceLoopHeaders = "place_loop_headers"
+PlaceNewPlain = "place_new_plain"
+PlaceNoOpt = "place_no_opt"
+PlaceOrder = "place_order"
+PlacePostorder = "place_postorder"
+PlacePredict = "place_predict"
+PlacePrepend = "place_prepend"
+PlaceReducible = "place_reducible"
+PlaceResetArgs = "place_reset_args"
+PlaceSetArg = "place_set_arg"
+PlaceStatement = "place_statement"
+PlaceTrace = "place_trace"
+PlaceValue = "place_value"
+RegisterCount = "register_count"
+Reject = "reject"
+ReplaceCopy = "record_copy"
+ReplaceInt = "record_int"
+ReplayArg = "replay_arg"
+ReplayBlock = "replay_block"
+ReplayControl = "replay_control"
+ReplayEdge = "replay_edge"
+ReplayValue = "replay_value"
+ReschedAfter = "resched_after"
+ReschedPlan = "resched_plan"
+ReschedSplit = "resched_split"
+RewriteAppendNamed = "rw_append_named"
+RewriteBadSlot = "rw_bad_slot"
+RewriteCPUConfig = "cpu_config"
+RewriteDropName = "rw_drop_name"
+RewriteEnsureSlot = "rw_ensure_slot"
+RewriteFinishNames = "rw_finish_names"
+RewriteKeepNamed = "rw_keep_named"
+RewriteNamed = "rw_named"
+RewriteNames = "rw_names"
+RewriteSetNamed = "rw_set_named"
+RewriteSignature = "cpu_signature"
+RewriteSplitArray = "rw_array_slot"
+RewriteSplitBuiltin = "rw_builtin_slots"
+RewriteSplitField = "rw_field_slot"
+RewriteStart = "rw_start"
+RewriteTernConfig = "tern_config"
+RewriteTernNode = "tern_node"
+RewriteTypes = "rw_types"
+SchedFinish = "sched_finish"
+SchedNew = "sched_new"
+SchedNilFinish = "nil_order_finish"
+SchedNilStart = "nil_order_start"
+SchedValue = "sched_value"
+State = "state"
+Step = "run_pass"
+TargetArch = "target_arch"
+ValueInfo = "value_info"
+block = ""
+
+[bindings.ssa.GoMLLines.methods]
+End = "end_line"
+Finish = "lines_finish"
+MarkBlock = "mark_block"
+MarkValue = "mark_value"
+Missing = "missing_pos"
+NoPos = "no_position"
+Note = "note_position"
+Save = "record_end"
+
+[bindings.ssa.GoMLLoadSet.methods]
+Contains = "marked_address"
+ElimIf = "remove_if"
+ElimIfElse = "remove_if_else"
+Put = "mark_address"
+Release = "release_load_set"
+Size = "address_count"
+
+[bindings.ssa.GoMLNilOrder.methods]
+SchedChild = "nil_child"
+SchedOrder = "nil_order"
+SchedSibling = "nil_sibling"
+
+[bindings.ssa.lcaRange.methods]
+Find = "common_dom"
+
+[bindings.ssa.GoMLPlaceLCA.methods]
+Find = "place_find"
+
+[bindings.ssa.GoMLProof.methods]
+Assume = "assume_branch"
+Bind = "bind_induction"
+Branch = "incoming_branch"
+Checkpoint = "proof_checkpoint"
+Child = "dom_child"
+Close = "proof_close"
+Fact = "value_fact"
+FinishBlock = "simplify_block"
+Flow = "flow_limit"
+Fold = "fold_arguments"
+Induction = "induction_info"
+InductionFacts = "induction_facts"
+Prune = "prune_branch"
+Restore = "proof_restore"
+Sibling = "dom_sibling"
+Simplify = "simplify_value"
+SliceFact = "record_slice"
+SliceLengths = "equal_lengths"
+Topo = "proof_topo"
+
+[bindings.ssa.GoMLRegAllocator.methods]
+Arguments = "reg_arguments"
+Avoid = "reg_avoid"
+BadReg = "reg_bad"
+Begin = "reg_begin"
+Call = "reg_call"
+CallDistance = "reg_call_distance"
+ClearOutputs = "reg_clear_outputs"
+Clobber = "reg_clobber"
+Close = "reg_close"
+Copies = "reg_copies"
+EdgeState = "edge_index"
+Erase = "reg_erase"
+FlowInit = "flow_init"
+FlowMerge = "flow_merge"
+FlowStartDesired = "flow_start_desired"
+Forget = "reg_forget"
+ForgetEntry = "reg_forget_entry"
+FromEdge = "reg_edge_mask"
+InPrefs = "reg_in_prefs"
+LiveCount = "reg_live_count"
+LiveValue = "reg_live_value"
+Load = "reg_load"
+LoopInfo = "reg_loop_info"
+NextCall = "reg_next"
+NoteInput = "reg_note_input"
+NoteOutput = "reg_note_output"
+NoteSecond = "reg_note_second"
+NoteSpill = "reg_note_spill"
+OutPrefs = "reg_out_prefs"
+PopUse = "reg_pop"
+PredInfo = "reg_pred_info"
+Preferences = "reg_preferences"
+RecordCopy = "reg_record_copy"
+Result = "reg_record_result"
+ResultAt = "reg_result_at"
+SecondPrefs = "reg_second_prefs"
+SetPair = "reg_set_pair"
+SetResults = "reg_set_results"
+SetTemp = "reg_set_temp"
+SpillChild = "spill_child"
+SpillLoopDepth = "spill_loop_depth"
+SpillNew = "spill_new"
+SpillOriginal = "spill_original"
+SpillRange = "spill_range"
+SpillRegAt = "spill_reg_at"
+SpillRegCount = "spill_reg_count"
+SpillSibling = "spill_sibling"
+SpillSpan = "spill_span"
+StackArg = "reg_stack_arg"
+StackBegin = "stack_begin"
+StackDone = "stack_done"
+Take = "reg_take"
+TempValue = "reg_temp_value"
+TraceChoices = "reg_trace_choices"
+TraceControl = "reg_trace_control"
+TraceInstruction = "reg_trace_instruction"
+TraceMove = "reg_trace_move"
+Unlikely = "reg_unlikely"
+Use = "reg_use"
+Want = "reg_want"
+WantList = "reg_want_list"
+Wasm = "reg_wasm"
+Wishes = "reg_wishes"
+
+[bindings.ssa.GoMLRegChoices.methods]
+At = "reg_choice"
+
+[bindings.ssa.GoMLRegEdge.methods]
+EdgeAvailable = "edge_available"
+EdgeCheckLoad = "edge_check_load"
+EdgeClearExtra = "edge_clear_extra"
+EdgeContents = "edge_contents"
+EdgeDominates = "edge_dominates"
+EdgeEnd = "edge_end"
+EdgeExtra = "edge_extra"
+EdgeExtraCount = "edge_extra_count"
+EdgeHome = "edge_home"
+EdgeMark = "edge_mark"
+EdgeNoRegister = "edge_no_register"
+EdgeNoSource = "edge_no_source"
+EdgeRegister = "edge_register"
+EdgeReset = "edge_reset"
+EdgeSlot = "edge_slot"
+EdgeSpill = "edge_spill"
+EdgeStart = "edge_start"
+EdgeTrace = "edge_trace"
+EdgeTraceCycle = "edge_trace_cycle"
+EdgeTraceDestination = "edge_trace_destination"
+EdgeTraceMove = "edge_trace_move"
+EdgeTraceSources = "edge_trace_sources"
+EdgeTraceSpill = "edge_trace_spill"
+EdgeUseCopy = "edge_use_copy"
+erase = ""
+set = ""
+
+[bindings.ssa.GoMLRegFlow.methods]
+FlowData = "flow_data"
+FlowDebug = "flow_debug"
+FlowDepthOrder = "flow_depth_order"
+FlowEnd = "flow_end"
+FlowIn = "flow_in"
+FlowSave = "flow_save"
+FlowSaveIn = "flow_save_in"
+
+[bindings.ssa.GoMLResched.methods]
+ReschedChange = "resched_change"
+ReschedChild = "resched_child"
+ReschedDominates = "resched_dominates"
+ReschedDump = "resched_dump"
+ReschedParent = "resched_parent"
+ReschedPhi = "resched_phi"
+ReschedReserved = "resched_reserved"
+ReschedSibling = "resched_sibling"
+ReschedTarget = "resched_target"
+ReschedTrace = "resched_trace"
+ReschedUse = "resched_use"
+
+[bindings.ssa.GoMLRewrite.methods]
+RewriteBlock = "rw_match_block"
+RewriteCycle = "rw_cycle"
+RewriteHash = "rw_hash"
+RewriteIteration = "rw_iteration"
+RewriteTraceBlock = "rw_trace_block"
+RewriteTraceValue = "rw_trace_value"
+RewriteValue = "rw_match_value"
+
+[bindings.ssa.worklist.methods]
+Eval = "eval_literal"
+Finish = "replace_constants"
+Get = "cell_at"
+NextEdge = "next_edge"
+NextUse = "next_use"
+Propagate = "propagate_control"
+Set = "update_cell"
+Visited = "edge_taken"
+
+[bindings.ssa.GoMLSchedule.methods]
+SchedClear = "sched_clear"
+SchedEdge = "sched_edge"
+SchedLocal = "sched_local"
+SchedPop = "sched_pop"
+SchedPriority = "sched_priority"
+SchedPush = "sched_push"
+SchedRange = "sched_range"
+SchedSetPriority = "sched_set_priority"
+SchedSort = "sched_sort"
+SchedTarget = "sched_target"
+
+[bindings.ssa.GoMLStack.methods]
+StackBind = "stack_bind"
+StackBindArg = "stack_bind_arg"
+StackCandidate = "stack_candidate"
+StackCheckArg = "stack_check_arg"
+StackDefine = "stack_define"
+StackHasHome = "stack_home"
+StackHasName = "stack_has_name"
+StackLink = "stack_link"
+StackLiveStart = "stack_start"
+StackName = "stack_name"
+StackNamedDefs = "stack_named_defs"
+StackNew = "stack_new"
+StackOverlaps = "stack_overlaps"
+StackPush = "stack_push"
+StackSameType = "stack_same_type"
+StackScratch = "stack_scratch"
+StackSkipName = "stack_skip_name"
+StackStore = "stack_store"
+StackTraceEdges = "stack_trace_edges"
+StackTraceLive = "stack_trace_live"
+StackUse = "stack_use"
+
+[bindings.ssa.GoMLZeroTable.methods]
+Find = "find_zero"
+
+[bindings.ssa.LocalSlot.methods]
+RewriteSlotType = "rw_slot_type"
+StackArgMatches = "stack_matches"
+StackParameter = "stack_parameter"
+
+[bindings.ssa.Value.methods]
+AddArg = "rw_add_arg"
+MemoryArg = "sched_memory"
+PairAux = "pair_aux"
+PairCombinedOp = "address_combined_op"
+PairInfo = "pair_info"
+PairLoad = "pair_load"
+PairOffset = "address_value_offset"
+PairPointerIndex = "address_pointer_index"
+PairRecode = "address_recode"
+PairSameAux = "pair_same_aux"
+PairSelect = "pair_select"
+PairSplit = "address_split"
+PairStore = "pair_store"
+PairStoreWidth = "pair_store_width"
+PassCandidate = "candidate"
+PassConvert = "convert_phi"
+PassDefault = "default_stmt"
+PassLiteral = "is_literal"
+PassPhiBool = "phi_boolean"
+PassPhiInt = "phi_integer"
+PassRelink = "relink"
+PassReportBCE = "report_bounds"
+PassStoreSize = "store_size"
+PassSwap = "swap_binary"
+PassWidenLoads = "widen_loads"
+PassWidenStores = "widen_stores"
+PlaceChecksNil = "place_checks_nil"
+PlaceClosurePtr = "place_closure_ptr"
+copyInto = "place_copy_into"
+copyOf = "place_copy_of"
+needRegister = "place_needs_register"
+rematerializeable = "place_rematerializable"
+RegFixed = "reg_fixed"
+RegMemoryCopy = "reg_memory_copy"
+RegNamed = "reg_named"
+RegNumber = "reg_number"
+RegOther = "reg_other"
+RegPair = "reg_pair"
+RegResult = "reg_result"
+RegTied = "reg_tied"
+RegUnuse = "reg_unuse"
+RegVarLive = "reg_var_live"
+RewriteAuxType = "rw_aux_type"
+RewriteBadType = "rw_bad_type"
+RewriteCanTern = "tern_available"
+RewriteConstant = "rw_constant"
+RewriteDeferStmt = "rw_defer"
+RewriteFloatBits = "rw_float_bits"
+RewriteIsStmt = "rw_statement"
+RewriteLogical = "tern_classify"
+RewriteNewPhi = "rw_new_phi"
+RewriteNextStmt = "rw_next_stmt"
+RewriteNotLowered = "rw_not_lowered"
+RewritePhiCopy = "rw_phi_copy"
+RewriteProject = "rw_project"
+removeable = "rw_removable"
+RewriteReset = "rw_reset"
+RewriteRetag = "rw_retag"
+RewriteSame = "rw_same"
+RewriteSetAuxType = "rw_set_aux_type"
+RewriteTakeStmt = "rw_take"
+RewriteTraceCombine = "tern_trace_combine"
+RewriteTraceTern = "tern_trace"
+RewriteTruthTable = "tern_replace"
+RewriteUncache = "rw_uncache"
+clobbersFlags = "sched_clobber"
+SchedCopyCheck = "nil_copy"
+SchedCopyFlags = "sched_copy_flags"
+SchedFaults = "nil_faults"
+SchedFlags = "sched_flags"
+SchedHasPointers = "nil_has_pointers"
+SchedOffset = "nil_offset"
+SchedRestore = "nil_restore"
+SchedSameLine = "nil_same_line"
+SchedSaveLine = "nil_save"
+SchedSplit = "sched_split"
+SchedTakePos = "nil_take_pos"
+SchedTrue = "nil_true"
+SchedVoid = "sched_void"
+SchedWarn = "nil_warn"
+SetArg = ""
+SpillMove = "spill_move"
+copyIntoWithXPos = ""
+
+[bindings.ssa.constants]
+BlockDefer = "LiveBlockDefer"
+BlockIf = "LiveBlockIf"
+BlockInvalid = "LiveBlockInvalid"
+OpAMD64Zero128 = "LiveOpAMD64Zero128"
+OpAMD64Zero256 = "LiveOpAMD64Zero256"
+OpAMD64Zero512 = "LiveOpAMD64Zero512"
+OpARM64ZERO = "LiveOpARM64ZERO"
+OpAdd32 = "LiveOpAdd32"
+OpAdd64 = "LiveOpAdd64"
+OpAddPtr = "LiveOpAddPtr"
+OpAddr = "LiveOpAddr"
+OpArg = "LiveOpArg"
+OpArgFloatReg = "LiveOpArgFloatReg"
+OpArgIntReg = "LiveOpArgIntReg"
+OpAtomicLoad32 = "LiveOpAtomicLoad32"
+OpAtomicLoad64 = "LiveOpAtomicLoad64"
+OpAtomicLoad8 = "LiveOpAtomicLoad8"
+OpAtomicLoadAcq32 = "LiveOpAtomicLoadAcq32"
+OpAtomicLoadAcq64 = "LiveOpAtomicLoadAcq64"
+OpAtomicLoadPtr = "LiveOpAtomicLoadPtr"
+OpClosureLECall = "LiveOpClosureLECall"
+OpConstBool = "LiveOpConstBool"
+OpCopy = "LiveOpCopy"
+OpInitMem = "LiveOpInitMem"
+OpInterLECall = "LiveOpInterLECall"
+OpInvalid = "LiveOpInvalid"
+OpIsNonNil = "LiveOpIsNonNil"
+OpKeepAlive = "LiveOpKeepAlive"
+OpLOONG64ZERO = "LiveOpLOONG64ZERO"
+OpLoad = "LiveOpLoad"
+OpLoadReg = "LiveOpLoadReg"
+OpLocalAddr = "LiveOpLocalAddr"
+OpMIPS64ZERO = "LiveOpMIPS64ZERO"
+OpMove = "LiveOpMove"
+OpMoveWB = "LiveOpMoveWB"
+OpNilCheck = "LiveOpNilCheck"
+OpOffPtr = "LiveOpOffPtr"
+OpPhi = "LiveOpPhi"
+OpSB = "LiveOpSB"
+OpSP = "LiveOpSP"
+OpSPanchored = "LiveOpSPanchored"
+OpSelect0 = "LiveOpSelect0"
+OpSelect1 = "LiveOpSelect1"
+OpSelectN = "LiveOpSelectN"
+OpSelectNAddr = "LiveOpSelectNAddr"
+OpSliceCap = "LiveOpSliceCap"
+OpSliceLen = "LiveOpSliceLen"
+OpSlicePtr = "LiveOpSlicePtr"
+OpStaticLECall = "LiveOpStaticLECall"
+OpStore = "LiveOpStore"
+OpStoreReg = "LiveOpStoreReg"
+OpStoreWB = "LiveOpStoreWB"
+OpSub32 = "LiveOpSub32"
+OpSub64 = "LiveOpSub64"
+OpTailLECall = "LiveOpTailLECall"
+OpUnknown = "LiveOpUnknown"
+OpZero = "LiveOpZero"
+OpZeroWB = "LiveOpZeroWB"
+noRegister = "RegNone"
+
+[bindings.ssa.functions]
+GoMLAuxDataOK = "aux_data_ok"
+GoMLBlockAuxDataOK = "block_aux_data_ok"
+GoMLCallInfo = "call_info"
+GoMLFloat32Max = "max_f32"
+GoMLFloat32Min = "min_f32"
+GoMLFloat32ToFloat64 = "f32_to_f64"
+GoMLFloat64Max = "max_f64"
+GoMLFloat64Min = "min_f64"
+GoMLFloat64ToFloat32 = "f64_to_f32"
+GoMLFloat64ToInt32 = "f64_to_i32"
+GoMLFloat64ToInt64 = "f64_to_i64"
+GoMLFloat64ToUint32 = "f64_to_u32"
+GoMLFloat64ToUint64 = "f64_to_u64"
+GoMLInt64ToFloat32 = "i64_to_f32"
+GoMLInt64ToFloat64 = "i64_to_f64"
+GoMLOpArity = "expected_arity"
+GoMLOpAux = "aux_kind"
+GoMLOpEffects = "op_effects"
+GoMLOpGeneric = "is_generic_op"
+GoMLOpName = "opcode_name"
+GoMLRegEdgeLocation = "edge_location"
+GoMLSameType = "same_type"
+GoMLStoreType = "store_type"
+GoMLUint64ToFloat32 = "u64_to_f32"
+GoMLUint64ToFloat64 = "u64_to_f64"
+GoMLVectorType = "vector_type"
+IsGlobalAddr = "global_address"
+IsReadOnlyGlobalAddr = "readonly_address"
+IsStackAddr = "stack_address"
+branchDistance = "flow_distance"
+pickReg = "pick_reg"
+
+[bindings.ssa.regAllocState.methods]
+assignReg = ""
+beginMerge = ""
+compatRegs = ""
+finishBlock = ""
+freeReg = ""
+freeRegs = ""
+initBlocks = ""
+isGReg = ""
+liveAfterCurrentInstruction = ""
+preserveMergeInput = ""
+regspec = ""
+setOrig = ""
+setState = ""
+snapshotMergeRegs = ""
+snapshotRegs = ""
+
+[bindings.ssa.sparseMapPos.methods]
+FlowAdjust = "flow_adjust"
+FlowAt = "flow_at"
+FlowGet = "flow_get"
+clear = ""
+remove = ""
+set = ""
+size = ""
+
+[bindings.ssa.sparseSet.methods]
+contents = ""
+add = ""
+clear = ""
+contains = ""
+remove = ""
+
+[bindings.ssa.slices]
+"GoMLHost.PairSort" = ["MutSlice"]
+"GoMLHost.PlacePostorder" = ["ffi::RawSlice"]
+"GoMLHost.PlaceLoopHeaders" = ["ffi::RawSlice"]
+"GoMLRegAllocator.Arguments" = ["MutSlice"]
+"GoMLExecution.Inputs" = ["ffi::RawSlice"]
+"GoMLExecution.Vector" = ["Slice", "ffi::RawSlice"]
+"GoMLExecution.Invoke" = ["Slice", "MutSlice", "ffi::RawSlice"]
+"GoMLStack.StackScratch" = ["MutSlice", "MutSlice"]
+"Block.RewriteValues" = ["MutSlice"]
+"GoMLHost.RewriteNames" = ["MutSlice"]
+"GoMLHost.RewriteNamed" = ["MutSlice"]
+
+[bindings.types]
+package = "cmd/compile/internal/types"
+output = "ir/bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.types.Type]
+name = "GoType"
+pointer-alias = "Ty"
+
+[bindings.types.Type.methods]
+Elem = "element_type"
+FieldOff = "mem_offset"
+FieldType = "graph_field"
+IsArray = "mem_array"
+IsBoolean = "graph_bool"
+IsComplex = "is_complex"
+IsFlags = "graph_flags"
+IsFloat = "graph_float"
+IsInteger = "int_result"
+IsInterface = "is_interface"
+IsMemory = "graph_memory"
+IsPtr = "live_ptr"
+IsPtrShaped = "graph_ptr"
+IsResults = "is_results"
+IsSIMD = "rw_simd"
+IsSigned = "rw_signed"
+IsSlice = "is_slice"
+IsString = "is_string"
+IsStruct = "mem_struct"
+IsTuple = "graph_tuple"
+IsUintptr = "graph_uintptr"
+IsUnsafePtr = "live_unsafe_ptr"
+IsVoid = "graph_void"
+LinkString = "stack_key"
+NumElem = "mem_length"
+NumFields = "result_count"
+PtrTo = "rw_ptr_to"
+Size = "int_byte_size"
+
+[bindings.src]
+package = "cmd/internal/src"
+output = "ir/bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.src.XPos]
+name = "Pos"
+
+[bindings.src.XPos.methods]
+SameFileAndLine = "same_line"
+WithNotStmt = "edge_position"
+
+[bindings.math]
+package = "math"
+output = "ir/bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.math.functions]
+Abs = "abs_f64"
+Ceil = "ceil_f64"
+Copysign = "copy_sign"
+FMA = "fma_f64"
+Floor = "floor_f64"
+Round = "round_f64"
+RoundToEven = "even_f64"
+Sqrt = "sqrt_f64"
+Trunc = "trunc_f64"
+
+[bindings.bits]
+package = "math/bits"
+output = "ir/bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.bits.functions]
+Add64 = "add_carry"
+Div64 = "div_wide"
+Len64 = "bit_length"
+Mul64 = "mul_wide"
+OnesCount64 = "pop_count"
+Reverse64 = "reverse_bits"
+ReverseBytes64 = "reverse_bytes"
+Sub64 = "sub_borrow"
+TrailingZeros64 = "trailing_zeros"

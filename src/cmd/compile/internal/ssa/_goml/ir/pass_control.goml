@@ -5,30 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("PassFuseIf")]
-extern fn fuse_if(b: LiveBlock) -> bool;
-
-#[go_method("PassFuseRange")]
-extern fn fuse_range(b: LiveBlock) -> bool;
-
-#[go_method("PassFuseBit")]
-extern fn fuse_bit(b: LiveBlock) -> bool;
-
-#[go_method("PassFuseNan")]
-extern fn fuse_nan(b: LiveBlock) -> bool;
-
-#[go_method("PassFusePlain")]
-extern fn fuse_plain(b: LiveBlock) -> bool;
-
-#[go_method("PassShort")]
-extern fn short_block(b: LiveBlock) -> bool;
-
-#[go_method("PassRedirect")]
-extern fn redirect_edges(h: Host) -> bool;
-
-#[go_method("PassBool")]
-extern fn live_bool(h: Host, t: bool) -> LiveValue;
-
 enum Fusion {
     EarlyFusion,
     LateFusion,
@@ -98,38 +74,6 @@ fn pass_short(h: Host) -> () {
     pass_fuse(h, ShortFusion);
 }
 
-#[go_type("cmd/compile/internal/ssa", "GoMLLoadSet")]
-extern type LoadSetData;
-
-type LoadSet = ffi::Ptr[LoadSetData];
-
-#[go_method("PassLoadSet")]
-extern fn load_set(h: Host) -> LoadSet;
-
-#[go_method("Put")]
-extern fn mark_address(s: LoadSet, v: LiveValue) -> ();
-
-#[go_method("Contains")]
-extern fn marked_address(s: LoadSet, v: LiveValue) -> bool;
-
-#[go_method("Size")]
-extern fn address_count(s: LoadSet) -> isize;
-
-#[go_method("ElimIf")]
-extern fn remove_if(s: LoadSet, b: LiveBlock) -> bool;
-
-#[go_method("ElimIfElse")]
-extern fn remove_if_else(s: LoadSet, b: LiveBlock) -> bool;
-
-#[go_method("Release")]
-extern fn release_load_set(s: LoadSet) -> ();
-
-#[go_method("IsPtr")]
-extern fn live_ptr(t: Ty) -> bool;
-
-#[go_method("IsUnsafePtr")]
-extern fn live_unsafe_ptr(t: Ty) -> bool;
-
 fn pass_branches(h: Host) -> () {
     let s = load_set(h);
     if ffi::is_nil(s) {
@@ -181,12 +125,6 @@ fn pass_branches(h: Host) -> () {
     }
     release_load_set(s);
 }
-
-#[go_method("PassCheckBCE")]
-extern fn check_bounds_enabled(h: Host) -> bool;
-
-#[go_method("PassReportBCE")]
-extern fn report_bounds(v: LiveValue, slice: bool) -> ();
 
 fn pass_bce(h: Host) -> () {
     if !check_bounds_enabled(h) {

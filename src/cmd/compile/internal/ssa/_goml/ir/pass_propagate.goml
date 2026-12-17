@@ -5,44 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLSCCP")]
-extern type PropagationData;
-
-type Propagation = ffi::Ptr[PropagationData];
-
-#[go_method("PassPropagation")]
-extern fn new_propagation(h: Host) -> Propagation;
-
-#[go_method("NextEdge")]
-extern fn next_edge(s: Propagation) -> (LiveBlock, bool);
-
-#[go_method("NextUse")]
-extern fn next_use(s: Propagation) -> LiveValue;
-
-#[go_method("PassCandidate")]
-extern fn candidate(v: LiveValue) -> bool;
-
-#[go_method("PassLiteral")]
-extern fn is_literal(v: LiveValue) -> bool;
-
-#[go_method("Visited")]
-extern fn edge_taken(s: Propagation, v: LiveValue, i: isize) -> bool;
-
-#[go_method("Get")]
-extern fn cell_at(s: Propagation, v: LiveValue) -> (isize, LiveValue);
-
-#[go_method("Set")]
-extern fn update_cell(s: Propagation, v: LiveValue, tag: isize, c: LiveValue) -> ();
-
-#[go_method("Eval")]
-extern fn eval_literal(s: Propagation, v: LiveValue, x: LiveValue, y: LiveValue) -> LiveValue;
-
-#[go_method("Propagate")]
-extern fn propagate_control(s: Propagation, b: LiveBlock) -> ();
-
-#[go_method("Finish")]
-extern fn replace_constants(s: Propagation) -> ();
-
 enum Cell {
     Unseen,
     LiteralCell(LiveValue),

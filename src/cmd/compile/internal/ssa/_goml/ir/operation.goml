@@ -5,33 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_ffi("cmd/compile/internal/ssa", "GoMLOpArity")]
-extern fn expected_arity(opcode: isize) -> isize;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLOpGeneric")]
-extern fn is_generic_op(opcode: isize) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLOpAux")]
-extern fn aux_kind(opcode: isize) -> isize;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLOpEffects")]
-extern fn op_effects(opcode: isize) -> (bool, bool, bool, bool);
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLAuxDataOK")]
-extern fn aux_data_ok(opcode: isize, aux: Aux, bits: i64) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLBlockAuxDataOK")]
-extern fn block_aux_data_ok(kind: isize, aux: Aux) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLStoreType")]
-extern fn store_type(aux: Aux) -> Ty;
-
-#[go_type("cmd/compile/internal/ssa", "AuxCall")]
-extern type GoAuxCall;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLCallInfo")]
-extern fn call_info(aux: Aux) -> ffi::Ptr[GoAuxCall];
-
 // Non-SSA payloads such as symbols and ABI descriptions retain their
 // original identities. Keep the exact encoding for unprojected operations.
 
@@ -259,9 +232,6 @@ fn operation_memory(op: RawOperation) -> Option[MemoryId] {
         _ => None,
     }
 }
-
-#[go_method("TargetArch")]
-extern fn target_arch(h: Host) -> string;
 
 // Check the target even before lower. A frontend intrinsic may already
 // select a machine opcode. The generated intervals are half-open, and

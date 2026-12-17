@@ -5,28 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_ffi("cmd/compile/internal/ssa", "GoMLVectorType")]
-extern fn vector_type(t: Ty) -> bool;
-
-#[go_method("Inputs")]
-extern fn execution_inputs(run: Execution, id: isize) -> ffi::RawSlice[i64];
-
-#[go_method("Vector")]
-extern fn vector_eval(run: Execution, id: isize, args: Slice[i64]) -> ffi::RawSlice[i64];
-
-#[go_method("Invoke")]
-extern fn invoke(run: Execution, id: isize, args: Slice[i64], image: MutSlice[i64], version: isize) -> (
-    ffi::RawSlice[i64],
-    string,
-    bool,
-);
-
-#[go_method("ResultAddress")]
-extern fn result_address(run: Execution, version: isize, index: isize) -> i64;
-
-#[go_method("BoundsFailure")]
-extern fn bounds_failure(run: Execution, id: isize, index: i64, limit: i64) -> string;
-
 // Tuples and source aggregates have immutable, frame-local handles. An
 // earlier trip around a loop may still reference a previously packed value.
 // A handle never crosses the execution boundary or enters a memory image.

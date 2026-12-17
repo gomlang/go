@@ -3,94 +3,9 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
 // Private, pass-local views of native objects. A pass can create and move
 // values. Slices capture range bounds at the time of the call, including
 // when a rewrite appends to the same block. No view escapes dispatch.
-
-#[go_type("cmd/compile/internal/ssa", "ID")]
-extern type SSAID: i32;
-
-#[go_type("cmd/compile/internal/ssa", "Op")]
-extern type LiveOp: i32;
-
-#[go_type("cmd/compile/internal/ssa", "BlockKind")]
-extern type LiveBlockKind: u8;
-
-#[go_type("cmd/compile/internal/ssa", "Config")]
-extern struct LiveConfigData {
-    arch: string,
-    RegSize: i64,
-    SoftFloat: bool,
-    hasGReg: bool,
-    unalignedOK: bool,
-    gpRegMask: RegisterMask,
-}
-
-type LiveConfig = ffi::Ptr[LiveConfigData];
-
-#[go_type("cmd/compile/internal/ssa", "Func")]
-extern struct LiveFuncData {
-    Blocks: Slice[LiveBlock],
-    Entry: LiveBlock,
-    Config: LiveConfig,
-    NoSplit: bool,
-}
-
-type LiveFunc = ffi::Ptr[LiveFuncData];
-
-#[go_type("cmd/compile/internal/ssa", "Edge")]
-extern struct LiveEdge {
-    b: LiveBlock,
-    i: isize,
-}
-
-#[go_type("cmd/compile/internal/ssa", "Block")]
-extern struct LiveBlockData {
-    ID: SSAID,
-    Kind: LiveBlockKind,
-    Values: Slice[LiveValue],
-    Preds: Slice[LiveEdge],
-    Pos: Pos,
-}
-
-type LiveBlock = ffi::Ptr[LiveBlockData];
-
-#[go_type("cmd/compile/internal/ssa", "Value")]
-extern struct LiveValueData {
-    ID: SSAID,
-    Op: LiveOp,
-    Type: Ty,
-    AuxInt: i64,
-    Args: Slice[LiveValue],
-    Block: LiveBlock,
-    Pos: Pos,
-    Uses: i32,
-    mut OnWasmStack: bool,
-}
-
-type LiveValue = ffi::Ptr[LiveValueData];
-
-extern impl LiveFunc {
-    fn NumValues(self) -> isize;
-
-    fn postorder(self) -> Slice[LiveBlock];
-
-    fn invalidateCFG(self) -> ();
-}
-
-extern impl Host {
-    fn block(self, id: isize) -> LiveBlock;
-}
-
-extern impl LiveBlock {
-    fn ControlValues(self) -> Slice[LiveValue];
-}
-
-extern impl LiveValue {
-    fn SetArg(self, index: isize, value: LiveValue) -> ();
-}
 
 fn pred_at(b: LiveBlock, i: isize) -> (LiveBlock, isize) {
     let e = b.Preds[i];

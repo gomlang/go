@@ -5,79 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLStack")]
-extern struct StackStorage {
-    f: LiveFunc,
-}
-
-type StackState = ffi::Ptr[StackStorage];
-
-#[go_method("StackBegin")]
-extern fn stack_begin(s: RegAllocator) -> (StackState, isize, isize, bool);
-
-#[go_method("StackHasHome")]
-extern fn stack_home(t: StackState, v: LiveValue) -> bool;
-
-#[go_method("StackDefine")]
-extern fn stack_define(t: StackState, v: LiveValue, need: bool, arg: bool) -> ();
-
-#[go_method("StackStore")]
-extern fn stack_store(t: StackState, id: isize, v: LiveValue) -> ();
-
-#[go_method("StackSpilled")]
-extern fn stack_spilled(t: StackState, id: isize) -> LiveValue;
-
-#[go_method("StackNeed")]
-extern fn stack_need(t: StackState, id: isize) -> bool;
-
-#[go_method("StackArg")]
-extern fn stack_argument(t: StackState, id: isize) -> bool;
-
-#[go_method("StackDefBlock")]
-extern fn stack_definition(t: StackState, id: isize) -> isize;
-
-#[go_method("StackOutgoing")]
-extern fn stack_outgoing(s: RegAllocator, b: LiveBlock) -> Slice[SSAID];
-
-#[go_method("StackUse")]
-extern fn stack_use(t: StackState, id: isize, b: LiveBlock, liveout: bool) -> ();
-
-#[go_method("StackUseCount")]
-extern fn stack_use_count(t: StackState, id: isize) -> isize;
-
-#[go_method("StackUseAt")]
-extern fn stack_use_at(t: StackState, id: isize, i: isize) -> (LiveBlock, bool);
-
-#[go_method("StackPush")]
-extern fn stack_push(t: StackState, b: LiveBlock, id: isize) -> ();
-
-#[go_method("StackLiveStart")]
-extern fn stack_start(t: StackState, b: LiveBlock) -> ();
-
-#[go_method("StackLiveAdd")]
-extern fn stack_add(t: StackState, id: isize) -> ();
-
-#[go_method("StackLiveRemove")]
-extern fn stack_remove(t: StackState, id: isize) -> ();
-
-#[go_method("StackLiveSet")]
-extern fn stack_live(t: StackState) -> Slice[SSAID];
-
-#[go_method("StackSameType")]
-extern fn stack_same_type(t: StackState, x: isize, y: isize) -> bool;
-
-#[go_method("StackLink")]
-extern fn stack_link(t: StackState, x: isize, y: isize) -> ();
-
-#[go_method("StackInterference")]
-extern fn stack_edges(t: StackState, id: isize) -> Slice[SSAID];
-
-#[go_method("StackTraceLive")]
-extern fn stack_trace_live(t: StackState, b: LiveBlock) -> ();
-
-#[go_method("StackTraceEdges")]
-extern fn stack_trace_edges(t: StackState, id: isize) -> ();
-
 fn stack_is_argument(op: isize) -> bool {
     op == OpArg || op == OpArgIntReg || op == OpArgFloatReg
 }
@@ -94,31 +21,31 @@ fn stack_collect(s: RegAllocator, t: StackState) -> () {
                 && !v.OnWasmStack;
             stack_define(t, v, need, stack_is_argument((v.Op as isize)));
             if v.Op == LiveOpStoreReg {
-                stack_store(t, (v.Args[0].ID as isize), v);
+                stack_store(t, v.Args[0].ID, v);
             }
         }
     }
     for b in t.f.Blocks {
-        for spill in stack_outgoing(s, b) {
-            stack_use(t, (spill as isize), b, true);
+        for spill in s.s.spillLive[b.ID] {
+            stack_use(t, spill, b, true);
         }
         for v in b.Values {
             let args = v.Args;
             let phi = v.Op == LiveOpPhi;
             for i in 0..args.len() {
-                let id = (args[i].ID as isize);
+                let id = args[i].ID;
                 // Phi operands are consumed on their own incoming edge.
                 let at = if phi {
                     let (p, _) = pred_at(b, i);
-                    let spill = stack_spilled(t, id);
+                    let spill = t.values[id].spill;
                     if !ffi::is_nil(spill) {
-                        stack_use(t, (spill.ID as isize), p, true);
+                        stack_use(t, spill.ID, p, true);
                     }
                     p
                 } else {
                     b
                 };
-                if stack_need(t, id) {
+                if t.values[id].needSlot {
                     stack_use(t, id, at, phi);
                 }
             }
@@ -130,8 +57,16 @@ fn stack_collect(s: RegAllocator, t: StackState) -> () {
 // ID as a stamp in two independent sets. A block can need a live-out mark
 // even after we have visited all its predecessors.
 
-fn stack_mark(t: StackState, pushed: Vec[isize], b: LiveBlock, id: isize) -> () {
-    let k = (b.ID as isize);
+fn reg_stamps(n: isize) -> Vec[SSAID] {
+    let stamps: Vec[SSAID] = Vec::with_capacity(n);
+    for _ in 0..n {
+        stamps.push(-1 as SSAID);
+    }
+    stamps
+}
+
+fn stack_mark(t: StackState, pushed: Vec[SSAID], b: LiveBlock, id: SSAID) -> () {
+    let k = b.ID;
     if pushed[k] != id {
         pushed[k] = id;
         stack_push(t, b, id);
@@ -139,16 +74,18 @@ fn stack_mark(t: StackState, pushed: Vec[isize], b: LiveBlock, id: isize) -> () 
 }
 
 fn stack_liveness(t: StackState, nv: isize, nb: isize) -> () {
-    let seen = graph_indices(nb, -1);
-    let pushed = graph_indices(nb, -1);
+    let seen = reg_stamps(nb);
+    let pushed = reg_stamps(nb);
     let queue: Vec[LiveBlock] = Vec::with_capacity(nb);
-    for id in 0..nv {
-        if !stack_need(t, id) {
+    for index in 0..nv {
+        let id = index as SSAID;
+        if !t.values[id].needSlot {
             continue
         }
-        let def = stack_definition(t, id);
-        for i in 0..stack_use_count(t, id) {
-            let (b, liveout) = stack_use_at(t, id, i);
+        let def = t.values[id].defBlock;
+        for use_block in t.values[id].useBlocks {
+            let b = use_block.b;
+            let liveout = use_block.liveout;
             if liveout {
                 stack_mark(t, pushed, b, id);
             }
@@ -158,7 +95,7 @@ fn stack_liveness(t: StackState, nv: isize, nb: isize) -> () {
             let last = queue.len() - 1;
             let b = queue[last];
             queue.truncate(last);
-            let k = (b.ID as isize);
+            let k = b.ID;
             if seen[k] == id || k == def {
                 continue
             }
@@ -178,27 +115,27 @@ fn stack_interference(t: StackState) -> () {
         let values = b.Values;
         for i in 0..values.len() {
             let v = values[values.len() - 1 - i];
-            let id = (v.ID as isize);
-            let need = stack_need(t, id);
-            let arg = stack_argument(t, id);
+            let id = v.ID;
+            let need = t.values[id].needSlot;
+            let arg = t.values[id].isArg;
             if need {
-                stack_remove(t, id);
-                for item in stack_live(t) {
-                    let other = (item as isize);
+                t.set.remove(id);
+                for item in t.set.contents() {
+                    let other = item;
                     // Args may overlap even when their types differ.
-                    if arg || stack_argument(t, other) || stack_same_type(t, id, other) {
+                    if arg || t.values[other].isArg || stack_same_type(t, id, other) {
                         stack_link(t, id, other);
                     }
                 }
             }
             for a in v.Args {
-                if stack_need(t, (a.ID as isize)) {
-                    stack_add(t, (a.ID as isize));
+                if t.values[a.ID].needSlot {
+                    t.set.add(a.ID);
                 }
             }
             // Protect pre-spilled input slots all the way back to entry.
             if arg && need {
-                stack_add(t, id);
+                t.set.add(id);
             }
         }
     }
@@ -215,8 +152,9 @@ fn reg_stack_slots(s: RegAllocator) -> () {
     }
     stack_interference(t);
     if debug {
-        for id in 0..nv {
-            if stack_edges(t, id).len() > 0 {
+        for index in 0..nv {
+            let id = index as SSAID;
+            if t.interfere[id].len() > 0 {
                 stack_trace_edges(t, id);
             }
         }

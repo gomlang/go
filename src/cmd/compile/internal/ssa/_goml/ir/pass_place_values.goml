@@ -5,15 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("PlaceRematerializable")]
-extern fn place_rematerializable(v: LiveValue) -> bool;
-
-#[go_method("PlaceCopyInto")]
-extern fn place_copy_into(v: LiveValue, b: LiveBlock) -> LiveValue;
-
-#[go_method("PlaceCopyOf")]
-extern fn place_copy_of(v: LiveValue, a: LiveValue) -> ();
-
 fn pass_phi_tighten(h: Host) -> () {
     for b in h.f.Blocks {
         for v in b.Values {
@@ -93,41 +84,6 @@ fn pass_tuple(h: Host) -> () {
     }
 }
 
-#[go_type("cmd/compile/internal/ssa", "GoMLPlaceLCA")]
-extern type GoPlaceLCA;
-
-type PlaceLCA = ffi::Ptr[GoPlaceLCA];
-
-#[go_method("PlaceLCA")]
-extern fn place_lca(h: Host) -> PlaceLCA;
-
-#[go_method("Find")]
-extern fn place_find(lca: PlaceLCA, a: isize, b: isize) -> isize;
-
-#[go_method("PlaceDominatingBlock")]
-extern fn place_dominating_block(h: Host, header: isize) -> isize;
-
-#[go_method("PlaceReducible")]
-extern fn place_reducible(h: Host) -> bool;
-
-#[go_method("PlaceNoOpt")]
-extern fn place_no_opt(h: Host) -> bool;
-
-#[go_method("PlaceChecksNil")]
-extern fn place_checks_nil(v: LiveValue) -> bool;
-
-#[go_method("PlaceClosurePtr")]
-extern fn place_closure_ptr(v: LiveValue) -> bool;
-
-#[go_method("PlaceNeedsRegister")]
-extern fn place_needs_register(v: LiveValue) -> bool;
-
-#[go_method("MemoryArg")]
-extern fn place_memory_arg(v: LiveValue) -> LiveValue;
-
-#[go_method("PlaceMove")]
-extern fn place_move(b: LiveBlock, i: isize, to: LiveBlock) -> ();
-
 // Compute incoming memory by propagating demands backwards. A phi in the
 // consuming block has a different memory state on each predecessor edge.
 
@@ -147,7 +103,7 @@ fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
             } else if op == OpInitMem {
                 mem = (v.ID as isize);
             } else {
-                let m = place_memory_arg(v);
+                let m = sched_memory(v);
                 if !ffi::is_nil(m) && (m.Block.ID as isize) != id {
                     mem = (m.ID as isize);
                 }
@@ -298,7 +254,7 @@ fn pass_tighten(h: Host) -> () {
                 let v = b.Values[i];
                 let t = targets[v.ID as isize];
                 if t >= 0 && t != (b.ID as isize) {
-                    let mem = place_memory_arg(v);
+                    let mem = sched_memory(v);
                     if ffi::is_nil(mem) || start[t] == (mem.ID as isize) {
                         place_move(b, i, h.block(t));
                         changed = true;

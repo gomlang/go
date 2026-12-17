@@ -5,30 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("GraphDominates")]
-extern fn graph_dominates(h: Host, def: isize, target: isize) -> bool;
-
-#[go_method("IsBoolean")]
-extern fn graph_bool(t: Ty) -> bool;
-
-#[go_method("IsTuple")]
-extern fn graph_tuple(t: Ty) -> bool;
-
-#[go_method("FieldType")]
-extern fn graph_field(t: Ty, index: isize) -> Ty;
-
-#[go_method("IsMemory")]
-extern fn graph_memory(t: Ty) -> bool;
-
-#[go_method("IsFlags")]
-extern fn graph_flags(t: Ty) -> bool;
-
-#[go_method("IsFloat")]
-extern fn graph_float(t: Ty) -> bool;
-
-#[go_method("IsVoid")]
-extern fn graph_void(t: Ty) -> bool;
-
 // Preserve the destination's predecessor slot in each outgoing edge.
 // Parallel branches to one block may feed different operands to its phis.
 
@@ -405,21 +381,6 @@ fn verify_memory_chain(h: Host, g: Graph, scheduled: bool) -> () {
         }
     }
 }
-
-#[go_method("IsPtrShaped")]
-extern fn graph_ptr(t: Ty) -> bool;
-
-#[go_method("IsUintptr")]
-extern fn graph_uintptr(t: Ty) -> bool;
-
-#[go_method("GraphWordType")]
-extern fn graph_word_type(h: Host, t: Ty) -> bool;
-
-#[go_method("GraphIntType")]
-extern fn graph_int_type(h: Host, t: Ty) -> bool;
-
-#[go_method("GraphVarDef")]
-extern fn graph_var_def(h: Host, aux: Aux) -> bool;
 
 fn nil_pointer_type(t: Ty) -> bool {
     graph_ptr(t) || graph_uintptr(t)

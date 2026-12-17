@@ -358,6 +358,11 @@ type gssa_Tuple2_5int64_11Option__i64 struct {
 	_1 gssa_Option__i64
 }
 
+type gssa_Tuple2_6uint64_6uint64 struct {
+	_0 uint64
+	_1 uint64
+}
+
 type gssa_ir_p_Frame struct {
 	run        *GoMLExecution
 	values     *gssa__goml_vec_int64

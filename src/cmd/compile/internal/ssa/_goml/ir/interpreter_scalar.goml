@@ -7,33 +7,6 @@ package ir;
 // Unsigned comparisons therefore work as u64 comparisons, but division,
 // logical shifts, and bit counts have to discard the extra high bits.
 
-#[go_ffi("math/bits", "Mul64")]
-extern fn mul_wide(x: u64, y: u64) -> (u64, u64);
-
-#[go_ffi("math/bits", "Div64")]
-extern fn div_wide(hi: u64, lo: u64, divisor: u64) -> (u64, u64);
-
-#[go_ffi("math/bits", "Add64")]
-extern fn add_carry(x: u64, y: u64, carry: u64) -> (u64, u64);
-
-#[go_ffi("math/bits", "Sub64")]
-extern fn sub_borrow(x: u64, y: u64, borrow: u64) -> (u64, u64);
-
-#[go_ffi("math/bits", "TrailingZeros64")]
-extern fn trailing_zeros(x: u64) -> isize;
-
-#[go_ffi("math/bits", "Len64")]
-extern fn bit_length(x: u64) -> isize;
-
-#[go_ffi("math/bits", "OnesCount64")]
-extern fn pop_count(x: u64) -> isize;
-
-#[go_ffi("math/bits", "ReverseBytes64")]
-extern fn reverse_bytes(x: u64) -> u64;
-
-#[go_ffi("math/bits", "Reverse64")]
-extern fn reverse_bits(x: u64) -> u64;
-
 fn scalar_pair(s: Frame, first: i64, second: i64) -> Evaluation {
     Computed(pack(s, Vec::from_array([first, second])))
 }
@@ -180,77 +153,8 @@ fn scalar_bits(op: isize, x: i64, y: i64) -> Evaluation {
 // result when a floating-point value lies outside the destination range.
 // Converting a 64-bit integer via float64 can double-round a float32 result.
 
-#[go_ffi("cmd/compile/internal/ssa", "GoMLInt64ToFloat32")]
-extern fn i64_to_f32(x: i64) -> f32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLUint64ToFloat32")]
-extern fn u64_to_f32(x: u64) -> f32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLInt64ToFloat64")]
-extern fn i64_to_f64(x: i64) -> f64;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLUint64ToFloat64")]
-extern fn u64_to_f64(x: u64) -> f64;
-
 // GoML's built-in float size conversions canonicalize NaNs. Preserve
 // the sign and payload bits observable through Go's Float32bits/64bits.
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64ToFloat32")]
-extern fn f64_to_f32(x: f64) -> f32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat32ToFloat64")]
-extern fn f32_to_f64(x: f32) -> f64;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64ToInt32")]
-extern fn f64_to_i32(x: f64) -> i32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64ToInt64")]
-extern fn f64_to_i64(x: f64) -> i64;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64ToUint32")]
-extern fn f64_to_u32(x: f64) -> u32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64ToUint64")]
-extern fn f64_to_u64(x: f64) -> u64;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat32Min")]
-extern fn min_f32(x: f32, y: f32) -> f32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64Min")]
-extern fn min_f64(x: f64, y: f64) -> f64;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat32Max")]
-extern fn max_f32(x: f32, y: f32) -> f32;
-
-#[go_ffi("cmd/compile/internal/ssa", "GoMLFloat64Max")]
-extern fn max_f64(x: f64, y: f64) -> f64;
-
-#[go_ffi("math", "Sqrt")]
-extern fn sqrt_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Floor")]
-extern fn floor_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Ceil")]
-extern fn ceil_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Trunc")]
-extern fn trunc_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Round")]
-extern fn round_f64(x: f64) -> f64;
-
-#[go_ffi("math", "RoundToEven")]
-extern fn even_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Abs")]
-extern fn abs_f64(x: f64) -> f64;
-
-#[go_ffi("math", "Copysign")]
-extern fn copy_sign(x: f64, y: f64) -> f64;
-
-#[go_ffi("math", "FMA")]
-extern fn fma_f64(x: f64, y: f64, z: f64) -> f64;
 
 fn single(x: f32) -> Evaluation {
     Computed(x.to_bits().to_i64())

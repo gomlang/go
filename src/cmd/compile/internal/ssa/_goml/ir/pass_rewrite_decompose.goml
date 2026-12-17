@@ -5,36 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("IsStruct")]
-extern fn rw_struct(t: Ty) -> bool;
-
-#[go_method("IsArray")]
-extern fn rw_array(t: Ty) -> bool;
-
-#[go_method("IsSIMD")]
-extern fn rw_simd(t: Ty) -> bool;
-
-#[go_method("IsSigned")]
-extern fn rw_signed(t: Ty) -> bool;
-
-#[go_method("NumElem")]
-extern fn rw_elements(t: Ty) -> i64;
-
-#[go_method("PtrTo")]
-extern fn rw_ptr_to(t: Ty) -> Ty;
-
-#[go_method("RewriteTypes")]
-extern fn rw_types(h: Host) -> (Ty, Ty, Ty, Ty, Ty, Ty, Ty, Ty);
-
-#[go_method("RewriteBadType")]
-extern fn rw_bad_type(v: LiveValue, message: string) -> ();
-
-#[go_method("RewriteNewPhi")]
-extern fn rw_new_phi(v: LiveValue, t: Ty) -> LiveValue;
-
-#[go_method("RewriteProject")]
-extern fn rw_project(v: LiveValue, a: LiveValue, op: isize, t: Ty, aux: i64) -> LiveValue;
-
 struct RWField {
     op: isize,
     ty: Ty,
@@ -42,10 +12,10 @@ struct RWField {
 }
 
 fn rw_user_kind(t: Ty) -> isize {
-    if rw_struct(t) && !rw_simd(t) {
+    if mem_struct(t) && !rw_simd(t) {
         return OpStructMake
     }
-    if rw_array(t) {
+    if mem_array(t) {
         return OpArrayMake1
     }
     OpInvalid
@@ -88,7 +58,7 @@ fn rw_fields(h: Host, v: LiveValue, kind: isize) -> Vec[RWField] {
             }
         },
         OpArrayMake1 => {
-            if rw_elements(t) != 1 {
+            if mem_length(t) != 1 {
                 rw_bad_type(v, "SSAable array must have no more than 1 element");
             }
             fields.push(RWField { op: OpArraySelect, ty: element_type(t), aux: 0 });
@@ -184,39 +154,6 @@ fn rw_split_phis(h: Host, user: bool) -> () {
     }
 }
 
-#[go_method("RewriteSlotType")]
-extern fn rw_slot_type(s: RWSlot) -> Ty;
-
-#[go_method("RewriteSplitField")]
-extern fn rw_field_slot(h: Host, slot: RWSlot, field: isize) -> RWSlot;
-
-#[go_method("RewriteSplitArray")]
-extern fn rw_array_slot(h: Host, slot: RWSlot) -> RWSlot;
-
-#[go_method("RewriteSplitBuiltin")]
-extern fn rw_builtin_slots(h: Host, slot: RWSlot, op: isize) -> Slice[RWSlot];
-
-#[go_method("RewriteEnsureSlot")]
-extern fn rw_ensure_slot(h: Host, s: RWSlot) -> bool;
-
-#[go_method("RewriteAppendNamed")]
-extern fn rw_append_named(h: Host, s: RWSlot, v: LiveValue) -> ();
-
-#[go_method("RewriteSetNamed")]
-extern fn rw_set_named(h: Host, s: RWSlot, vs: Slice[LiveValue]) -> ();
-
-#[go_method("RewriteDropName")]
-extern fn rw_drop_name(h: Host, s: RWSlot) -> ();
-
-#[go_method("RewriteKeepNamed")]
-extern fn rw_keep_named(h: Host, s: RWSlot, n: isize) -> ();
-
-#[go_method("RewriteFinishNames")]
-extern fn rw_finish_names(h: Host, n: isize, extra: Slice[RWSlot]) -> ();
-
-#[go_method("RewriteBadSlot")]
-extern fn rw_bad_slot(h: Host, slot: RWSlot, array: bool) -> ();
-
 // For structs, create all immediate slots before descending into nested
 // fields. Arrays have exactly one live element when representable in SSA.
 
@@ -227,7 +164,7 @@ fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
         if int_byte_size(t) == 0 {
             return ()
         }
-        if rw_elements(t) != 1 {
+        if mem_length(t) != 1 {
             rw_bad_slot(h, slot, true);
         }
         children.push(rw_array_slot(h, slot));

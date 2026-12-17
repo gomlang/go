@@ -27,9 +27,6 @@ pub struct OpcodeInfo {
     pub commutative: bool,
 }
 
-#[go_ffi("cmd/compile/internal/ssa","GoMLOpName")]
-extern fn opcode_name(code: isize) -> string;
-
 pub fn opcode_info(site: InstructionSite) -> OpcodeInfo {
     check_generation(site.owner, site.generation);
     let (side_effects, call, tail_call, commutative) = op_effects(site.opcode);

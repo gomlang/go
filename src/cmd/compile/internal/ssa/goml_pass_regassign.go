@@ -35,13 +35,11 @@ func (r *GoMLRegAllocator) TraceChoices(v *Value, idx int) {
 		printRegs(r.prefs[idx].in[i])
 	}
 }
-func (r *GoMLRegAllocator) NoteSP(v *Value) { r.s.sp = v.ID }
-func (r *GoMLRegAllocator) NoteSB(v *Value) { r.s.sb = v.ID }
-func (v *Value) RegPair(i int) int {
-	return int(v.Block.Func.getHome(v.ID).(LocPair)[i].(*Register).num)
+func (v *Value) RegPair(i int) register {
+	return register(v.Block.Func.getHome(v.ID).(LocPair)[i].(*Register).num)
 }
-func (v *Value) RegResult(i int) int {
-	return int(v.Block.Func.getHome(v.ID).(LocResults)[i].(*Register).num)
+func (v *Value) RegResult(i int) register {
+	return register(v.Block.Func.getHome(v.ID).(LocResults)[i].(*Register).num)
 }
 func (r *GoMLRegAllocator) StackArg(v *Value) { r.s.values[v.ID].spill = v }
 func (v *Value) RegNamed() bool               { _, ok := v.Aux.(*ir.Name); return ok }
@@ -52,9 +50,9 @@ func (v *Value) RegOther() (bool, bool) {
 	op := &opcodeTable[v.Op]
 	return op.needIntTemp, op.resultNotInArgs
 }
-func (r *GoMLRegAllocator) Clobber(mask uint64) {
+func (r *GoMLRegAllocator) Clobber(mask regMask) {
 	if r.s.doClobber {
-		r.s.clobberRegs(regMask(mask))
+		r.s.clobberRegs(mask)
 	}
 }
 func (r *GoMLRegAllocator) Arguments(n int) []*Value {
@@ -66,11 +64,10 @@ func (r *GoMLRegAllocator) Arguments(n int) []*Value {
 	}
 	return r.args
 }
-func (r *GoMLRegAllocator) LiveAfter(v *Value) bool { return r.s.liveAfterCurrentInstruction(v) }
-func (r *GoMLRegAllocator) TempValue() *Value       { return &tmpVal }
-func (r *GoMLRegAllocator) ClearOutputs()           { r.outputs = noRegisters }
-func (r *GoMLRegAllocator) ResultAt(i int) int      { return int(r.outputs[i]) }
-func (r *GoMLRegAllocator) Result(i, n int)         { r.outputs[i] = register(n) }
+func (r *GoMLRegAllocator) TempValue() *Value        { return &tmpVal }
+func (r *GoMLRegAllocator) ClearOutputs()            { r.outputs = noRegisters }
+func (r *GoMLRegAllocator) ResultAt(i int) register  { return r.outputs[i] }
+func (r *GoMLRegAllocator) Result(i int, n register) { r.outputs[i] = n }
 func (r *GoMLRegAllocator) OutputLocation(i int) Location {
 	if n := r.outputs[i]; n != noRegister {
 		return &r.s.registers[n]
@@ -87,7 +84,7 @@ func (r *GoMLRegAllocator) SetResults(v *Value, count int) {
 	}
 	r.s.f.setHome(v, locs)
 }
-func (r *GoMLRegAllocator) SetTemp(v *Value, n int) {
+func (r *GoMLRegAllocator) SetTemp(v *Value, n register) {
 	f := r.s.f
 	if f.tempRegs == nil {
 		f.tempRegs = map[ID]*Register{}

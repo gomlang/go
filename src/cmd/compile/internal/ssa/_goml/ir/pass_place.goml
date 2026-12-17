@@ -8,39 +8,6 @@ use std::ffi;
 // Read the live graph by ID. These passes edit the graph while traversing it,
 // so a snapshot of the original predecessor and member lists would go stale.
 
-#[go_method("PlaceBounds")]
-extern fn place_bounds(h: Host) -> (isize, isize, isize, isize);
-
-#[go_method("PlaceKind")]
-extern fn place_kind(h: Host, b: isize) -> isize;
-
-#[go_method("PlaceLikelihood")]
-extern fn place_likelihood(h: Host, b: isize) -> isize;
-
-#[go_method("PlaceOrder")]
-extern fn place_order(h: Host, order: Slice[isize], laid_out: bool) -> ();
-
-#[go_method("PlacePostorder")]
-extern fn place_postorder(h: Host) -> ffi::RawSlice[isize];
-
-#[go_method("PlaceLoop")]
-extern fn place_loop(h: Host, b: isize) -> (isize, isize, isize);
-
-#[go_method("PlaceLoopHeaders")]
-extern fn place_loop_headers(h: Host) -> ffi::RawSlice[isize];
-
-#[go_method("PlaceHot")]
-extern fn place_hot(h: Host, b: isize, rotated: bool) -> ();
-
-#[go_method("PlaceCall")]
-extern fn place_call(h: Host, v: isize) -> bool;
-
-#[go_method("PlacePredict")]
-extern fn place_predict(h: Host, b: isize, prediction: isize, update: bool, low: isize, high: isize) -> ();
-
-#[go_method("PlaceTrace")]
-extern fn place_trace(h: Host, b: isize, local: isize, certain: isize) -> ();
-
 fn place_neighbor(h: Host, b: isize, pred: bool, i: isize) -> isize {
     let (other, _) = edge_at(h, b, pred, i);
     other

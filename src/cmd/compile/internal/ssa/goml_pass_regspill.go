@@ -8,12 +8,7 @@ import "fmt"
 
 // The GoML spill pass reads the allocator's original values and saved
 // register snapshots. New spill and reload IDs need not be in IndexGraph.
-func (r *GoMLRegAllocator) SpillCount() int { return len(r.s.values) }
-func (r *GoMLRegAllocator) SpillInfo(i int) (*Value, int32, int32) {
-	info := &r.s.values[i]
-	return info.spill, info.restoreMin, info.restoreMax
-}
-func (r *GoMLRegAllocator) SpillOriginal(i int) *Value {
+func (r *GoMLRegAllocator) SpillOriginal(i ID) *Value {
 	v := r.s.orig[i]
 	if v == nil {
 		info := r.s.values[i]

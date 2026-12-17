@@ -368,11 +368,11 @@ func gssa__goml_ffi_method_PassConvert_x00__o___z__o__q__h35d3503e3eeb6938b73b7e
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Find_x00__o_ffi_p__t_Block_r__hae2679e2a20f473d3066eff923a0dba2(arg0 *GoMLPhiLCA, arg1 *Block, arg2 *Block) *Block {
-	return (*GoMLPhiLCA).Find(arg0, arg1, arg2)
+func gssa__goml_ffi_method_Find_x00__o_ffi_p__t_Block_r__h0dae0b5b03cc466c44cdb2a35d80897f(arg0 *lcaRange, arg1 *Block, arg2 *Block) *Block {
+	return (*lcaRange).Find(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_PassLCA_x00__o_ffi_LPhiLCA_r__h38032034f2e81f835799fbb389f02d40(arg0 *GoMLHost) *GoMLPhiLCA {
+func gssa__goml_ffi_method_PassLCA_x00__o_ffi_caRange_r__hb8386f2c1140eac3ac7d8c49d1afdea9(arg0 *GoMLHost) *lcaRange {
 	return (*GoMLHost).PassLCA(arg0)
 }
 
@@ -574,27 +574,27 @@ func gssa__goml_ffi_method_PassFuseIf_x00__o___m__z_bool_h817026860ec7a7ba48a9c3
 	return (*Block).PassFuseIf(arg0)
 }
 
-func gssa__goml_ffi_method_PassExpansion_x00__pansion_r__hcce073839e900efc16d20266737d0dc5(arg0 *GoMLHost) *GoMLExpansion {
+func gssa__goml_ffi_method_PassExpansion_x00__ndState_r__h46096827c63f7ea64c9e562038b0d449(arg0 *GoMLHost) *expandState {
 	return (*GoMLHost).PassExpansion(arg0)
 }
 
-func gssa__goml_ffi_method_Exit_x00__o_ffi_p____z__o__q__h4c343670ef57a3d67f6e43fefa9c4646(arg0 *GoMLExpansion, arg1 *Block) struct{} {
-	(*GoMLExpansion).Exit(arg0, arg1)
+func gssa__goml_ffi_method_Exit_x00__o_ffi_p____z__o__q__h14e81f7422b4c3c3cb4812b43873ffd3(arg0 *expandState, arg1 *Block) struct{} {
+	(*expandState).Exit(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h367628acdae49d03979800b59378c50b(arg0 *GoMLExpansion, arg1 *Value, arg2 int, arg3 int) struct{} {
-	(*GoMLExpansion).Call(arg0, arg1, arg2, arg3)
+func gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__he6baa9b409d36038f4a5080d16e890bd(arg0 *expandState, arg1 *Value, arg2 int, arg3 int) struct{} {
+	(*expandState).Call(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__h41096a918bc47b1a132a54aad550eae7(arg0 *GoMLExpansion, arg1 *Value) struct{} {
-	(*GoMLExpansion).Result(arg0, arg1)
+func gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__hc6485a7b2f66d625a4bbc25920c8c77b(arg0 *expandState, arg1 *Value) struct{} {
+	(*expandState).Result(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Argument_x00__o_ff___z__o__q__h22522581b802b9ad556dac6c9c338042(arg0 *GoMLExpansion, arg1 *Value, arg2 *Value) struct{} {
-	(*GoMLExpansion).Argument(arg0, arg1, arg2)
+func gssa__goml_ffi_method_Argument_x00__o_ff___z__o__q__h298402584b7ea6c073f8b8aeb5222aca(arg0 *expandState, arg1 *Value, arg2 *Value) struct{} {
+	(*expandState).Argument(arg0, arg1, arg2)
 	return struct{}{}
 }
 
@@ -602,18 +602,18 @@ func gssa__goml_ffi_method_PassMultiExit_x00___m__z_bool_hb4eab96c624339d30d4ba9
 	return (*Block).PassMultiExit(arg0)
 }
 
-func gssa__goml_ffi_method_Wide_x00__o_ffi_p____z__o__q__ha9abac0fda06c941b5b778a16e549e3c(arg0 *GoMLExpansion, arg1 *Value) struct{} {
-	(*GoMLExpansion).Wide(arg0, arg1)
+func gssa__goml_ffi_method_Wide_x00__o_ffi_p____z__o__q__h950102f593c18215c921fb6b22990f9c(arg0 *expandState, arg1 *Value) struct{} {
+	(*expandState).Wide(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_MemResult_x00__o_f___z__o__q__h2b37b44b9282d136313f7f83eb6599e3(arg0 *GoMLExpansion, arg1 *Value) struct{} {
-	(*GoMLExpansion).MemResult(arg0, arg1)
+func gssa__goml_ffi_method_MemResult_x00__o_f___z__o__q__h57d72ad6f5bea7cfe742b544921ec140(arg0 *expandState, arg1 *Value) struct{} {
+	(*expandState).MemResult(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_ResultAddress_x00____z__o__q__h8bf5a2b64902c360d798add9c7524382(arg0 *GoMLExpansion, arg1 *Value) struct{} {
-	(*GoMLExpansion).ResultAddress(arg0, arg1)
+func gssa__goml_ffi_method_ResultAddress_x00____z__o__q__hd23a433b9bfb1f6297660f45a6dbdb04(arg0 *expandState, arg1 *Value) struct{} {
+	(*expandState).ResultAddress(arg0, arg1)
 	return struct{}{}
 }
 
@@ -668,31 +668,31 @@ func gssa__goml_ffi_method_MemberAt_x00__o_ff_m__z_isize_h623fdcce3da3e5f4a71015
 	return (*GoMLHost).MemberAt(arg0, arg1, arg2, arg3)
 }
 
-func gssa__goml_ffi_method_PassPropagation_x0_oMLSCCP_r__h3e812dac6b06f6610dd4ef7294cc3174(arg0 *GoMLHost) *GoMLSCCP {
+func gssa__goml_ffi_method_PassPropagation_x0_orklist_r__h023c110b5bb6edb95d79906b58173ab1(arg0 *GoMLHost) *worklist {
 	return (*GoMLHost).PassPropagation(arg0)
 }
 
-func gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h2c75bc3c42eb0a68b33793336c6a5ea7(arg0 *GoMLSCCP) struct{} {
-	(*GoMLSCCP).Finish(arg0)
+func gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h06fb8c9d5b1da924273ce215003ce984(arg0 *worklist) struct{} {
+	(*worklist).Finish(arg0)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_NextEdge_x00__o_ff__c_bool_q__hb06b287ec3f4275855713f3540624b09(arg0 *GoMLSCCP) gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool {
+func gssa__goml_ffi_method_NextEdge_x00__o_ff__c_bool_q__hd0496e91c83ca58e9ecdcb662afb9463(arg0 *worklist) gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool {
 	var result0 *Block
 	var result1 bool
-	result0, result1 = (*GoMLSCCP).NextEdge(arg0)
+	result0, result1 = (*worklist).NextEdge(arg0)
 	return gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool{
 		_0: result0,
 		_1: result1,
 	}
 }
 
-func gssa__goml_ffi_method_NextUse_x00__o_ffi_t_Value_r__h8dc9804b16563b5c86fa24eac895f9da(arg0 *GoMLSCCP) *Value {
-	return (*GoMLSCCP).NextUse(arg0)
+func gssa__goml_ffi_method_NextUse_x00__o_ffi_t_Value_r__h49b83c621b9f1ae0d6ad39c48cf6856d(arg0 *worklist) *Value {
+	return (*worklist).NextUse(arg0)
 }
 
-func gssa__goml_ffi_method_Propagate_x00__o_f___z__o__q__h621bbdc76d9f8905992a33d64c22dfc6(arg0 *GoMLSCCP, arg1 *Block) struct{} {
-	(*GoMLSCCP).Propagate(arg0, arg1)
+func gssa__goml_ffi_method_Propagate_x00__o_f___z__o__q__h844eb153377d8b30c391569ab0949964(arg0 *worklist, arg1 *Block) struct{} {
+	(*worklist).Propagate(arg0, arg1)
 	return struct{}{}
 }
 
@@ -985,13 +985,13 @@ func gssa__goml_ffi_method_DeadSymbol_x00__o___c_bool_q__h75a1be9be05c5ce4825c36
 	}
 }
 
-func gssa__goml_ffi_method_PlaceCopyOf_x00__o___z__o__q__hf99aaea77f30ce267c308bbd9fd5de8d(arg0 *Value, arg1 *Value) struct{} {
-	(*Value).PlaceCopyOf(arg0, arg1)
+func gssa__goml_ffi_method_copyOf_x00__o_ffi____z__o__q__h55818d9323d434c27cbd0b8649ff80e0(arg0 *Value, arg1 *Value) struct{} {
+	(*Value).copyOf(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_PlaceCopyInto_x00__t_Value_r__h4b1fe34f40cb0078c6923ee460c3ae39(arg0 *Value, arg1 *Block) *Value {
-	return (*Value).PlaceCopyInto(arg0, arg1)
+func gssa__goml_ffi_method_copyInto_x00__o_ff_t_Value_r__h7232f4e3392a0fddef25283a0e682b6a(arg0 *Value, arg1 *Block) *Value {
+	return (*Value).copyInto(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_PlaceBounds_x00__o_c_isize_q__h063f64a07c330d7a7e20635be6648aac(arg0 *GoMLHost) gssa_Tuple4_3int_3int_3int_3int {
@@ -1057,8 +1057,8 @@ func gssa__goml_ffi_method_PlaceNewPlain_x00__m__z_isize_h99d22bc724b0d9e944494a
 	return (*GoMLHost).PlaceNewPlain(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(arg0 *Value) bool {
-	return (*Value).PlaceRematerializable(arg0)
+func gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(arg0 *Value) bool {
+	return (*Value).rematerializeable(arg0)
 }
 
 func gssa__goml_ffi_method_PlacePostorder_x00_l_isize_r__h357d0588ae3bcbbcf517b5a6a7995514(arg0 *GoMLHost) []int {
@@ -1165,8 +1165,8 @@ func gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_SchedClobber_x00____m__z_bool_h9ac5768dca62ea85ff3a14ecc2621c94(arg0 *Value) bool {
-	return (*Value).SchedClobber(arg0)
+func gssa__goml_ffi_method_clobbersFlags_x00___m__z_bool_hd4fae7b63e447a27f00eb6f113b29627(arg0 *Value) bool {
+	return (*Value).clobbersFlags(arg0)
 }
 
 func gssa__goml_ffi_method_SchedSplit_x00__o___m__z_bool_hf147323ef8a8e91c2f8219e75311bda1(arg0 *Value) bool {
@@ -1218,10 +1218,6 @@ func gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd
 	return (*Block).PassSuccessors(arg0)
 }
 
-func gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(arg0 *GoMLRegAllocator, arg1 *Value) bool {
-	return (*GoMLRegAllocator).Needs(arg0, arg1)
-}
-
 func gssa__goml_ffi_method_PopUse_x00__o_ffi____z__o__q__h6277edf48576c13168605e85a7bf3242(arg0 *GoMLRegAllocator, arg1 *Value) struct{} {
 	(*GoMLRegAllocator).PopUse(arg0, arg1)
 	return struct{}{}
@@ -1236,8 +1232,8 @@ func gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da2
 	return (*regAllocState).compatRegs(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_Inherit_x00__o_ffi___z__o__q__h4007c7fd82ca01e4d2a778fc05e33610(arg0 *GoMLRegAllocator, arg1 *Block) struct{} {
-	(*GoMLRegAllocator).Inherit(arg0, arg1)
+func gssa__goml_ffi_method_setState_x00__o_ff___z__o__q__h906f71e4374664de504d1ec59301621f(arg0 *regAllocState, arg1 []endReg) struct{} {
+	(*regAllocState).setState(arg0, arg1)
 	return struct{}{}
 }
 
@@ -1448,8 +1444,8 @@ func gssa__goml_ffi_method_RewriteBlock_x00____m__z_bool_h3f0bebe5559eeecf37c7fe
 	return (*GoMLRewrite).RewriteBlock(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_RewriteRemovable_x__m__z_bool_h94cdc6ad1b784eb309162ab0abaee67b(arg0 *Value) bool {
-	return (*Value).RewriteRemovable(arg0)
+func gssa__goml_ffi_method_removeable_x00__o___m__z_bool_hdad5dc7e9e0fb1fcb97b79d4804650eb(arg0 *Value) bool {
+	return (*Value).removeable(arg0)
 }
 
 func gssa__goml_ffi_method_RewriteTraceValue____z__o__q__h553586c2cee44d6ed3f70d4e35c9232e(arg0 *GoMLRewrite, arg1 *Value, arg2 bool) struct{} {
@@ -1681,8 +1677,8 @@ func gssa__goml_ffi_method_PassCandidate_x00___m__z_bool_ha85137027431fe1ff79555
 	return (*Value).PassCandidate(arg0)
 }
 
-func gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__h47a75bc805d962c7e13cf207c27dbf37(arg0 *GoMLSCCP, arg1 *Value, arg2 int, arg3 *Value) struct{} {
-	(*GoMLSCCP).Set(arg0, arg1, arg2, arg3)
+func gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__hde4ef6fe97936165a2b699dca0d84cb1(arg0 *worklist, arg1 *Value, arg2 int, arg3 *Value) struct{} {
+	(*worklist).Set(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
 
@@ -1815,8 +1811,8 @@ func gssa__goml_ffi_method_PlaceClosurePtr_x0__m__z_bool_hc6a922ed8fb1783ec3fa8b
 	return (*Value).PlaceClosurePtr(arg0)
 }
 
-func gssa__goml_ffi_method_PlaceNeedsRegister__m__z_bool_h7c2553a4d0fcedeb71f75255ea69b25a(arg0 *Value) bool {
-	return (*Value).PlaceNeedsRegister(arg0)
+func gssa__goml_ffi_method_needRegister_x00____m__z_bool_h19d5a3ae5a2650036deeb8bd1b11dedd(arg0 *Value) bool {
+	return (*Value).needRegister(arg0)
 }
 
 func gssa__goml_ffi_method_Find_x00__o_ffi_p__m__z_isize_hfaff5368beaffdf444fe8db478e70c19(arg0 *GoMLPlaceLCA, arg1 int, arg2 int) int {
@@ -1921,20 +1917,6 @@ func gssa__goml_ffi_method_FlowData_x00__o_ff__t_XPos_q__hc6946b1d784ccdafb50830
 	}
 }
 
-func gssa__goml_ffi_method_FlowSets_x00__o_ff_wSet_r__q__hbf48a6574dfe303097aa33469134cca8(arg0 *GoMLRegFlow) gssa_Tuple2_80_goml_go_pointer_GoPo_h811705f580a21bc598659065f703eb9b_be92b10cff8b7d1 {
-	var result0 *GoMLFlowSet
-	var result1 *GoMLFlowSet
-	result0, result1 = (*GoMLRegFlow).FlowSets(arg0)
-	return gssa_Tuple2_80_goml_go_pointer_GoPo_h811705f580a21bc598659065f703eb9b_be92b10cff8b7d1{
-		_0: result0,
-		_1: result1,
-	}
-}
-
-func gssa__goml_ffi_method_FlowLoops_x00__o_f_Loop_r__r__h6fd952a616f5d459349bb7603e8d5ad6(arg0 *GoMLRegFlow) []*GoMLFlowLoop {
-	return (*GoMLRegFlow).FlowLoops(arg0)
-}
-
 func gssa__goml_ffi_method_FlowDebug_x00__o_f___z__o__q__h2c40cdce11e5a933bd3d49ebbd15772e(arg0 *GoMLRegFlow, arg1 string) struct{} {
 	(*GoMLRegFlow).FlowDebug(arg0, arg1)
 	return struct{}{}
@@ -1945,34 +1927,22 @@ func gssa__goml_ffi_method_FlowEnd_x00__o_ffi___z__o__q__h604dac1756dde90a5e56ef
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(arg0 *GoMLRegFlow, arg1 *Block) []GoMLFlowEntry {
-	return (*GoMLRegFlow).FlowLive(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_FlowLoop_x00__o_ff_lowLoop_r__h4c1c9e91d69a6a5772a33a61e28f290b(arg0 *GoMLRegFlow, arg1 *Block) *GoMLFlowLoop {
-	return (*GoMLRegFlow).FlowLoop(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hd92688629c3d62218eeafd3402e8c006(arg0 *GoMLRegFlow, arg1 *GoMLFlowLoop, arg2 *GoMLFlowSet) struct{} {
+func gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hc6e69abc1ced55b9c0b72585a32991d3(arg0 *GoMLRegFlow, arg1 *loop, arg2 *sparseMapPos) struct{} {
 	(*GoMLRegFlow).FlowSaveIn(arg0, arg1, arg2)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowHeader_x00__o__t_Block_r__h09a8b30147f659fac1a92c93c0045813(arg0 *GoMLFlowLoop) *Block {
-	return (*GoMLFlowLoop).FlowHeader(arg0)
-}
-
-func gssa__goml_ffi_method_ClearLive_x00__o_f___z__o__q__ha8902e335593d297980812bf5e2a83be(arg0 *GoMLRegAllocator) struct{} {
-	(*GoMLRegAllocator).ClearLive(arg0)
+func gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h9b2b1c515e98e630e21a8d665d040775(arg0 *sparseSet) struct{} {
+	(*sparseSet).clear(arg0)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Live_x00__o_ffi_p___m__z_bool_h48836487c7c92671e9738a18d5176101(arg0 *GoMLRegAllocator, arg1 *Value) bool {
-	return (*GoMLRegAllocator).Live(arg0, arg1)
+func gssa__goml_ffi_method_contains_x00__o_ff__m__z_bool_hdd0e4c9fa7035118a50183a9f281b17e(arg0 *sparseSet, arg1 ID) bool {
+	return (*sparseSet).contains(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_AddLive_x00__o_ffi___z__o__q__h1b58b041308fcc82c40769cf1ff6ce8e(arg0 *GoMLRegAllocator, arg1 *Value) struct{} {
-	(*GoMLRegAllocator).AddLive(arg0, arg1)
+func gssa__goml_ffi_method_add_x00__o_ffi_p_P___z__o__q__h6a268d38c7bc2e8c824e8f316aca8116(arg0 *sparseSet, arg1 ID) struct{} {
+	(*sparseSet).add(arg0, arg1)
 	return struct{}{}
 }
 
@@ -1981,8 +1951,8 @@ func gssa__goml_ffi_method_Begin_x00__o_ffi_p___z__o__q__h618f0fd0f4477cb358e005
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Kill_x00__o_ffi_p____z__o__q__hdc019b3989a59dde486270a4994b2e66(arg0 *GoMLRegAllocator, arg1 *Value) struct{} {
-	(*GoMLRegAllocator).Kill(arg0, arg1)
+func gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h911cc11efb1c65bc2db118d1ac350af8(arg0 *sparseSet, arg1 ID) struct{} {
+	(*sparseSet).remove(arg0, arg1)
 	return struct{}{}
 }
 
@@ -2005,22 +1975,18 @@ func gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1
 	return pickReg(arg0)
 }
 
-func gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(arg0 *GoMLRegAllocator, arg1 int) *Value {
-	return (*GoMLRegAllocator).Resident(arg0, arg1)
-}
-
 func gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(arg0 *regAllocState, arg1 register) struct{} {
 	(*regAllocState).freeReg(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StartMerge_x00__o____z__o__q__h1511bc5c45c91e59b738ed3281d536fe(arg0 *GoMLRegAllocator, arg1 *Block, arg2 *Block) struct{} {
-	(*GoMLRegAllocator).StartMerge(arg0, arg1, arg2)
+func gssa__goml_ffi_method_beginMerge_x00__o____z__o__q__h54bcde2d76bf7893e789ac8dadae71af(arg0 *regAllocState, arg1 *Block, arg2 *Block) struct{} {
+	(*regAllocState).beginMerge(arg0, arg1, arg2)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_SaveStart_x00__o_f___z__o__q__hf570d56f985c305bc98db19c72978bfc(arg0 *GoMLRegAllocator, arg1 *Block, arg2 uint64) struct{} {
-	(*GoMLRegAllocator).SaveStart(arg0, arg1, arg2)
+func gssa__goml_ffi_method_snapshotMergeRegs____z__o__q__h28890ad5268a8d15e36d14eb263916fd(arg0 *regAllocState, arg1 *Block, arg2 regMask) struct{} {
+	(*regAllocState).snapshotMergeRegs(arg0, arg1, arg2)
 	return struct{}{}
 }
 
@@ -2034,58 +2000,26 @@ func gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582c
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FromEdge_x00__o_ff___m__z_u64_hfeb9ba538367ea49ab0554df46f500dd(arg0 *GoMLRegAllocator, arg1 *Block, arg2 *Value) uint64 {
+func gssa__goml_ffi_method_FromEdge_x00__o_ff__t_regMask_h91a658a9a627fe6aab28d7322286c681(arg0 *GoMLRegAllocator, arg1 *Block, arg2 *Value) regMask {
 	return (*GoMLRegAllocator).FromEdge(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_Copy_x00__o_ffi_p____z__o__q__h7c1690e092879554a5aad94abe9f8cf9(arg0 *GoMLRegAllocator, arg1 *Block, arg2 *Value, arg3 int, arg4 int) struct{} {
-	(*GoMLRegAllocator).Copy(arg0, arg1, arg2, arg3, arg4)
+func gssa__goml_ffi_method_preserveMergeInput___z__o__q__h20c160106b569f071bb92968a1ed23ac(arg0 *regAllocState, arg1 *Block, arg2 *Value, arg3 register, arg4 register) struct{} {
+	(*regAllocState).preserveMergeInput(arg0, arg1, arg2, arg3, arg4)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(arg0 *GoMLRegAllocator, arg1 *Value) uint64 {
-	return (*GoMLRegAllocator).Held(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(arg0 *GoMLRegAllocator, arg1 *Value) bool {
-	return (*GoMLRegAllocator).Remat(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_CallDistance_x00___m__z_isize_h84478e8d778a16bbe06ebfaf58ae198b(arg0 *GoMLRegAllocator, arg1 int) int {
 	return (*GoMLRegAllocator).CallDistance(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_FlowSucc_x00__o_ff_c_isize_q__hde786f0384df51e9cc58336443e4fe60(arg0 *Block, arg1 int) gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int {
-	var result0 *Block
-	var result1 int
-	result0, result1 = (*Block).FlowSucc(arg0, arg1)
-	return gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
-		_0: result0,
-		_1: result1,
-	}
-}
-
-func gssa__goml_ffi_method_EntryCount_x00__o__m__z_isize_hfd8dcf93509bfe1bf5878db9b020e3c5(arg0 *GoMLRegAllocator, arg1 *Block) int {
-	return (*GoMLRegAllocator).EntryCount(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(arg0 *Value) int {
+func gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(arg0 *Value) register {
 	return (*Value).RegNumber(arg0)
 }
 
-func gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h961513587d0849806f3f83bfa417f9ed(arg0 *GoMLRegAllocator, arg1 *Value, arg2 int) struct{} {
+func gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h287b5d39dbfa34dc3833304943245aa4(arg0 *GoMLRegAllocator, arg1 *Value, arg2 register) struct{} {
 	(*GoMLRegAllocator).Want(arg0, arg1, arg2)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_EntryAt_x00__o_ffi_c_isize_q__h08e1f1f430662785200da9d69b77bfcb(arg0 *GoMLRegAllocator, arg1 *Block, arg2 int) gssa_Tuple2_80_goml_go_pointer_GoPo_h5d7a875f1b99330534d1f4722b3a462f_c8d43071c3_3int {
-	var result0 *Value
-	var result1 int
-	result0, result1 = (*GoMLRegAllocator).EntryAt(arg0, arg1, arg2)
-	return gssa_Tuple2_80_goml_go_pointer_GoPo_h5d7a875f1b99330534d1f4722b3a462f_c8d43071c3_3int{
-		_0: result0,
-		_1: result1,
-	}
 }
 
 func gssa__goml_ffi_method_Take_x00__o_ffi_p__RegChoices_h0cb99002dbae80dee9d5c19c390507b1(arg0 *GoMLRegAllocator, arg1 *Value) GoMLRegChoices {
@@ -2102,7 +2036,7 @@ func gssa__goml_ffi_method_NoteSecond_x00__o____z__o__q__hd89984d7ddd88bf31b6f91
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_At_x00__o_go_l_cmd_m__z_isize_hdbf2abe87a80f39babd9dfbcd5e1fdc9(arg0 GoMLRegChoices, arg1 int) int {
+func gssa__goml_ffi_method_At_x00__o_go_l_cmd_t_register_h4a99d69d7a2707394897a16b9735d389(arg0 GoMLRegChoices, arg1 int) register {
 	return (GoMLRegChoices).At(arg0, arg1)
 }
 
@@ -2120,30 +2054,8 @@ func gssa__goml_ffi_method_TraceInstruction_x___z__o__q__hbf85d7bb3320275fc6a03e
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Spec_x00__o_ffi_p__oMLRegSpec_h025c024fbaa918bbff594372e9124048(arg0 *GoMLRegAllocator, arg1 *Value) GoMLRegSpec {
-	return (*GoMLRegAllocator).Spec(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_Clobbers_x00__o_go__c_bool_q__h85994a9c596aa6550ef0e254fb2af2ab(arg0 GoMLRegSpec) gssa_Tuple3_6uint64_4bool_4bool {
-	var result0 uint64
-	var result1 bool
-	var result2 bool
-	result0, result1, result2 = (GoMLRegSpec).Clobbers(arg0)
-	return gssa_Tuple3_6uint64_4bool_4bool{
-		_0: result0,
-		_1: result1,
-		_2: result2,
-	}
-}
-
-func gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(arg0 GoMLRegSpec) gssa_Tuple2_3int_3int {
-	var result0 int
-	var result1 int
-	result0, result1 = (GoMLRegSpec).Counts(arg0)
-	return gssa_Tuple2_3int_3int{
-		_0: result0,
-		_1: result1,
-	}
+func gssa__goml_ffi_method_regspec_x00__o_ffi__t_regInfo_h326702866007d6a4fc8eee2cb34f014d(arg0 *regAllocState, arg1 *Value) regInfo {
+	return (*regAllocState).regspec(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_TraceChoices_x00_____z__o__q__h9438a17355e225d121764b93ffc28aa5(arg0 *GoMLRegAllocator, arg1 *Value, arg2 int) struct{} {
@@ -2176,7 +2088,7 @@ func gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4dde
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0962294f7199dc75b2277a8a03a3bb43(arg0 *GoMLRegAllocator, arg1 uint64) struct{} {
+func gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0b165db8c0be575761c8bd88af5b786a(arg0 *GoMLRegAllocator, arg1 regMask) struct{} {
 	(*GoMLRegAllocator).Clobber(arg0, arg1)
 	return struct{}{}
 }
@@ -2184,10 +2096,6 @@ func gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0962294f7199dc75b2277a
 func gssa__goml_ffi_method_RegUnuse_x00__o_ff___z__o__q__hd5547656e7bc9e5203607fbff2bcd0fd(arg0 *Value) struct{} {
 	(*Value).RegUnuse(arg0)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_GRegister_x00__o_f_m__z_isize_haa801d8b0fd3ecaa1ff3bd9e7dcdb016(arg0 *GoMLRegAllocator) int {
-	return (*GoMLRegAllocator).GRegister(arg0)
 }
 
 func gssa__goml_ffi_method_PredInfo_x00__o_ff__c_bool_q__hfb384e33ca1fb6a0576e67720286a1d6(arg0 *GoMLRegAllocator, arg1 *Block) gssa_Tuple3_3int_3int_4bool {
@@ -2230,17 +2138,17 @@ func gssa__goml_ffi_method_Unlikely_x00__o_ff_m__z_isize_hcf48a6dac08486b52fffa4
 	return (*GoMLRegAllocator).Unlikely(arg0)
 }
 
-func gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(arg0 *GoMLRegAllocator) uint64 {
+func gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(arg0 *GoMLRegAllocator) regMask {
 	return (*GoMLRegAllocator).Avoid(arg0)
 }
 
-func gssa__goml_ffi_method_Snapshot_x00__o_ff___z__o__q__h7fe0d86adcabe24ef5e753cad6b1ac25(arg0 *GoMLRegAllocator, arg1 *Block) struct{} {
-	(*GoMLRegAllocator).Snapshot(arg0, arg1)
+func gssa__goml_ffi_method_snapshotRegs_x00_____z__o__q__h61b1b3227f0a962ec1e0f56e1e467842(arg0 *regAllocState, arg1 *Block, arg2 *sparseSet) struct{} {
+	(*regAllocState).snapshotRegs(arg0, arg1, arg2)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h8376ddf1dd9378747455c8ca6cefc02c(arg0 *GoMLRegAllocator, arg1 *Block) struct{} {
-	(*GoMLRegAllocator).Finish(arg0, arg1)
+func gssa__goml_ffi_method_finishBlock_x00__o___z__o__q__hf39ceb3d212a085d67eb32488c6a6285(arg0 *regAllocState, arg1 *Block) struct{} {
+	(*regAllocState).finishBlock(arg0, arg1)
 	return struct{}{}
 }
 
@@ -2249,23 +2157,7 @@ func gssa__goml_ffi_method_NoteSpill_x00__o_f___z__o__q__h61c82b359eedc91fc54e73
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_SpillCount_x00__o__m__z_isize_h0983cb4df217e55842366d1b1a9efc13(arg0 *GoMLRegAllocator) int {
-	return (*GoMLRegAllocator).SpillCount(arg0)
-}
-
-func gssa__goml_ffi_method_SpillInfo_x00__o_f_2_c_i32_q__hd0252710ef066941424ab11c6ba42008(arg0 *GoMLRegAllocator, arg1 int) gssa_Tuple3_80_goml_go_pointer_GoPo_hfbba20b7958790499b186b45e4cef188_3_5int32_5int32 {
-	var result0 *Value
-	var result1 int32
-	var result2 int32
-	result0, result1, result2 = (*GoMLRegAllocator).SpillInfo(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_pointer_GoPo_hfbba20b7958790499b186b45e4cef188_3_5int32_5int32{
-		_0: result0,
-		_1: result1,
-		_2: result2,
-	}
-}
-
-func gssa__goml_ffi_method_SpillOriginal_x00__t_Value_r__h5f06b15b04bb0f09f5cfd322ed773e95(arg0 *GoMLRegAllocator, arg1 int) *Value {
+func gssa__goml_ffi_method_SpillOriginal_x00__t_Value_r__ha481d31ff723d3facdebacaabf2c233a(arg0 *GoMLRegAllocator, arg1 ID) *Value {
 	return (*GoMLRegAllocator).SpillOriginal(arg0, arg1)
 }
 
@@ -2288,11 +2180,7 @@ func gssa__goml_ffi_method_StackBegin_x00__o___c_bool_q__h49c0b805a5b343aa9f3b29
 	}
 }
 
-func gssa__goml_ffi_method_StackInterference__r__t_ID_r__hd085bdf98d8a5f3088594ecd4329cf8e(arg0 *GoMLStack, arg1 int) []ID {
-	return (*GoMLStack).StackInterference(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_StackTraceEdges_x0___z__o__q__h51ba7d348f08ab68da57ba9f8138a21f(arg0 *GoMLStack, arg1 int) struct{} {
+func gssa__goml_ffi_method_StackTraceEdges_x0___z__o__q__h1328bec6516e1a9eceb93affff0d9700(arg0 *GoMLStack, arg1 ID) struct{} {
 	(*GoMLStack).StackTraceEdges(arg0, arg1)
 	return struct{}{}
 }
@@ -2429,14 +2317,14 @@ func gssa__goml_ffi_method_PassLiteral_x00__o__m__z_bool_ha3243203fdab25391eac68
 	return (*Value).PassLiteral(arg0)
 }
 
-func gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__hc9b73345d3c3e26891da4536ff3f449d(arg0 *GoMLSCCP, arg1 *Value, arg2 *Value, arg3 *Value) *Value {
-	return (*GoMLSCCP).Eval(arg0, arg1, arg2, arg3)
+func gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__h763eb58a8357f8a6b3756beafd60dea8(arg0 *worklist, arg1 *Value, arg2 *Value, arg3 *Value) *Value {
+	return (*worklist).Eval(arg0, arg1, arg2, arg3)
 }
 
-func gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__hddd84ee3917da6232ae5468917bbd36f(arg0 *GoMLSCCP, arg1 *Value) gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 {
+func gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(arg0 *worklist, arg1 *Value) gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 {
 	var result0 int
 	var result1 *Value
-	result0, result1 = (*GoMLSCCP).Get(arg0, arg1)
+	result0, result1 = (*worklist).Get(arg0, arg1)
 	return gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3{
 		_0: result0,
 		_1: result1,
@@ -2461,91 +2349,66 @@ func gssa__goml_ffi_method_SchedFlags_x00__o___c_bool_q__h5f56364b5d4164a11d1240
 	}
 }
 
-func gssa__goml_ffi_method_FlowUnavoidable_x0___z__o__q__h580220e633e1b58f5adc985fd74cfcee(arg0 *GoMLFlowLoop) struct{} {
-	(*GoMLFlowLoop).FlowUnavoidable(arg0)
+func gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h1c55e42be9af087e5093b87121045088(arg0 *sparseMapPos) struct{} {
+	(*sparseMapPos).clear(arg0)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowClear_x00__o_f___z__o__q__hff9addd05ee4a177bfca04517ff4f6e2(arg0 *GoMLFlowSet) struct{} {
-	(*GoMLFlowSet).FlowClear(arg0)
+func gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(arg0 *sparseMapPos, arg1 ID, arg2 int32, arg3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
+	(*sparseMapPos).set(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(arg0 GoMLFlowEntry) gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 {
-	var result0 int
-	var result1 int32
-	var result2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
-	result0, result1, result2 = (GoMLFlowEntry).FlowEntry(arg0)
-	return gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7{
-		_0: result0,
-		_1: result1,
-		_2: result2,
-	}
-}
-
-func gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(arg0 *GoMLFlowSet, arg1 int, arg2 int32, arg3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
-	(*GoMLFlowSet).FlowSet(arg0, arg1, arg2, arg3)
-	return struct{}{}
-}
-
-func gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__h3ea8abddee1570364ff50b4a4619f689(arg0 *GoMLRegFlow, arg1 *Block, arg2 *GoMLFlowSet) struct{} {
+func gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__hd5cf5ff8ca521f37ffd17e64b2b488bb(arg0 *GoMLRegFlow, arg1 *Block, arg2 *sparseMapPos) struct{} {
 	(*GoMLRegFlow).FlowSave(arg0, arg1, arg2)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowDistance_x00_____m__z_i32_hb009d8c6d7e275bfbff0bd279c488cb6(arg0 *Block, arg1 *Block) int32 {
-	return (*Block).FlowDistance(arg0, arg1)
+func gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_h00449f22ef06a190774645be13e4647d(arg0 *Block, arg1 *Block) int32 {
+	return branchDistance(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_FlowSize_x00__o_ff_m__z_isize_ha20407633827610c8edb6e1ba7f51a30(arg0 *GoMLFlowSet) int {
-	return (*GoMLFlowSet).FlowSize(arg0)
+func gssa__goml_ffi_method_size_x00__o_ffi_p__m__z_isize_hd60d2c78de9c2328c70ec1376927f9e8(arg0 *sparseMapPos) int {
+	return (*sparseMapPos).size(arg0)
 }
 
-func gssa__goml_ffi_method_FlowRemove_x00__o____z__o__q__h35d2e52de4cc189e58aa2370a4f86b63(arg0 *GoMLFlowSet, arg1 int) struct{} {
-	(*GoMLFlowSet).FlowRemove(arg0, arg1)
+func gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h917bf2f282ac8fb69930ff3c864b4081(arg0 *sparseMapPos, arg1 ID) struct{} {
+	(*sparseMapPos).remove(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_FlowAdjust_x00__o__m__z_isize_hb80fb15ba782ec5170ee9e19ab5fa954(arg0 *GoMLFlowSet, arg1 int, arg2 int32) int {
-	return (*GoMLFlowSet).FlowAdjust(arg0, arg1, arg2)
+func gssa__goml_ffi_method_FlowAdjust_x00__o__sa_r__t_ID_h28f26a2cf22f59d171eb1ec142971143(arg0 *sparseMapPos, arg1 int, arg2 int32) ID {
+	return (*sparseMapPos).FlowAdjust(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_FlowRemat_x00__o_f__m__z_bool_hb633f208d9498be29e0ae308009ae705(arg0 *GoMLRegFlow, arg1 int) bool {
-	return (*GoMLRegFlow).FlowRemat(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_FlowAt_x00__o_ffi___t_XPos_q__h5b8fadc85096ba203202ca6e3074870e(arg0 *GoMLFlowSet, arg1 int) gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 {
-	var result0 int
+func gssa__goml_ffi_method_FlowAt_x00__o_ffi___t_XPos_q__h223965e7cd395f0019d18c9e59f92387(arg0 *sparseMapPos, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h5ff20060de7d1cca7f664d402b570282_dc3ef4161123af7 {
+	var result0 ID
 	var result1 int32
 	var result2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
-	result0, result1, result2 = (*GoMLFlowSet).FlowAt(arg0, arg1)
-	return gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7{
+	result0, result1, result2 = (*sparseMapPos).FlowAt(arg0, arg1)
+	return gssa_Tuple3_80_goml_go_type_Go__24c_h5ff20060de7d1cca7f664d402b570282_dc3ef4161123af7{
 		_0: result0,
 		_1: result1,
 		_2: result2,
 	}
 }
 
-func gssa__goml_ffi_method_FlowDepthOrder_x00_Loop_r__r__h2b7c75198f0055f0e5de12eec885780c(arg0 *GoMLRegFlow) []*GoMLFlowLoop {
+func gssa__goml_ffi_method_FlowDepthOrder_x00_loop_r__r__h8334ad4244cdd2dc6856ac790abda3c5(arg0 *GoMLRegFlow) []*loop {
 	return (*GoMLRegFlow).FlowDepthOrder(arg0)
 }
 
-func gssa__goml_ffi_method_FlowIn_x00__o_ffi__owEntry_r__h9ae23d253ca9c893c8ef41f7d451a877(arg0 *GoMLRegFlow, arg1 *GoMLFlowLoop) []GoMLFlowEntry {
+func gssa__goml_ffi_method_FlowIn_x00__o_ffi__iveInfo_r__h0c310537310c26d49cc4b605c3796def(arg0 *GoMLRegFlow, arg1 *loop) []liveInfo {
 	return (*GoMLRegFlow).FlowIn(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__hfb653e2b042ac302b7bc48b3c2df4804(arg0 *GoMLFlowSet, arg1 int) gssa_Tuple2_5int32_4bool {
+func gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__h51a46741cad99f194962c13c9e643e9f(arg0 *sparseMapPos, arg1 ID) gssa_Tuple2_5int32_4bool {
 	var result0 int32
 	var result1 bool
-	result0, result1 = (*GoMLFlowSet).FlowGet(arg0, arg1)
+	result0, result1 = (*sparseMapPos).FlowGet(arg0, arg1)
 	return gssa_Tuple2_5int32_4bool{
 		_0: result0,
 		_1: result1,
 	}
-}
-
-func gssa__goml_ffi_method_FlowOuter_x00__o_f_lowLoop_r__ha6c88e78a22f5ddb497d0116f24ffa6c(arg0 *GoMLFlowLoop) *GoMLFlowLoop {
-	return (*GoMLFlowLoop).FlowOuter(arg0)
 }
 
 func gssa__goml_ffi_method_FlowStartDesired_x___z__o__q__ha7c470f9f04a867d145cd98d474e34e6(arg0 *GoMLRegAllocator, arg1 *Block) struct{} {
@@ -2557,15 +2420,11 @@ func gssa__goml_ffi_method_FlowMerge_x00__o_f__m__z_bool_h4a3c8a5b5de758c1b6eb96
 	return (*GoMLRegAllocator).FlowMerge(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_NextUse_x00__o_ffi_m__z_isize_hb786433016d8eff1b25ef057e946f109(arg0 *GoMLRegAllocator, arg1 *Value) int {
-	return (*GoMLRegAllocator).NextUse(arg0, arg1)
-}
-
 func gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(arg0 *Value) bool {
 	return (*Value).RegFixed(arg0)
 }
 
-func gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hdd1f76521bc5b18b4b85bbf109096779(arg0 *GoMLRegAllocator, arg1 uint64) struct{} {
+func gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hc2660c6dae5d1542e382102c2fd4808e(arg0 *GoMLRegAllocator, arg1 regMask) struct{} {
 	(*GoMLRegAllocator).Forget(arg0, arg1)
 	return struct{}{}
 }
@@ -2575,21 +2434,11 @@ func gssa__goml_ffi_method_WantList_x00__o_ff___z__o__q__h817647bd8d04887f8881fd
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Input_x00__o_go_l__e_c_u64_q__ha71e72ec3f77bf4431f4036c37fa7fba(arg0 GoMLRegSpec, arg1 int) gssa_Tuple2_3int_6uint64 {
-	var result0 int
-	var result1 uint64
-	result0, result1 = (GoMLRegSpec).Input(arg0, arg1)
-	return gssa_Tuple2_3int_6uint64{
-		_0: result0,
-		_1: result1,
-	}
-}
-
-func gssa__goml_ffi_method_RegResult_x00__o_f_m__z_isize_hb87c557f890d40af0971b9df30045213(arg0 *Value, arg1 int) int {
+func gssa__goml_ffi_method_RegResult_x00__o_f_t_register_h50ddd7bb78da07623a91704bfbcd92b5(arg0 *Value, arg1 int) register {
 	return (*Value).RegResult(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_RegPair_x00__o_ffi_m__z_isize_h9feb8b1e6d99a404fff90696fb92b678(arg0 *Value, arg1 int) int {
+func gssa__goml_ffi_method_RegPair_x00__o_ffi_t_register_h7528b91a451165a87ae0b602b48b11eb(arg0 *Value, arg1 int) register {
 	return (*Value).RegPair(arg0, arg1)
 }
 
@@ -2615,18 +2464,8 @@ func gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f3007
 	return (*GoMLRegAllocator).InPrefs(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_LiveAfter_x00__o_f__m__z_bool_h751f882d525b83f6e2bd04d34c7c35a9(arg0 *GoMLRegAllocator, arg1 *Value) bool {
-	return (*GoMLRegAllocator).LiveAfter(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(arg0 GoMLRegSpec, arg1 int) gssa_Tuple2_3int_6uint64 {
-	var result0 int
-	var result1 uint64
-	result0, result1 = (GoMLRegSpec).Output(arg0, arg1)
-	return gssa_Tuple2_3int_6uint64{
-		_0: result0,
-		_1: result1,
-	}
+func gssa__goml_ffi_method_liveAfterCurrentIn__m__z_bool_hae5340f7ceaa114ae08f4e7e2e3182db(arg0 *regAllocState, arg1 *Value) bool {
+	return (*regAllocState).liveAfterCurrentInstruction(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_OutPrefs_x00__o_ff_RegChoices_h387e1d7ae5cb41cfd511f97f4169f388(arg0 *GoMLRegAllocator, arg1 int) GoMLRegChoices {
@@ -2647,7 +2486,7 @@ func gssa__goml_ffi_method_ClearOutputs_x00_____z__o__q__h80c4c8133b1d352e3576a1
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_SetTemp_x00__o_ffi___z__o__q__hdff3a0083a738a0ac6d370c617ca00cd(arg0 *GoMLRegAllocator, arg1 *Value, arg2 int) struct{} {
+func gssa__goml_ffi_method_SetTemp_x00__o_ffi___z__o__q__h2caafea466497f1cfadb71b238439727(arg0 *GoMLRegAllocator, arg1 *Value, arg2 register) struct{} {
 	(*GoMLRegAllocator).SetTemp(arg0, arg1, arg2)
 	return struct{}{}
 }
@@ -2662,11 +2501,11 @@ func gssa__goml_ffi_method_SetResults_x00__o____z__o__q__h4bbf10397da05b47872968
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_ResultAt_x00__o_ff_m__z_isize_h00a981f6c7444d984b17bdc043129d5c(arg0 *GoMLRegAllocator, arg1 int) int {
+func gssa__goml_ffi_method_ResultAt_x00__o_ff_t_register_hdf8d5409dc743f63130025358a0c9b17(arg0 *GoMLRegAllocator, arg1 int) register {
 	return (*GoMLRegAllocator).ResultAt(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__hafeeac61b4dcd6b26c102b9d0adf853c(arg0 *GoMLRegAllocator, arg1 int, arg2 int) struct{} {
+func gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__h423dcf7626245c71c034fad7a3c15f3d(arg0 *GoMLRegAllocator, arg1 int, arg2 register) struct{} {
 	(*GoMLRegAllocator).Result(arg0, arg1, arg2)
 	return struct{}{}
 }
@@ -2695,8 +2534,12 @@ func gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d7
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Materialize_x00__o_t_Value_r__h8ff8958a9a2289953a96f4ba5b1ee15a(arg0 *GoMLRegAllocator, arg1 *Value, arg2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
-	return (*GoMLRegAllocator).Materialize(arg0, arg1, arg2)
+func gssa__goml_ffi_method_isGReg_x00__o_ffi___m__z_bool_hcb4164e76e146914165c4e6e0507af64(arg0 *regAllocState, arg1 register) bool {
+	return (*regAllocState).isGReg(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_copyIntoWithXPos_x_t_Value_r__he9f70f096871970c641172197a82cdcd(arg0 *Value, arg1 *Block, arg2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
+	return (*Value).copyIntoWithXPos(arg0, arg1, arg2)
 }
 
 func gssa__goml_ffi_method_SpillSpan_x00__o_f_2_c_i32_q__h31d7c20e6413638f0629952a75150b53(arg0 *GoMLRegAllocator, arg1 *Block) gssa_Tuple2_5int32_5int32 {
@@ -2730,21 +2573,9 @@ func gssa__goml_ffi_method_SpillSibling_x00___t_Block_r__h0ef6dd02a9f44b8264976b
 	return (*GoMLRegAllocator).SpillSibling(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_StackOutgoing_x00__r__t_ID_r__hb4f3c0084f35857e4cb8931e863e66ae(arg0 *GoMLRegAllocator, arg1 *Block) []ID {
-	return (*GoMLRegAllocator).StackOutgoing(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(arg0 *GoMLStack, arg1 int) bool {
-	return (*GoMLStack).StackNeed(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__hd285146ad1fb33415cac435cbe63b920(arg0 *GoMLStack, arg1 int, arg2 *Block, arg3 bool) struct{} {
+func gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__h9bb9c0202c6c0ebb7c15feb3cc48a338(arg0 *GoMLStack, arg1 ID, arg2 *Block, arg3 bool) struct{} {
 	(*GoMLStack).StackUse(arg0, arg1, arg2, arg3)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_StackSpilled_x00___t_Value_r__h3eafcda1dfe5c52707b3f4445c9ae62c(arg0 *GoMLStack, arg1 int) *Value {
-	return (*GoMLStack).StackSpilled(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2b96cf9ec69(arg0 *GoMLStack, arg1 *Value, arg2 bool, arg3 bool) struct{} {
@@ -2752,7 +2583,7 @@ func gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StackStore_x00__o____z__o__q__h082857edaf38cb3a53c895bdb1c5cd95(arg0 *GoMLStack, arg1 int, arg2 *Value) struct{} {
+func gssa__goml_ffi_method_StackStore_x00__o____z__o__q__haec6df5f97ac284cdbc63479aaaf4f74(arg0 *GoMLStack, arg1 ID, arg2 *Value) struct{} {
 	(*GoMLStack).StackStore(arg0, arg1, arg2)
 	return struct{}{}
 }
@@ -2761,27 +2592,9 @@ func gssa__goml_ffi_method_StackHasHome_x00____m__z_bool_h5937b669d72d5978937c79
 	return (*GoMLStack).StackHasHome(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_StackDefBlock_x00__m__z_isize_h42c214af2d4162ce4ea4d66e22be48fc(arg0 *GoMLStack, arg1 int) int {
-	return (*GoMLStack).StackDefBlock(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_StackUseCount_x00__m__z_isize_ha2f8a5ab9c8b40d687e203e52794e32f(arg0 *GoMLStack, arg1 int) int {
-	return (*GoMLStack).StackUseCount(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__h54d9164bd7d1804ffe57bdf59bbe3429(arg0 *GoMLStack, arg1 *Block, arg2 int) struct{} {
+func gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__hfb57ce58d46cf88fef0b1023908e7f99(arg0 *GoMLStack, arg1 *Block, arg2 ID) struct{} {
 	(*GoMLStack).StackPush(arg0, arg1, arg2)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_StackUseAt_x00__o___c_bool_q__h5acbec2c8398ac63f656e875eda992a1(arg0 *GoMLStack, arg1 int, arg2 int) gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool {
-	var result0 *Block
-	var result1 bool
-	result0, result1 = (*GoMLStack).StackUseAt(arg0, arg1, arg2)
-	return gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool{
-		_0: result0,
-		_1: result1,
-	}
 }
 
 func gssa__goml_ffi_method_StackLiveStart_x00___z__o__q__h881b13aa9c352251fa1a62c124970f83(arg0 *GoMLStack, arg1 *Block) struct{} {
@@ -2789,35 +2602,17 @@ func gssa__goml_ffi_method_StackLiveStart_x00___z__o__q__h881b13aa9c352251fa1a62
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StackArg_x00__o_ff__m__z_bool_ha186ee213bf09b038fcc30775c32ebda(arg0 *GoMLStack, arg1 int) bool {
-	return (*GoMLStack).StackArg(arg0, arg1)
+func gssa__goml_ffi_method_contents_x00__o_ff_r__t_ID_r__h5da138d0eb67f757e8041dd32de5023e(arg0 *sparseSet) []ID {
+	return (*sparseSet).contents(arg0)
 }
 
-func gssa__goml_ffi_method_StackLiveAdd_x00_____z__o__q__h88efe10fd6ab78626dc27ef4dbeaa804(arg0 *GoMLStack, arg1 int) struct{} {
-	(*GoMLStack).StackLiveAdd(arg0, arg1)
-	return struct{}{}
-}
-
-func gssa__goml_ffi_method_StackLiveRemove_x0___z__o__q__hbd5d6a7c63545f473b01e5e66ba98ce8(arg0 *GoMLStack, arg1 int) struct{} {
-	(*GoMLStack).StackLiveRemove(arg0, arg1)
-	return struct{}{}
-}
-
-func gssa__goml_ffi_method_StackLiveSet_x00___r__t_ID_r__h9a2ca53372da68b8f6fd6381eeb27059(arg0 *GoMLStack) []ID {
-	return (*GoMLStack).StackLiveSet(arg0)
-}
-
-func gssa__goml_ffi_method_StackLink_x00__o_f___z__o__q__h7a8d84c66b412755a65e8652512be233(arg0 *GoMLStack, arg1 int, arg2 int) struct{} {
+func gssa__goml_ffi_method_StackLink_x00__o_f___z__o__q__h0b42072b2a2a4f2e3620d4d95b447022(arg0 *GoMLStack, arg1 ID, arg2 ID) struct{} {
 	(*GoMLStack).StackLink(arg0, arg1, arg2)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StackSameType_x00___m__z_bool_hbd9d55a9560b4018684aba1db7e30cc4(arg0 *GoMLStack, arg1 int, arg2 int) bool {
+func gssa__goml_ffi_method_StackSameType_x00___m__z_bool_h5b4169b56f603223c89ed8e8f81e007a(arg0 *GoMLStack, arg1 ID, arg2 ID) bool {
 	return (*GoMLStack).StackSameType(arg0, arg1, arg2)
-}
-
-func gssa__goml_ffi_method_StackNamedSlots_x0_Slot_r__r__h7e88730bc9deea4dbbc3b9df5f09c96e(arg0 *GoMLStack) []*LocalSlot {
-	return (*GoMLStack).StackNamedSlots(arg0)
 }
 
 func gssa__goml_ffi_method_StackCheckArg_x00____z__o__q__h490777c57ce531fb24baeb199adf6f53(arg0 *GoMLStack, arg1 *Value) struct{} {
@@ -2839,7 +2634,7 @@ func gssa__goml_ffi_method_StackSkipName_x00____z__o__q__h4994705a67c2576beb1740
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StackHasName_x00____m__z_bool_h63402c520e46799e56eed49091ac3d49(arg0 *GoMLStack, arg1 int) bool {
+func gssa__goml_ffi_method_StackHasName_x00____m__z_bool_h951ffa045f4d156db375ccafe3de9d92(arg0 *GoMLStack, arg1 ID) bool {
 	return (*GoMLStack).StackHasName(arg0, arg1)
 }
 
@@ -2871,7 +2666,7 @@ func gssa__goml_ffi_method_StackDone_x00__o_f___z__o__q__h9c31a05eee3d1076b94b8d
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_StackCandidate_x00__c_bool_q__h413f51ed3b9c70508b75633498145e77(arg0 *GoMLStack, arg1 int, arg2 *Value) gssa_Tuple2_80_goml_go_type_Go__24c_hc2fd49e1b6f3431221b6f7648360770e_a5d780126_4bool {
+func gssa__goml_ffi_method_StackCandidate_x00__c_bool_q__heeede9fae91d1fff56cce8b8efdb4012(arg0 *GoMLStack, arg1 ID, arg2 *Value) gssa_Tuple2_80_goml_go_type_Go__24c_hc2fd49e1b6f3431221b6f7648360770e_a5d780126_4bool {
 	var result0 LocalSlot
 	var result1 bool
 	result0, result1 = (*GoMLStack).StackCandidate(arg0, arg1, arg2)
@@ -2913,7 +2708,7 @@ func gssa__goml_ffi_method_EdgeTraceSources_x___z__o__q__h9249cf014c294179676440
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeTraceDestinati___z__o__q__h13bdeecd01e59b534c47cf13d21df8e5(arg0 *GoMLRegEdge, arg1 Location, arg2 int) struct{} {
+func gssa__goml_ffi_method_EdgeTraceDestinati___z__o__q__hd4c6f3b0f30970505a08bd355b6519cf(arg0 *GoMLRegEdge, arg1 Location, arg2 ID) struct{} {
 	(*GoMLRegEdge).EdgeTraceDestination(arg0, arg1, arg2)
 	return struct{}{}
 }
@@ -2928,24 +2723,24 @@ func gssa__goml_ffi_method_EdgeHome_x00__o_ff__c_bool_q__h1bb1b59823baec16fc5275
 	}
 }
 
-func gssa__goml_ffi_method_EdgeStart_x00__o_f__t_XPos_q__h1ad0ad860e48bdbd20986221ea105901(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7 {
+func gssa__goml_ffi_method_EdgeStart_x00__o_f__t_XPos_q__h31ab4f1845dce3d472fd66f7e60a9701(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7 {
 	var result0 Location
-	var result1 int
+	var result1 ID
 	var result2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 	result0, result1, result2 = (*GoMLRegEdge).EdgeStart(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7{
+	return gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7{
 		_0: result0,
 		_1: result1,
 		_2: result2,
 	}
 }
 
-func gssa__goml_ffi_method_EdgeSpill_x00__o_f_alue_r__q__h3789964aad50117a36eebe4dd3b763d1(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3 {
+func gssa__goml_ffi_method_EdgeSpill_x00__o_f_alue_r__q__he60affbaa09b795d3cb403f05c406c36(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3 {
 	var result0 Location
-	var result1 int
+	var result1 ID
 	var result2 *Value
 	result0, result1, result2 = (*GoMLRegEdge).EdgeSpill(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3{
+	return gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -2956,17 +2751,17 @@ func gssa__goml_ffi_method_EdgeDominates_x00___m__z_bool_h7c2128d9dff8aeed4b4a31
 	return (*GoMLRegEdge).EdgeDominates(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(arg0 *GoMLRegEdge, arg1 Location, arg2 int, arg3 *Value, arg4 bool, arg5 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
-	(*GoMLRegEdge).EdgeSet(arg0, arg1, arg2, arg3, arg4, arg5)
+func gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(arg0 *GoMLRegEdge, arg1 Location, arg2 ID, arg3 *Value, arg4 bool, arg5 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
+	(*GoMLRegEdge).set(arg0, arg1, arg2, arg3, arg4, arg5)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeEnd_x00__o_ffi_alue_r__q__h10f545c7ae0eba1a24ec55a6093838c7(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3 {
+func gssa__goml_ffi_method_EdgeEnd_x00__o_ffi_alue_r__q__hd0c4a11ee1b562f8da3364aa3eb0d75f(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3 {
 	var result0 Location
-	var result1 int
+	var result1 ID
 	var result2 *Value
 	result0, result1, result2 = (*GoMLRegEdge).EdgeEnd(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3{
+	return gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -2982,12 +2777,12 @@ func gssa__goml_ffi_method_EdgeClearExtra_x00___z__o__q__h49f7231b8cb29fa02b367d
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeExtra_x00__o_f__t_XPos_q__h05deb08941949699734c0e831fae255f(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7 {
+func gssa__goml_ffi_method_EdgeExtra_x00__o_f__t_XPos_q__h847cd7610ac7830bc2da2e859be6776d(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7 {
 	var result0 Location
-	var result1 int
+	var result1 ID
 	var result2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 	result0, result1, result2 = (*GoMLRegEdge).EdgeExtra(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7{
+	return gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -3002,48 +2797,20 @@ func gssa__goml_ffi_method_RewriteNewPhi_x00__t_Value_r__h7e336835a9fbd2cc41dea6
 	return (*Value).RewriteNewPhi(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_Visited_x00__o_ffi__m__z_bool_h7308c97ba7fdd73a8cc540b16c3a4b07(arg0 *GoMLSCCP, arg1 *Value, arg2 int) bool {
-	return (*GoMLSCCP).Visited(arg0, arg1, arg2)
+func gssa__goml_ffi_method_Visited_x00__o_ffi__m__z_bool_h62ae3d41192875cabdb1f7fca1a19ff9(arg0 *worklist, arg1 *Value, arg2 int) bool {
+	return (*worklist).Visited(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_FlowDepth_x00__o_f_m__z_isize_hd874f47113fc3b48029abfd66b1a1851(arg0 *GoMLFlowLoop) int {
-	return (*GoMLFlowLoop).FlowDepth(arg0)
-}
-
-func gssa__goml_ffi_method_NoteSP_x00__o_ffi____z__o__q__h6f260a9a4f6902eb16bb09c8769da307(arg0 *GoMLRegAllocator, arg1 *Value) struct{} {
-	(*GoMLRegAllocator).NoteSP(arg0, arg1)
-	return struct{}{}
-}
-
-func gssa__goml_ffi_method_NoteSB_x00__o_ffi____z__o__q__h30d72efadd51c0243f40763fa343c22c(arg0 *GoMLRegAllocator, arg1 *Value) struct{} {
-	(*GoMLRegAllocator).NoteSB(arg0, arg1)
-	return struct{}{}
-}
-
-func gssa__goml_ffi_method_EntryMasks_x00__o__4_c_u64_q__hebcf15d88599efa225c379aaf456dbc0(arg0 *GoMLRegAllocator) gssa_Tuple2_6uint64_6uint64 {
-	var result0 uint64
-	var result1 uint64
-	result0, result1 = (*GoMLRegAllocator).EntryMasks(arg0)
-	return gssa_Tuple2_6uint64_6uint64{
-		_0: result0,
-		_1: result1,
-	}
-}
-
-func gssa__goml_ffi_method_ForgetEntry_x00__o___z__o__q__h35187bb4ae0c5c67a8bb5e39f157c9a1(arg0 *GoMLRegAllocator, arg1 int) struct{} {
+func gssa__goml_ffi_method_ForgetEntry_x00__o___z__o__q__h12bf29ea68f03bb9b51c93c7d0debadd(arg0 *GoMLRegAllocator, arg1 register) struct{} {
 	(*GoMLRegAllocator).ForgetEntry(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_Cached_x00__o_ffi__t_Value_r__h6ec7deba61962ff6e95c8dee90b08e0e(arg0 *GoMLRegAllocator, arg1 int) *Value {
-	return (*GoMLRegAllocator).Cached(arg0, arg1)
+func gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(arg0 *Block, arg1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, arg2 Op, arg3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, arg4 *Value) *Value {
+	return (*Block).NewValue1(arg0, arg1, arg2, arg3, arg4)
 }
 
-func gssa__goml_ffi_method_Move_x00__o_ffi_p__t_Value_r__h951a8d4480286859a4a0e9fb76a16257(arg0 *GoMLRegAllocator, arg1 *Value, arg2 *Value, arg3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
-	return (*GoMLRegAllocator).Move(arg0, arg1, arg2, arg3)
-}
-
-func gssa__goml_ffi_method_TraceMove_x00__o_f___z__o__q__hff472a2c1f545da75cdbd3eee7af4888(arg0 *GoMLRegAllocator, arg1 *Value, arg2 *Value, arg3 int) struct{} {
+func gssa__goml_ffi_method_TraceMove_x00__o_f___z__o__q__h706fc0be93f27523811b3cb2df8dc365(arg0 *GoMLRegAllocator, arg1 *Value, arg2 *Value, arg3 register) struct{} {
 	(*GoMLRegAllocator).TraceMove(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
@@ -3066,46 +2833,36 @@ func gssa__goml_ffi_method_SpillRegAt_x00__o__alue_r__q__h23f9b43410e8eb85d20333
 	}
 }
 
-func gssa__goml_ffi_method_StackOverlaps_x00___m__z_bool_hfdc54e026d007ead7ce4f6fd64c4f4af(arg0 *GoMLStack, arg1 LocalSlot, arg2 int) bool {
+func gssa__goml_ffi_method_StackOverlaps_x00___m__z_bool_h8d1adf08f102f8162e66082dbbdf2917(arg0 *GoMLStack, arg1 LocalSlot, arg2 ID) bool {
 	return (*GoMLStack).StackOverlaps(arg0, arg1, arg2)
 }
 
-func gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h53238093de8cf8c850b5d738b9b52c3d(arg0 *GoMLRegEdge, arg1 Location) gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 {
-	var result0 int
+func gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h45a0a737877da86d94fe07793b97c54a(arg0 *GoMLRegEdge, arg1 Location) gssa_Tuple2_80_goml_go_type_Go__24c_ha41d4cb96f63ddfab00b02777cb22e25_914eac8d43071c3 {
+	var result0 ID
 	var result1 *Value
 	result0, result1 = (*GoMLRegEdge).EdgeContents(arg0, arg1)
-	return gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3{
+	return gssa_Tuple2_80_goml_go_type_Go__24c_ha41d4cb96f63ddfab00b02777cb22e25_914eac8d43071c3{
 		_0: result0,
 		_1: result1,
 	}
 }
 
-func gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__h6363c71ed1db9c7a54d0b5901fec8972(arg0 *GoMLRegEdge, arg1 int) []*Value {
+func gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__hd9c979d1eab2043b383a0931c2a885c1(arg0 *GoMLRegEdge, arg1 ID) []*Value {
 	return (*GoMLRegEdge).EdgeAvailable(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_EdgeOriginal_x00____c_bool_q__ha07b497a2351da3b018416a2561602e2(arg0 *GoMLRegEdge, arg1 int) gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool {
-	var result0 *Value
-	var result1 bool
-	result0, result1 = (*GoMLRegEdge).EdgeOriginal(arg0, arg1)
-	return gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool{
-		_0: result0,
-		_1: result1,
-	}
-}
-
-func gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(arg0 Location) gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 {
-	var result0 int
+func gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(arg0 Location) gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 {
+	var result0 register
 	var result1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type
 	result0, result1 = GoMLRegEdgeLocation(arg0)
-	return gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750{
+	return gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750{
 		_0: result0,
 		_1: result1,
 	}
 }
 
-func gssa__goml_ffi_method_EdgeErase_x00__o_f___z__o__q__hd7e6d1856168dcc9a7a38b9f6e3f66c5(arg0 *GoMLRegEdge, arg1 Location) struct{} {
-	(*GoMLRegEdge).EdgeErase(arg0, arg1)
+func gssa__goml_ffi_method_erase_x00__o_ffi_p___z__o__q__h9edb623b300d5ee55c1a45174a535dd6(arg0 *GoMLRegEdge, arg1 Location) struct{} {
+	(*GoMLRegEdge).erase(arg0, arg1)
 	return struct{}{}
 }
 
@@ -3119,7 +2876,7 @@ func gssa__goml_ffi_method_EdgeNoSource_x00_____z__o__q__h33fd51a22a1637dcd7c46f
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeTraceMove_x00____z__o__q__h020fbc308caa3d53916a5d306878fd64(arg0 *GoMLRegEdge, arg1 Location, arg2 int, arg3 *Value) struct{} {
+func gssa__goml_ffi_method_EdgeTraceMove_x00____z__o__q__h413d972e9f091b6af19e2d8b17f30576(arg0 *GoMLRegEdge, arg1 Location, arg2 ID, arg3 *Value) struct{} {
 	(*GoMLRegEdge).EdgeTraceMove(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
@@ -3134,11 +2891,7 @@ func gssa__goml_ffi_method_EdgeUseCopy_x00__o___z__o__q__he1949abe4baf6b0ed4da66
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(arg0 *GoMLRegEdge, arg1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, arg2 int, arg3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, arg4 *Value) *Value {
-	return (*GoMLRegEdge).EdgeNew(arg0, arg1, arg2, arg3, arg4)
-}
-
-func gssa__goml_ffi_method_EdgeTraceCycle_x00___z__o__q__h320a796d70b3c36fc2a51078ec5a4b7d(arg0 *GoMLRegEdge, arg1 Location, arg2 int, arg3 *Value) struct{} {
+func gssa__goml_ffi_method_EdgeTraceCycle_x00___z__o__q__h4858aa79b83b78f5b2447b42f8328e4f(arg0 *GoMLRegEdge, arg1 Location, arg2 ID, arg3 *Value) struct{} {
 	(*GoMLRegEdge).EdgeTraceCycle(arg0, arg1, arg2, arg3)
 	return struct{}{}
 }
@@ -3151,45 +2904,13 @@ func gssa__goml_ffi_method_PtrTo_x00__o_ffi_p__t_Type_r__he0f8fe29429966937509f7
 	return (*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type).PtrTo(arg0)
 }
 
-func gssa__goml_ffi_method_EdgeOutputs_x00__o___m__z_u64_h5652587657da66e16093d6d7a21d584b(arg0 *GoMLRegEdge, arg1 *Value) uint64 {
-	return (*GoMLRegEdge).EdgeOutputs(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_EdgeMaterialize_x0_t_Value_r__hd7514413777fbab5b4883d3d56b817fd(arg0 *GoMLRegEdge, arg1 *Value, arg2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
-	return (*GoMLRegEdge).EdgeMaterialize(arg0, arg1, arg2)
-}
-
-func gssa__goml_ffi_method_EdgeMasks_x00__o_f_4_c_u64_q__h341a06f95b61de4968fab8bc3e36dc38(arg0 *GoMLRegEdge, arg1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type) gssa_Tuple5_6uint64_6uint64_6uint64_6uint64_6uint64 {
-	var result0 uint64
-	var result1 uint64
-	var result2 uint64
-	var result3 uint64
-	var result4 uint64
-	result0, result1, result2, result3, result4 = (*GoMLRegEdge).EdgeMasks(arg0, arg1)
-	return gssa_Tuple5_6uint64_6uint64_6uint64_6uint64_6uint64{
-		_0: result0,
-		_1: result1,
-		_2: result2,
-		_3: result3,
-		_4: result4,
-	}
-}
-
-func gssa__goml_ffi_method_EdgeCachedCount_x0_m__z_isize_ha3e6efbc25ee63140558602a03247e5c(arg0 *GoMLRegEdge) int {
-	return (*GoMLRegEdge).EdgeCachedCount(arg0)
-}
-
-func gssa__goml_ffi_method_EdgeNoRegister_x00___z__o__q__h5b8837834dc8956795db14de34d8219f(arg0 *GoMLRegEdge, arg1 uint64) struct{} {
+func gssa__goml_ffi_method_EdgeNoRegister_x00___z__o__q__h4f80414204852a6c68ee5e6199b0713b(arg0 *GoMLRegEdge, arg1 regMask) struct{} {
 	(*GoMLRegEdge).EdgeNoRegister(arg0, arg1)
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h8b3186efb66b87bcd2414483f1dac7b0(arg0 *GoMLRegEdge, arg1 int) Location {
+func gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h38c365445b0a6aceeea1708c994cebcf(arg0 *GoMLRegEdge, arg1 register) Location {
 	return (*GoMLRegEdge).EdgeRegister(arg0, arg1)
-}
-
-func gssa__goml_ffi_method_EdgeCachedID_x00___m__z_isize_h99a18deb14e5234b9675a5aaf1cc9748(arg0 *GoMLRegEdge, arg1 int) int {
-	return (*GoMLRegEdge).EdgeCachedID(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_EdgeSlot_x00__o_ff_t_Location_h6c4a50c58f521513401121c8071859f2(arg0 *GoMLRegEdge, arg1 *Value) Location {
@@ -3989,6 +3710,41 @@ func gssa_vec_set___goml_m_Vec__17gssa_p_ir_p_CPUFlow(vec *gssa__goml_vec__goml_
 	return struct{}{}
 }
 
+type gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__ struct {
+	items []register
+}
+
+func gssa_vec_new___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__() *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__ {
+	return &gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__{
+		items: nil,
+	}
+}
+
+func gssa_vec_push___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__, elem register) struct{} {
+	vec.items = append(vec.items, elem)
+	return struct{}{}
+}
+
+func gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__, index int) register {
+	return vec.items[index]
+}
+
+func gssa_vec_set___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__, index int, value register) struct{} {
+	vec.items[index] = value
+	return struct{}{}
+}
+
+func gssa_vec_truncate___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__, new_len int) struct{} {
+	if new_len < 0 {
+		panic("negative vector length")
+	}
+	if new_len < int(len(vec.items)) {
+		clear(vec.items[new_len:int(len(vec.items))])
+		vec.items = vec.items[0:new_len]
+	}
+	return struct{}{}
+}
+
 type gssa__goml_vec__goml_m_Option____gssa_p_ir_p_RegisterId struct {
 	items []gssa__goml_m_Option____gssa_p_ir_p_RegisterId
 }
@@ -4059,6 +3815,40 @@ func gssa_vec_len__Vec_16Tuple2_3int_3int(vec *gssa__goml_vec_Tuple2_3int_3int) 
 }
 
 func gssa_vec_truncate__Vec_16Tuple2_3int_3int(vec *gssa__goml_vec_Tuple2_3int_3int, new_len int) struct{} {
+	if new_len < 0 {
+		panic("negative vector length")
+	}
+	if new_len < int(len(vec.items)) {
+		clear(vec.items[new_len:int(len(vec.items))])
+		vec.items = vec.items[0:new_len]
+	}
+	return struct{}{}
+}
+
+type gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ struct {
+	items []ID
+}
+
+func gssa_vec_with_capacity___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(capacity int) *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ {
+	return &gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__{
+		items: make([]ID, 0, capacity),
+	}
+}
+
+func gssa_vec_push___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__, elem ID) struct{} {
+	vec.items = append(vec.items, elem)
+	return struct{}{}
+}
+
+func gssa_vec_get___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__, index int) ID {
+	return vec.items[index]
+}
+
+func gssa_vec_len___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__) int {
+	return int(len(vec.items))
+}
+
+func gssa_vec_truncate___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(vec *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__, new_len int) struct{} {
 	if new_len < 0 {
 		panic("negative vector length")
 	}
@@ -4463,27 +4253,10 @@ type gssa_Tuple5_80Slice_80_goml_go_poin_h8bc574b61bcd4469bcf31da76b99eb88_dc3ef
 	_4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 }
 
-type gssa_Tuple2_80_goml_go_pointer_GoPo_h811705f580a21bc598659065f703eb9b_be92b10cff8b7d1 struct {
-	_0 *GoMLFlowSet
-	_1 *GoMLFlowSet
-}
-
-type gssa_Tuple3_6uint64_4bool_4bool struct {
-	_0 uint64
-	_1 bool
-	_2 bool
-}
-
 type gssa_Tuple3_3int_3int_4bool struct {
 	_0 int
 	_1 int
 	_2 bool
-}
-
-type gssa_Tuple3_80_goml_go_pointer_GoPo_hfbba20b7958790499b186b45e4cef188_3_5int32_5int32 struct {
-	_0 *Value
-	_1 int32
-	_2 int32
 }
 
 type gssa_Tuple2_80_goml_go_pointer_GoPo_h584e399cb1de778ad36af73a5918704a_914eac8d43071c3 struct {
@@ -4503,8 +4276,8 @@ type gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914ea
 	_1 *Value
 }
 
-type gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 struct {
-	_0 int
+type gssa_Tuple3_80_goml_go_type_Go__24c_h5ff20060de7d1cca7f664d402b570282_dc3ef4161123af7 struct {
+	_0 ID
 	_1 int32
 	_2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 }
@@ -4512,11 +4285,6 @@ type gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef
 type gssa_Tuple2_5int32_4bool struct {
 	_0 int32
 	_1 bool
-}
-
-type gssa_Tuple2_3int_6uint64 struct {
-	_0 int
-	_1 uint64
 }
 
 type gssa_Tuple2_80_goml_go_type_Go__24c_h5a43cb95fdb8965493f8db471ec7b46c_b68badfb5_4bool struct {
@@ -4556,34 +4324,26 @@ type gssa_Tuple2_80_goml_go_type_Go__24c_h1aae8473682751d3cb5ece90bd910acd_e9123
 	_1 bool
 }
 
-type gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7 struct {
+type gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7 struct {
 	_0 Location
-	_1 int
+	_1 ID
 	_2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 }
 
-type gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3 struct {
+type gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3 struct {
 	_0 Location
-	_1 int
+	_1 ID
 	_2 *Value
 }
 
-type gssa_Tuple2_6uint64_6uint64 struct {
-	_0 uint64
-	_1 uint64
+type gssa_Tuple2_80_goml_go_type_Go__24c_ha41d4cb96f63ddfab00b02777cb22e25_914eac8d43071c3 struct {
+	_0 ID
+	_1 *Value
 }
 
-type gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 struct {
-	_0 int
+type gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 struct {
+	_0 register
 	_1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type
-}
-
-type gssa_Tuple5_6uint64_6uint64_6uint64_6uint64_6uint64 struct {
-	_0 uint64
-	_1 uint64
-	_2 uint64
-	_3 uint64
-	_4 uint64
 }
 
 type gssa_ir_p_PortableOpcode struct {
@@ -4813,7 +4573,7 @@ type gssa_ir_p_PlaceSelector struct {
 
 type gssa_ir_p_EdgeMove struct {
 	loc       Location
-	id        int
+	id        ID
 	reference gssa_ir_p_EdgeReference
 	pos       _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
 }
@@ -5940,6 +5700,242 @@ type gssa__goml_m_Option____Vec_l_go_l_cmd_f_compile_f_internal_f_ssa_r__t_Local
 }
 
 const (
+	gssa_ir_p_LiveBlockDefer BlockKind = BlockDefer
+)
+
+const (
+	gssa_ir_p_LiveBlockIf BlockKind = BlockIf
+)
+
+const (
+	gssa_ir_p_LiveBlockInvalid BlockKind = BlockInvalid
+)
+
+const (
+	gssa_ir_p_LiveOpAMD64Zero128 Op = OpAMD64Zero128
+)
+
+const (
+	gssa_ir_p_LiveOpAMD64Zero256 Op = OpAMD64Zero256
+)
+
+const (
+	gssa_ir_p_LiveOpAMD64Zero512 Op = OpAMD64Zero512
+)
+
+const (
+	gssa_ir_p_LiveOpARM64ZERO Op = OpARM64ZERO
+)
+
+const (
+	gssa_ir_p_LiveOpAdd32 Op = OpAdd32
+)
+
+const (
+	gssa_ir_p_LiveOpAdd64 Op = OpAdd64
+)
+
+const (
+	gssa_ir_p_LiveOpAddPtr Op = OpAddPtr
+)
+
+const (
+	gssa_ir_p_LiveOpAddr Op = OpAddr
+)
+
+const (
+	gssa_ir_p_LiveOpArg Op = OpArg
+)
+
+const (
+	gssa_ir_p_LiveOpArgFloatReg Op = OpArgFloatReg
+)
+
+const (
+	gssa_ir_p_LiveOpArgIntReg Op = OpArgIntReg
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoad32 Op = OpAtomicLoad32
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoad64 Op = OpAtomicLoad64
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoad8 Op = OpAtomicLoad8
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoadAcq32 Op = OpAtomicLoadAcq32
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoadAcq64 Op = OpAtomicLoadAcq64
+)
+
+const (
+	gssa_ir_p_LiveOpAtomicLoadPtr Op = OpAtomicLoadPtr
+)
+
+const (
+	gssa_ir_p_LiveOpClosureLECall Op = OpClosureLECall
+)
+
+const (
+	gssa_ir_p_LiveOpConstBool Op = OpConstBool
+)
+
+const (
+	gssa_ir_p_LiveOpCopy Op = OpCopy
+)
+
+const (
+	gssa_ir_p_LiveOpInitMem Op = OpInitMem
+)
+
+const (
+	gssa_ir_p_LiveOpInterLECall Op = OpInterLECall
+)
+
+const (
+	gssa_ir_p_LiveOpInvalid Op = OpInvalid
+)
+
+const (
+	gssa_ir_p_LiveOpIsNonNil Op = OpIsNonNil
+)
+
+const (
+	gssa_ir_p_LiveOpKeepAlive Op = OpKeepAlive
+)
+
+const (
+	gssa_ir_p_LiveOpLOONG64ZERO Op = OpLOONG64ZERO
+)
+
+const (
+	gssa_ir_p_LiveOpLoad Op = OpLoad
+)
+
+const (
+	gssa_ir_p_LiveOpLoadReg Op = OpLoadReg
+)
+
+const (
+	gssa_ir_p_LiveOpLocalAddr Op = OpLocalAddr
+)
+
+const (
+	gssa_ir_p_LiveOpMIPS64ZERO Op = OpMIPS64ZERO
+)
+
+const (
+	gssa_ir_p_LiveOpMove Op = OpMove
+)
+
+const (
+	gssa_ir_p_LiveOpMoveWB Op = OpMoveWB
+)
+
+const (
+	gssa_ir_p_LiveOpNilCheck Op = OpNilCheck
+)
+
+const (
+	gssa_ir_p_LiveOpOffPtr Op = OpOffPtr
+)
+
+const (
+	gssa_ir_p_LiveOpPhi Op = OpPhi
+)
+
+const (
+	gssa_ir_p_LiveOpSB Op = OpSB
+)
+
+const (
+	gssa_ir_p_LiveOpSP Op = OpSP
+)
+
+const (
+	gssa_ir_p_LiveOpSPanchored Op = OpSPanchored
+)
+
+const (
+	gssa_ir_p_LiveOpSelect0 Op = OpSelect0
+)
+
+const (
+	gssa_ir_p_LiveOpSelect1 Op = OpSelect1
+)
+
+const (
+	gssa_ir_p_LiveOpSelectN Op = OpSelectN
+)
+
+const (
+	gssa_ir_p_LiveOpSelectNAddr Op = OpSelectNAddr
+)
+
+const (
+	gssa_ir_p_LiveOpSliceCap Op = OpSliceCap
+)
+
+const (
+	gssa_ir_p_LiveOpSliceLen Op = OpSliceLen
+)
+
+const (
+	gssa_ir_p_LiveOpSlicePtr Op = OpSlicePtr
+)
+
+const (
+	gssa_ir_p_LiveOpStaticLECall Op = OpStaticLECall
+)
+
+const (
+	gssa_ir_p_LiveOpStore Op = OpStore
+)
+
+const (
+	gssa_ir_p_LiveOpStoreReg Op = OpStoreReg
+)
+
+const (
+	gssa_ir_p_LiveOpStoreWB Op = OpStoreWB
+)
+
+const (
+	gssa_ir_p_LiveOpSub32 Op = OpSub32
+)
+
+const (
+	gssa_ir_p_LiveOpSub64 Op = OpSub64
+)
+
+const (
+	gssa_ir_p_LiveOpTailLECall Op = OpTailLECall
+)
+
+const (
+	gssa_ir_p_LiveOpUnknown Op = OpUnknown
+)
+
+const (
+	gssa_ir_p_LiveOpZero Op = OpZero
+)
+
+const (
+	gssa_ir_p_LiveOpZeroWB Op = OpZeroWB
+)
+
+const (
+	gssa_ir_p_RegNone register = noRegister
+)
+
+const (
 	gssa_ir_p_BlockInvalid int = 0
 )
 
@@ -6504,238 +6500,6 @@ const (
 )
 
 const (
-	gssa_ir_p_LiveOpInvalid Op = OpInvalid
-)
-
-const (
-	gssa_ir_p_LiveOpAMD64Zero128 Op = OpAMD64Zero128
-)
-
-const (
-	gssa_ir_p_LiveOpAMD64Zero256 Op = OpAMD64Zero256
-)
-
-const (
-	gssa_ir_p_LiveOpAMD64Zero512 Op = OpAMD64Zero512
-)
-
-const (
-	gssa_ir_p_LiveOpARM64ZERO Op = OpARM64ZERO
-)
-
-const (
-	gssa_ir_p_LiveOpLOONG64ZERO Op = OpLOONG64ZERO
-)
-
-const (
-	gssa_ir_p_LiveOpMIPS64ZERO Op = OpMIPS64ZERO
-)
-
-const (
-	gssa_ir_p_LiveOpAdd32 Op = OpAdd32
-)
-
-const (
-	gssa_ir_p_LiveOpAdd64 Op = OpAdd64
-)
-
-const (
-	gssa_ir_p_LiveOpAddPtr Op = OpAddPtr
-)
-
-const (
-	gssa_ir_p_LiveOpSub32 Op = OpSub32
-)
-
-const (
-	gssa_ir_p_LiveOpSub64 Op = OpSub64
-)
-
-const (
-	gssa_ir_p_LiveOpPhi Op = OpPhi
-)
-
-const (
-	gssa_ir_p_LiveOpCopy Op = OpCopy
-)
-
-const (
-	gssa_ir_p_LiveOpConstBool Op = OpConstBool
-)
-
-const (
-	gssa_ir_p_LiveOpInitMem Op = OpInitMem
-)
-
-const (
-	gssa_ir_p_LiveOpArg Op = OpArg
-)
-
-const (
-	gssa_ir_p_LiveOpArgIntReg Op = OpArgIntReg
-)
-
-const (
-	gssa_ir_p_LiveOpArgFloatReg Op = OpArgFloatReg
-)
-
-const (
-	gssa_ir_p_LiveOpAddr Op = OpAddr
-)
-
-const (
-	gssa_ir_p_LiveOpLocalAddr Op = OpLocalAddr
-)
-
-const (
-	gssa_ir_p_LiveOpSP Op = OpSP
-)
-
-const (
-	gssa_ir_p_LiveOpSB Op = OpSB
-)
-
-const (
-	gssa_ir_p_LiveOpSPanchored Op = OpSPanchored
-)
-
-const (
-	gssa_ir_p_LiveOpLoad Op = OpLoad
-)
-
-const (
-	gssa_ir_p_LiveOpStore Op = OpStore
-)
-
-const (
-	gssa_ir_p_LiveOpMove Op = OpMove
-)
-
-const (
-	gssa_ir_p_LiveOpZero Op = OpZero
-)
-
-const (
-	gssa_ir_p_LiveOpStoreWB Op = OpStoreWB
-)
-
-const (
-	gssa_ir_p_LiveOpMoveWB Op = OpMoveWB
-)
-
-const (
-	gssa_ir_p_LiveOpZeroWB Op = OpZeroWB
-)
-
-const (
-	gssa_ir_p_LiveOpClosureLECall Op = OpClosureLECall
-)
-
-const (
-	gssa_ir_p_LiveOpStaticLECall Op = OpStaticLECall
-)
-
-const (
-	gssa_ir_p_LiveOpInterLECall Op = OpInterLECall
-)
-
-const (
-	gssa_ir_p_LiveOpTailLECall Op = OpTailLECall
-)
-
-const (
-	gssa_ir_p_LiveOpIsNonNil Op = OpIsNonNil
-)
-
-const (
-	gssa_ir_p_LiveOpNilCheck Op = OpNilCheck
-)
-
-const (
-	gssa_ir_p_LiveOpOffPtr Op = OpOffPtr
-)
-
-const (
-	gssa_ir_p_LiveOpSlicePtr Op = OpSlicePtr
-)
-
-const (
-	gssa_ir_p_LiveOpSliceLen Op = OpSliceLen
-)
-
-const (
-	gssa_ir_p_LiveOpSliceCap Op = OpSliceCap
-)
-
-const (
-	gssa_ir_p_LiveOpStoreReg Op = OpStoreReg
-)
-
-const (
-	gssa_ir_p_LiveOpLoadReg Op = OpLoadReg
-)
-
-const (
-	gssa_ir_p_LiveOpUnknown Op = OpUnknown
-)
-
-const (
-	gssa_ir_p_LiveOpKeepAlive Op = OpKeepAlive
-)
-
-const (
-	gssa_ir_p_LiveOpSelect0 Op = OpSelect0
-)
-
-const (
-	gssa_ir_p_LiveOpSelect1 Op = OpSelect1
-)
-
-const (
-	gssa_ir_p_LiveOpSelectN Op = OpSelectN
-)
-
-const (
-	gssa_ir_p_LiveOpSelectNAddr Op = OpSelectNAddr
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoad8 Op = OpAtomicLoad8
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoad32 Op = OpAtomicLoad32
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoad64 Op = OpAtomicLoad64
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoadPtr Op = OpAtomicLoadPtr
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoadAcq32 Op = OpAtomicLoadAcq32
-)
-
-const (
-	gssa_ir_p_LiveOpAtomicLoadAcq64 Op = OpAtomicLoadAcq64
-)
-
-const (
-	gssa_ir_p_LiveBlockInvalid BlockKind = BlockInvalid
-)
-
-const (
-	gssa_ir_p_LiveBlockIf BlockKind = BlockIf
-)
-
-const (
-	gssa_ir_p_LiveBlockDefer BlockKind = BlockDefer
-)
-
-const (
 	gssa_ir_p_PlaceCallCost int = 1
 )
 
@@ -6745,10 +6509,6 @@ const (
 
 const (
 	gssa_ir_p_PlaceExitCost int = 3
-)
-
-const (
-	gssa_ir_p_RegNone int = 255
 )
 
 const (
@@ -7505,11 +7265,6 @@ func gssa_ir_p_capacity(f__0 gssa_ir_p_GenericFunction) int {
 	var t5 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = f__0.graph.values
 	var inline0 int = gssa_vec_len___goml_m_Vec__18gssa_p_ir_p_RawValue(t5)
 	return inline0
-}
-
-func gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_new____T__isize() *gssa__goml_vec_int {
-	var t0 *gssa__goml_vec_int = gssa_vec_new__Vec_3int()
-	return t0
 }
 
 func gssa_ir_p_index(v__0 gssa_ir_p_IntValue) int {
@@ -16873,8 +16628,8 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var tree__0 *GoMLPhiLCA
-	var inline16 *GoMLPhiLCA = nil
+	var tree__0 *lcaRange
+	var inline16 *lcaRange = nil
 	tree__0 = inline16
 	var t1 *Func = (*h__0).f
 	var for_source1 []*Block = (*t1).Blocks
@@ -17022,11 +16777,11 @@ Loop_loop1:
 							var inline2 bool = tree__0 == nil
 							t26 = inline2
 							if t26 {
-								var t39 *GoMLPhiLCA = gssa__goml_ffi_method_PassLCA_x00__o_ffi_LPhiLCA_r__h38032034f2e81f835799fbb389f02d40(h__0)
+								var t39 *lcaRange = gssa__goml_ffi_method_PassLCA_x00__o_ffi_caRange_r__hb8386f2c1140eac3ac7d8c49d1afdea9(h__0)
 								tree__0 = t39
 							} else {
 							}
-							var d__0 *Block = gssa__goml_ffi_method_Find_x00__o_ffi_p__t_Block_r__hae2679e2a20f473d3066eff923a0dba2(tree__0, x0, x2)
+							var d__0 *Block = gssa__goml_ffi_method_Find_x00__o_ffi_p__t_Block_r__h0dae0b5b03cc466c44cdb2a35d80897f(tree__0, x0, x2)
 							var t27 BlockKind = (*d__0).Kind
 							var t28 bool = t27 != gssa_ir_p_LiveBlockIf
 						Shared_k8:
@@ -17660,7 +17415,7 @@ Loop_loop_expr0:
 }
 
 func gssa_ir_p_pass__expand(h__0 *GoMLHost) struct{} {
-	var s__0 *GoMLExpansion = gssa__goml_ffi_method_PassExpansion_x00__pansion_r__hcce073839e900efc16d20266737d0dc5(h__0)
+	var s__0 *expandState = gssa__goml_ffi_method_PassExpansion_x00__ndState_r__h46096827c63f7ea64c9e562038b0d449(h__0)
 	var calls__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
 	var inline11 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
 	calls__0 = inline11
@@ -17729,7 +17484,7 @@ Loop_loop0:
 												var t33 Op = (*t32).Op
 												var t34 bool = t33 == gssa_ir_p_LiveOpSelectN
 												if t34 {
-													gssa__goml_ffi_method_Wide_x00__o_ffi_p____z__o__q__ha9abac0fda06c941b5b778a16e549e3c(s__0, for_item5)
+													gssa__goml_ffi_method_Wide_x00__o_ffi_p____z__o__q__h950102f593c18215c921fb6b22990f9c(s__0, for_item5)
 												} else {
 												}
 											} else {
@@ -17738,14 +17493,14 @@ Loop_loop0:
 													var t36 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item5).Type
 													var t37 bool = gssa__goml_ffi_method_IsMemory_x00__o_ff__m__z_bool_hded110c1895bb5f30f596325f87da94d(t36)
 													if t37 {
-														gssa__goml_ffi_method_MemResult_x00__o_f___z__o__q__h2b37b44b9282d136313f7f83eb6599e3(s__0, for_item5)
+														gssa__goml_ffi_method_MemResult_x00__o_f___z__o__q__h57d72ad6f5bea7cfe742b544921ec140(s__0, for_item5)
 													} else {
 														gssa_vec_push___goml_m_Vec__50GoPoi_h0b6e3920b82056252dbebce0ee7aa6c9__ssa5Value__0__(results__0, for_item5)
 													}
 												} else {
 													var t38 bool = match1 == gssa_ir_p_LiveOpSelectNAddr
 													if t38 {
-														gssa__goml_ffi_method_ResultAddress_x00____z__o__q__h8bf5a2b64902c360d798add9c7524382(s__0, for_item5)
+														gssa__goml_ffi_method_ResultAddress_x00____z__o__q__hd23a433b9bfb1f6297660f45a6dbdb04(s__0, for_item5)
 													} else {
 													}
 												}
@@ -17781,7 +17536,7 @@ Loop_loop1:
 			var for_item3 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(args__0, for_index1)
 			var t18 int = for_index1 + 1
 			for_index1 = t18
-			gssa__goml_ffi_method_Argument_x00__o_ff___z__o__q__h22522581b802b9ad556dac6c9c338042(s__0, for_item3, mem__0)
+			gssa__goml_ffi_method_Argument_x00__o_ff___z__o__q__h298402584b7ea6c073f8b8aeb5222aca(s__0, for_item3, mem__0)
 			continue
 		} else {
 			break Loop_loop1
@@ -17799,7 +17554,7 @@ Loop_loop2:
 			var t15 Op = (*for_item2).Op
 			var t16 bool = t15 != gssa_ir_p_LiveOpInvalid
 			if t16 {
-				gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__h41096a918bc47b1a132a54aad550eae7(s__0, for_item2)
+				gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__hc6485a7b2f66d625a4bbc25920c8c77b(s__0, for_item2)
 				continue
 			} else {
 				continue
@@ -17820,19 +17575,19 @@ Loop_loop3:
 			var match0 Op = (*for_item1).Op
 			var t5 bool = match0 == gssa_ir_p_LiveOpStaticLECall
 			if t5 {
-				gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h367628acdae49d03979800b59378c50b(s__0, for_item1, gssa_ir_p_OpStaticCall, 0)
+				gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__he6baa9b409d36038f4a5080d16e890bd(s__0, for_item1, gssa_ir_p_OpStaticCall, 0)
 			} else {
 				var t7 bool = match0 == gssa_ir_p_LiveOpTailLECall
 				if t7 {
-					gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h367628acdae49d03979800b59378c50b(s__0, for_item1, gssa_ir_p_OpTailCall, 0)
+					gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__he6baa9b409d36038f4a5080d16e890bd(s__0, for_item1, gssa_ir_p_OpTailCall, 0)
 				} else {
 					var t9 bool = match0 == gssa_ir_p_LiveOpClosureLECall
 					if t9 {
-						gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h367628acdae49d03979800b59378c50b(s__0, for_item1, gssa_ir_p_OpClosureCall, 2)
+						gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__he6baa9b409d36038f4a5080d16e890bd(s__0, for_item1, gssa_ir_p_OpClosureCall, 2)
 					} else {
 						var t11 bool = match0 == gssa_ir_p_LiveOpInterLECall
 						if t11 {
-							gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h367628acdae49d03979800b59378c50b(s__0, for_item1, gssa_ir_p_OpInterCall, 1)
+							gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__he6baa9b409d36038f4a5080d16e890bd(s__0, for_item1, gssa_ir_p_OpInterCall, 1)
 						} else {
 						}
 					}
@@ -17852,7 +17607,7 @@ Loop_loop4:
 			var for_item0 *Block = gssa_vec_get___goml_m_Vec__50GoPoin_hbf85b3a2cbf75d1ea17ef227ad0415df__ssa5Block__0__(exits__0, for_index4)
 			var t2 int = for_index4 + 1
 			for_index4 = t2
-			gssa__goml_ffi_method_Exit_x00__o_ffi_p____z__o__q__h4c343670ef57a3d67f6e43fefa9c4646(s__0, for_item0)
+			gssa__goml_ffi_method_Exit_x00__o_ffi_p____z__o__q__h14e81f7422b4c3c3cb4812b43873ffd3(s__0, for_item0)
 			continue
 		} else {
 			break Loop_loop4
@@ -18236,10 +17991,10 @@ Loop_loop0:
 }
 
 func gssa_ir_p_pass__sccp(h__0 *GoMLHost) struct{} {
-	var s__0 *GoMLSCCP = gssa__goml_ffi_method_PassPropagation_x0_oMLSCCP_r__h3e812dac6b06f6610dd4ef7294cc3174(h__0)
+	var s__0 *worklist = gssa__goml_ffi_method_PassPropagation_x0_orklist_r__h023c110b5bb6edb95d79906b58173ab1(h__0)
 Loop_loop_expr0:
 	for {
-		var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool = gssa__goml_ffi_method_NextEdge_x00__o_ff__c_bool_q__hb06b287ec3f4275855713f3540624b09(s__0)
+		var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool = gssa__goml_ffi_method_NextEdge_x00__o_ff__c_bool_q__hd0496e91c83ca58e9ecdcb662afb9463(s__0)
 		var x0 *Block = mtmp0._0
 		var x1 bool = mtmp0._1
 		var t0 bool
@@ -18278,7 +18033,7 @@ Loop_loop_expr0:
 					}
 				}
 				if x1 {
-					gssa__goml_ffi_method_Propagate_x00__o_f___z__o__q__h621bbdc76d9f8905992a33d64c22dfc6(s__0, x0)
+					gssa__goml_ffi_method_Propagate_x00__o_f___z__o__q__h844eb153377d8b30c391569ab0949964(s__0, x0)
 				} else {
 				}
 				continue Loop_loop_expr0
@@ -18286,7 +18041,7 @@ Loop_loop_expr0:
 				break Shared_k0
 			}
 		}
-		var use_value__0 *Value = gssa__goml_ffi_method_NextUse_x00__o_ffi_t_Value_r__h8dc9804b16563b5c86fa24eac895f9da(s__0)
+		var use_value__0 *Value = gssa__goml_ffi_method_NextUse_x00__o_ffi_t_Value_r__h49b83c621b9f1ae0d6ad39c48cf6856d(s__0)
 		var t2 bool
 		var inline0 bool = use_value__0 == nil
 		t2 = inline0
@@ -18301,7 +18056,7 @@ Loop_loop_expr0:
 		gssa_ir_p_propagate__value(s__0, use_value__0)
 		continue
 	}
-	gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h2c75bc3c42eb0a68b33793336c6a5ea7(s__0)
+	gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h06fb8c9d5b1da924273ce215003ce984(s__0)
 	return struct{}{}
 }
 
@@ -20458,8 +20213,8 @@ Loop_loop0:
 						var t18 bool = t15 != t17
 						if t18 {
 							var t19 *Block = (*tuple__0).Block
-							var t__0 *Value = gssa__goml_ffi_method_PlaceCopyInto_x00__t_Value_r__h4b1fe34f40cb0078c6923ee460c3ae39(for_item1, t19)
-							gssa__goml_ffi_method_PlaceCopyOf_x00__o___z__o__q__hf99aaea77f30ce267c308bbd9fd5de8d(for_item1, t__0)
+							var t__0 *Value = gssa__goml_ffi_method_copyInto_x00__o_ff_t_Value_r__h7232f4e3392a0fddef25283a0e682b6a(for_item1, t19)
+							gssa__goml_ffi_method_copyOf_x00__o_ffi____z__o__q__h55818d9323d434c27cbd0b8649ff80e0(for_item1, t__0)
 							func(p0 map[gssa_ir_p_PlaceSelector]*Value, p1 gssa_ir_p_PlaceSelector, p2 *Value) struct{} {
 								p0[p1] = p2
 								return struct{}{}
@@ -20477,7 +20232,7 @@ Loop_loop0:
 					var t12 ID = (*for_item1).ID
 					var t13 bool = t11 != t12
 					if t13 {
-						gssa__goml_ffi_method_PlaceCopyOf_x00__o___z__o__q__hf99aaea77f30ce267c308bbd9fd5de8d(for_item1, commute_field0)
+						gssa__goml_ffi_method_copyOf_x00__o_ffi____z__o__q__h55818d9323d434c27cbd0b8649ff80e0(for_item1, commute_field0)
 						continue
 					} else {
 						continue
@@ -20834,7 +20589,7 @@ Loop_loop0:
 							var t8 int = for_index2 + 1
 							for_index2 = t8
 							var a__0 *Value = args__0[for_item2]
-							var t9 bool = gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(a__0)
+							var t9 bool = gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(a__0)
 							if t9 {
 								var inline0 []Edge = (*for_item0).Preds
 								var inline1 Edge = inline0[for_item2]
@@ -20850,7 +20605,7 @@ Loop_loop0:
 								var t12 ID = (*x0).ID
 								var t13 bool = t11 != t12
 								if t13 {
-									var t14 *Value = gssa__goml_ffi_method_PlaceCopyInto_x00__t_Value_r__h4b1fe34f40cb0078c6923ee460c3ae39(a__0, x0)
+									var t14 *Value = gssa__goml_ffi_method_copyInto_x00__o_ff_t_Value_r__h7232f4e3392a0fddef25283a0e682b6a(a__0, x0)
 									gssa__goml_ffi_method_SetArg_x00__o_ffi____z__o__q__h86268ac882ad8aa78e8c599e61dcead1(for_item1, for_item2, t14)
 									continue
 								} else {
@@ -21687,7 +21442,7 @@ Loop_loop0:
 								break Shared_inline_join0
 							}
 						}
-						var inline5 bool = gssa__goml_ffi_method_SchedClobber_x00____m__z_bool_h9ac5768dca62ea85ff3a14ecc2621c94(for_item3)
+						var inline5 bool = gssa__goml_ffi_method_clobbersFlags_x00___m__z_bool_hd4fae7b63e447a27f00eb6f113b29627(for_item3)
 					Shared_inline_join1:
 						for {
 							if inline5 {
@@ -21805,33 +21560,32 @@ func gssa_ir_p_pass__regalloc(h__0 *GoMLHost) struct{} {
 	}
 	var t2 *Func = (*h__0).f
 	var t3 *Block = (*t2).Entry
-	var t4 ID = (*t3).ID
-	var entry__0 int = int(ID(t4))
-	var t5 *Func = (*h__0).f
-	var t6 []*Block = (*t5).Blocks
-	var t7 *Block = t6[0]
-	var t8 ID = (*t7).ID
-	var t9 int = int(ID(t8))
-	var t10 bool = entry__0 != t9
-	if t10 {
-		gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, entry__0, -1, "entry block must be first")
+	var entry__0 ID = (*t3).ID
+	var t4 *Func = (*h__0).f
+	var t5 []*Block = (*t4).Blocks
+	var t6 *Block = t5[0]
+	var t7 ID = (*t6).ID
+	var t8 bool = entry__0 != t7
+	if t8 {
+		var t78 int = int(ID(entry__0))
+		gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, t78, -1, "entry block must be first")
 	} else {
 	}
 	var phis__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h7dee2b3b2a2a854b43cc0ee36a651104_a_r__t_Value_r_()
-	var regs__0 *gssa__goml_vec_int = gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_new____T__isize()
+	var regs__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h339764696c0875f11d2926aeff7160d4_a_r__t_register()
 	var body__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h7dee2b3b2a2a854b43cc0ee36a651104_a_r__t_Value_r_()
 	var saved__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h7dee2b3b2a2a854b43cc0ee36a651104_a_r__t_Value_r_()
-	var t11 *regAllocState = (*s__0).s
-	var for_source0 []*Block = (*t11).visitOrder
+	var t9 *regAllocState = (*s__0).s
+	var for_source0 []*Block = (*t9).visitOrder
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t27 bool = for_index0 < for_limit0
-		if t27 {
+		var t25 bool = for_index0 < for_limit0
+		if t25 {
 			var for_item3 *Block = for_source0[for_index0]
-			var t28 int = for_index0 + 1
-			for_index0 = t28
+			var t26 int = for_index0 + 1
+			for_index0 = t26
 			gssa_ir_p_reg__liveness(s__0, for_item3)
 			gssa__goml_m_inherent_i_Vec_i_Vec_l_h8cd7ce6f118bb5c9e94e04bae3f5b961_a_r__t_Value_r_(phis__0, 0)
 			gssa__goml_m_inherent_i_Vec_i_Vec_l_h8cd7ce6f118bb5c9e94e04bae3f5b961_a_r__t_Value_r_(body__0, 0)
@@ -21840,24 +21594,24 @@ Loop_loop0:
 			var for_index4 int = 0
 		Loop_loop4:
 			for {
-				var t67 bool = for_index4 < for_limit4
-				if t67 {
+				var t68 bool = for_index4 < for_limit4
+				if t68 {
 					var for_item11 *Value = for_source3[for_index4]
-					var t68 int = for_index4 + 1
-					for_index4 = t68
-					var t69 Op = (*for_item11).Op
-					var t70 bool = t69 == gssa_ir_p_LiveOpPhi
-					if t70 {
-						var t71 int
-						var inline30 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
-						t71 = inline30
-						var t72 bool = t71 != 0
-						if t72 {
-							var t73 ID = (*for_item3).ID
-							var t74 int = int(ID(t73))
-							var t75 ID = (*for_item11).ID
-							var t76 int = int(ID(t75))
-							gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, t74, t76, "phi outside block prefix")
+					var t69 int = for_index4 + 1
+					for_index4 = t69
+					var t70 Op = (*for_item11).Op
+					var t71 bool = t70 == gssa_ir_p_LiveOpPhi
+					if t71 {
+						var t72 int
+						var inline32 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
+						t72 = inline32
+						var t73 bool = t72 != 0
+						if t73 {
+							var t74 ID = (*for_item3).ID
+							var t75 int = int(ID(t74))
+							var t76 ID = (*for_item11).ID
+							var t77 int = int(ID(t76))
+							gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, t75, t77, "phi outside block prefix")
 						} else {
 						}
 						gssa_vec_push___goml_m_Vec__50GoPoi_h0b6e3920b82056252dbebce0ee7aa6c9__ssa5Value__0__(phis__0, for_item11)
@@ -21871,46 +21625,49 @@ Loop_loop0:
 				}
 			}
 			gssa__goml_ffi_method_PassResize_x00__o____z__o__q__hf986866a79c0ecee40fde8b0567cd6aa(for_item3, 0)
-			var t29 ID = (*for_item3).ID
-			var t30 int = int(ID(t29))
-			var t31 bool = t30 == entry__0
+			var t27 ID = (*for_item3).ID
+			var t28 bool = t27 == entry__0
 			var jp0 bool
-			if t31 {
+			if t28 {
 				jp0 = true
 			} else {
-				var t64 []Edge = (*for_item3).Preds
-				var t65 int
-				var inline28 int = len(t64)
-				t65 = inline28
-				var t66 bool = t65 == 1
-				jp0 = t66
+				var t65 []Edge = (*for_item3).Preds
+				var t66 int
+				var inline30 int = len(t65)
+				t66 = inline30
+				var t67 bool = t66 == 1
+				jp0 = t67
 			}
 			if jp0 {
-				var t57 int
-				var inline27 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
-				t57 = inline27
-				var t58 bool = t57 != 0
-				if t58 {
-					var t62 ID = (*for_item3).ID
-					var t63 int = int(ID(t62))
-					gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, t63, -1, "phi without a merge")
+				var t54 int
+				var inline29 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
+				t54 = inline29
+				var t55 bool = t54 != 0
+				if t55 {
+					var t63 ID = (*for_item3).ID
+					var t64 int = int(ID(t63))
+					gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, t64, -1, "phi without a merge")
 				} else {
 				}
-				var t59 ID = (*for_item3).ID
-				var t60 int = int(ID(t59))
-				var t61 bool = t60 != entry__0
-				if t61 {
-					var inline21 int = 0
-					var inline22 []Edge = (*for_item3).Preds
-					var inline23 Edge = inline22[inline21]
-					var inline24 *Block = inline23.b
-					var inline25 int = inline23.i
-					var inline26 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
-						_0: inline24,
-						_1: inline25,
+				var t56 ID = (*for_item3).ID
+				var t57 bool = t56 != entry__0
+				if t57 {
+					var inline23 int = 0
+					var inline24 []Edge = (*for_item3).Preds
+					var inline25 Edge = inline24[inline23]
+					var inline26 *Block = inline25.b
+					var inline27 int = inline25.i
+					var inline28 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
+						_0: inline26,
+						_1: inline27,
 					}
-					var x0 *Block = inline26._0
-					gssa__goml_ffi_method_Inherit_x00__o_ffi___z__o__q__h4007c7fd82ca01e4d2a778fc05e33610(s__0, x0)
+					var x0 *Block = inline28._0
+					var t58 *regAllocState = (*s__0).s
+					var t59 *regAllocState = (*s__0).s
+					var t60 [][]endReg = (*t59).endRegs
+					var t61 ID = (*x0).ID
+					var t62 []endReg = t60[t61]
+					gssa__goml_ffi_method_setState_x00__o_ff___z__o__q__h906f71e4374664de504d1ec59301621f(t58, t62)
 					gssa_ir_p_reg__prune(s__0, 0)
 				} else {
 				}
@@ -21921,29 +21678,29 @@ Loop_loop0:
 			var for_limit5 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(phis__0)
 		Loop_loop5:
 			for {
-				var t54 bool = for_index5 < for_limit5
-				if t54 {
+				var t51 bool = for_index5 < for_limit5
+				if t51 {
 					var for_item10 int = for_index5
-					var t55 int = for_index5 + 1
-					for_index5 = t55
-					var t56 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item10)
-					gssa_ir_p_reg__drop(s__0, for_item10, t56)
+					var t52 int = for_index5 + 1
+					for_index5 = t52
+					var t53 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item10)
+					gssa_ir_p_reg__drop(s__0, for_item10, t53)
 					continue
 				} else {
 					break Loop_loop5
 				}
 			}
-			var t32 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(body__0)
-			gssa__goml_ffi_method_Preferences_x00__o___z__o__q__h7096f95febd47f40ad0081d7ad8fcb12(s__0, for_item3, t32)
+			var t29 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(body__0)
+			gssa__goml_ffi_method_Preferences_x00__o___z__o__q__h7096f95febd47f40ad0081d7ad8fcb12(s__0, for_item3, t29)
 			var for_index6 int = 0
 			var for_limit6 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(for_item3)
 		Loop_loop6:
 			for {
-				var t52 bool = for_index6 < for_limit6
-				if t52 {
+				var t49 bool = for_index6 < for_limit6
+				if t49 {
 					var for_item9 int = for_index6
-					var t53 int = for_index6 + 1
-					for_index6 = t53
+					var t50 int = for_index6 + 1
+					for_index6 = t50
 					gssa_ir_p_reg__successor(s__0, for_item3, for_item9)
 					continue
 				} else {
@@ -21951,62 +21708,57 @@ Loop_loop0:
 				}
 			}
 			var for_index7 int = 0
-			var for_limit7 int
-			var inline20 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
-			for_limit7 = inline20
+			var for_limit7 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(body__0)
 		Loop_loop7:
 			for {
-				var t47 bool = for_index7 < for_limit7
-				if t47 {
+				var t44 bool = for_index7 < for_limit7
+				if t44 {
 					var for_item8 int = for_index7
-					var t48 int = for_index7 + 1
-					for_index7 = t48
-					var t49 int
-					var inline19 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
-					t49 = inline19
-					var t50 int = t49 - 1
-					var i__0 int = t50 - for_item8
-					var t51 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(body__0, i__0)
-					gssa_ir_p_reg__prefer(s__0, t51, i__0)
+					var t45 int = for_index7 + 1
+					for_index7 = t45
+					var t46 int
+					var inline22 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
+					t46 = inline22
+					var t47 int = t46 - 1
+					var i__0 int = t47 - for_item8
+					var t48 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(body__0, i__0)
+					gssa_ir_p_reg__prefer(s__0, t48, i__0)
 					continue
 				} else {
 					break Loop_loop7
 				}
 			}
 			var for_index8 int = 0
-			var for_limit8 int
-			var inline18 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(body__0)
-			for_limit8 = inline18
+			var for_limit8 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(body__0)
 		Loop_loop8:
 			for {
-				var t42 bool = for_index8 < for_limit8
-				if t42 {
+				var t39 bool = for_index8 < for_limit8
+				if t39 {
 					var for_item7 int = for_index8
-					var t43 int = for_index8 + 1
-					for_index8 = t43
-					var t44 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(body__0, for_item7)
-					var t45 int
-					var inline17 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
-					t45 = inline17
-					var t46 int = for_item7 + t45
-					gssa_ir_p_reg__assign(s__0, for_item3, t44, for_item7, t46)
+					var t40 int = for_index8 + 1
+					for_index8 = t40
+					var t41 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(body__0, for_item7)
+					var t42 int
+					var inline21 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
+					t42 = inline21
+					var t43 int = for_item7 + t42
+					gssa_ir_p_reg__assign(s__0, for_item3, t41, for_item7, t43)
 					continue
 				} else {
 					break Loop_loop8
 				}
 			}
-			var inline15 int = 0
-			gssa_vec_truncate___goml_m_Vec__50G_h6ab5d4c6ea2f3e402ac4deb04755a689__ssa5Value__0__(saved__0, inline15)
+			gssa__goml_m_inherent_i_Vec_i_Vec_l_h8cd7ce6f118bb5c9e94e04bae3f5b961_a_r__t_Value_r_(saved__0, 0)
 			var for_source4 []*Value = gssa__goml_ffi_method_ControlValues_x00__alue_r__r__h8918e685220041cf501b1fdbf931be8e(for_item3)
 			var for_limit9 int = len(for_source4)
 			var for_index9 int = 0
 		Loop_loop9:
 			for {
-				var t40 bool = for_index9 < for_limit9
-				if t40 {
+				var t37 bool = for_index9 < for_limit9
+				if t37 {
 					var for_item6 *Value = for_source4[for_index9]
-					var t41 int = for_index9 + 1
-					for_index9 = t41
+					var t38 int = for_index9 + 1
+					for_index9 = t38
 					gssa_vec_push___goml_m_Vec__50GoPoi_h0b6e3920b82056252dbebce0ee7aa6c9__ssa5Value__0__(saved__0, for_item6)
 					continue
 				} else {
@@ -22014,27 +21766,28 @@ Loop_loop0:
 				}
 			}
 			var for_index10 int = 0
-			var for_limit10 int
-			var inline13 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(saved__0)
-			for_limit10 = inline13
+			var for_limit10 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(saved__0)
 		Loop_loop10:
 			for {
-				var t37 bool = for_index10 < for_limit10
-				if t37 {
+				var t34 bool = for_index10 < for_limit10
+				if t34 {
 					var for_item5 int = for_index10
-					var t38 int = for_index10 + 1
-					for_index10 = t38
-					var t39 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(saved__0, for_item5)
-					var inline4 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, t39)
-					if inline4 {
-						gssa__goml_ffi_method_TraceControl_x00_____z__o__q__h417f906decad37ca7e664e7fdf1d2bcc(s__0, t39)
-						var inline6 *regAllocState = (*s__0).s
-						var inline7 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*t39).Type
-						var inline8 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline6, inline7)
-						var inline9 uint64 = uint64(regMask(inline8))
-						var inline10 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item3).Pos
-						var inline11 *Value = gssa_ir_p_reg__require(s__0, t39, inline9, false, inline10)
-						gssa__goml_ffi_method_ReplaceControl_x00___z__o__q__h5b717ee248e171ecde39993d1d3098cf(for_item3, for_item5, inline11)
+					var t35 int = for_index10 + 1
+					for_index10 = t35
+					var t36 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(saved__0, for_item5)
+					var inline8 *regAllocState = (*s__0).s
+					var inline9 []valState = (*inline8).values
+					var inline10 ID = (*t36).ID
+					var inline11 valState = inline9[inline10]
+					var inline12 bool = inline11.needReg
+					if inline12 {
+						gssa__goml_ffi_method_TraceControl_x00_____z__o__q__h417f906decad37ca7e664e7fdf1d2bcc(s__0, t36)
+						var inline14 *regAllocState = (*s__0).s
+						var inline15 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*t36).Type
+						var inline16 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline14, inline15)
+						var inline17 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item3).Pos
+						var inline18 *Value = gssa_ir_p_reg__require(s__0, t36, inline16, false, inline17)
+						gssa__goml_ffi_method_ReplaceControl_x00___z__o__q__h5b717ee248e171ecde39993d1d3098cf(for_item3, for_item5, inline18)
 						continue
 					} else {
 						continue
@@ -22047,14 +21800,18 @@ Loop_loop0:
 			var for_index11 int = 0
 		Loop_loop11:
 			for {
-				var t35 bool = for_index11 < for_limit11
-				if t35 {
+				var t32 bool = for_index11 < for_limit11
+				if t32 {
 					var for_item4 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(saved__0, for_index11)
-					var t36 int = for_index11 + 1
-					for_index11 = t36
+					var t33 int = for_index11 + 1
+					for_index11 = t33
 					var inline0 int = 2147483647
-					var inline1 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item4)
-					if inline1 {
+					var inline1 *regAllocState = (*s__0).s
+					var inline2 []valState = (*inline1).values
+					var inline3 ID = (*for_item4).ID
+					var inline4 valState = inline2[inline3]
+					var inline5 bool = inline4.needReg
+					if inline5 {
 						gssa__goml_ffi_method_PopUse_x00__o_ffi____z__o__q__h6277edf48576c13168605e85a7bf3242(s__0, for_item4)
 						gssa_ir_p_reg__expire(s__0, for_item4, inline0)
 						continue
@@ -22065,9 +21822,9 @@ Loop_loop0:
 					break Loop_loop11
 				}
 			}
-			var t33 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(for_item3)
-			var t34 bool = t33 == 1
-			if t34 {
+			var t30 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(for_item3)
+			var t31 bool = t30 == 1
+			if t31 {
 				gssa_ir_p_reg__promote(s__0, for_item3)
 			} else {
 			}
@@ -22088,14 +21845,14 @@ Loop_loop_expr0:
 		var for_index3 int = 0
 	Loop_loop3:
 		for {
-			var t23 bool = for_index3 < for_limit3
-			if t23 {
+			var t21 bool = for_index3 < for_limit3
+			if t21 {
 				var for_item2 *Value = for_source2[for_index3]
-				var t24 int = for_index3 + 1
-				for_index3 = t24
-				var t25 int32 = (*for_item2).Uses
-				var t26 bool = t25 == 0
-				if t26 {
+				var t22 int = for_index3 + 1
+				for_index3 = t22
+				var t23 int32 = (*for_item2).Uses
+				var t24 bool = t23 == 0
+				if t24 {
 					gssa__goml_ffi_method_Erase_x00__o_ffi_p___z__o__q__h46e1d99340d7e154d6c13c8487d000e9(s__0, for_item2)
 					progress__0 = true
 					continue
@@ -22106,39 +21863,39 @@ Loop_loop_expr0:
 				break Loop_loop3
 			}
 		}
-		var t22 bool = !progress__0
-		if t22 {
+		var t20 bool = !progress__0
+		if t20 {
 			break Loop_loop_expr0
 		} else {
 			continue
 		}
 	}
-	var t12 *regAllocState = (*s__0).s
-	var for_source1 []*Block = (*t12).visitOrder
+	var t10 *regAllocState = (*s__0).s
+	var for_source1 []*Block = (*t10).visitOrder
 	var for_limit1 int = len(for_source1)
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t13 bool = for_index1 < for_limit1
-		if t13 {
+		var t11 bool = for_index1 < for_limit1
+		if t11 {
 			var for_item0 *Block = for_source1[for_index1]
-			var t14 int = for_index1 + 1
-			for_index1 = t14
+			var t12 int = for_index1 + 1
+			for_index1 = t12
 			var vs__0 []*Value = gssa__goml_ffi_method_RewriteValues_x00__alue_r__r__h4523ec1875a97a2dfc5d89c039c1d1bc(for_item0)
 			var n__0 int = 0
 			var for_index2 int = 0
 			var for_limit2 int = gssa__goml_m_inherent_i_MutSlice_i__h24e748fad28a1a9dc7b85ab9758f7bbc_a_r__t_Value_r_(vs__0)
 		Loop_loop2:
 			for {
-				var t15 bool = for_index2 < for_limit2
-				if t15 {
+				var t13 bool = for_index2 < for_limit2
+				if t13 {
 					var for_item1 int = for_index2
-					var t16 int = for_index2 + 1
-					for_index2 = t16
-					var t17 *Value = vs__0[for_item1]
-					var t18 Op = (*t17).Op
-					var t19 bool = t18 != gssa_ir_p_LiveOpInvalid
-					if t19 {
+					var t14 int = for_index2 + 1
+					for_index2 = t14
+					var t15 *Value = vs__0[for_item1]
+					var t16 Op = (*t15).Op
+					var t17 bool = t16 != gssa_ir_p_LiveOpInvalid
+					if t17 {
 						var index0 int = n__0
 						_ = vs__0[index0]
 						var value0 *Value = vs__0[for_item1]
@@ -22146,8 +21903,8 @@ Loop_loop1:
 							p0[p1] = p2
 							return struct{}{}
 						}(vs__0, index0, value0)
-						var t21 int = n__0 + 1
-						n__0 = t21
+						var t19 int = n__0 + 1
+						n__0 = t19
 						continue
 					} else {
 						continue
@@ -25562,7 +25319,7 @@ Loop_loop_expr0:
 						var t20 bool = t19 == 0
 						var jp3 bool
 						if t20 {
-							var t24 bool = gssa__goml_ffi_method_RewriteRemovable_x__m__z_bool_h94cdc6ad1b784eb309162ab0abaee67b(v__0)
+							var t24 bool = gssa__goml_ffi_method_removeable_x00__o___m__z_bool_hdad5dc7e9e0fb1fcb97b79d4804650eb(v__0)
 							jp3 = t24
 						} else {
 							jp3 = false
@@ -27858,7 +27615,7 @@ Loop_loop0:
 	return true
 }
 
-func gssa_ir_p_propagate__value(s__0 *GoMLSCCP, v__0 *Value) struct{} {
+func gssa_ir_p_propagate__value(s__0 *worklist, v__0 *Value) struct{} {
 	var t0 bool = gssa__goml_ffi_method_PassCandidate_x00___m__z_bool_ha85137027431fe1ff79555a8795ccb00(v__0)
 	var t1 bool = !t0
 	if t1 {
@@ -27871,17 +27628,17 @@ func gssa_ir_p_propagate__value(s__0 *GoMLSCCP, v__0 *Value) struct{} {
 		var t2 *Value
 		var inline0 *Value = nil
 		t2 = inline0
-		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__h47a75bc805d962c7e13cf207c27dbf37(s__0, v__0, 0, t2)
+		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__hde4ef6fe97936165a2b699dca0d84cb1(s__0, v__0, 0, t2)
 		return struct{}{}
 	case 1:
 		var x0 *Value = mtmp0._p0
-		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__h47a75bc805d962c7e13cf207c27dbf37(s__0, v__0, 1, x0)
+		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__hde4ef6fe97936165a2b699dca0d84cb1(s__0, v__0, 1, x0)
 		return struct{}{}
 	case 2:
 		var t5 *Value
 		var inline1 *Value = nil
 		t5 = inline1
-		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__h47a75bc805d962c7e13cf207c27dbf37(s__0, v__0, 2, t5)
+		gssa__goml_ffi_method_Set_x00__o_ffi_p_P___z__o__q__hde4ef6fe97936165a2b699dca0d84cb1(s__0, v__0, 2, t5)
 		return struct{}{}
 	default:
 		panic("non-exhaustive match")
@@ -30339,7 +30096,7 @@ Shared_k3:
 					var for_item0 *Value = for_source0[for_index0]
 					var t6 int = for_index0 + 1
 					for_index0 = t6
-					var t7 bool = gssa__goml_ffi_method_PlaceNeedsRegister__m__z_bool_h7c2553a4d0fcedeb71f75255ea69b25a(for_item0)
+					var t7 bool = gssa__goml_ffi_method_needRegister_x00____m__z_bool_h19d5a3ae5a2650036deeb8bd1b11dedd(for_item0)
 					var jp1 bool
 					if t7 {
 						var t16 Op = (*for_item0).Op
@@ -31706,7 +31463,7 @@ Loop_loop0:
 							if t36 {
 								jp1 = true
 							} else {
-								var t43 bool = gssa__goml_ffi_method_SchedClobber_x00____m__z_bool_h9ac5768dca62ea85ff3a14ecc2621c94(v__0)
+								var t43 bool = gssa__goml_ffi_method_clobbersFlags_x00___m__z_bool_hd4fae7b63e447a27f00eb6f113b29627(v__0)
 								jp1 = t43
 							}
 							if jp1 {
@@ -31962,7 +31719,7 @@ Loop_loop0:
 								break Shared_inline_join1
 							}
 						}
-						var inline2 bool = gssa__goml_ffi_method_SchedClobber_x00____m__z_bool_h9ac5768dca62ea85ff3a14ecc2621c94(for_item2)
+						var inline2 bool = gssa__goml_ffi_method_clobbersFlags_x00___m__z_bool_hd4fae7b63e447a27f00eb6f113b29627(for_item2)
 					Shared_inline_join2:
 						for {
 							if inline2 {
@@ -32197,18 +31954,19 @@ func gssa_ir_p_reg__flow(s__0 *GoMLRegAllocator) struct{} {
 	var x2 bool = mtmp0._2
 	var x3 int32 = mtmp0._3
 	var x4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp0._4
-	var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_h811705f580a21bc598659065f703eb9b_be92b10cff8b7d1 = gssa__goml_ffi_method_FlowSets_x00__o_ff_wSet_r__q__hbf48a6574dfe303097aa33469134cca8(p__0)
-	var x5 *GoMLFlowSet = mtmp1._0
-	var x6 *GoMLFlowSet = mtmp1._1
-	var t3 []*GoMLFlowLoop = gssa__goml_ffi_method_FlowLoops_x00__o_f_Loop_r__r__h6fd952a616f5d459349bb7603e8d5ad6(p__0)
-	var t4 int
-	var inline3 int = len(t3)
-	t4 = inline3
-	var loops__0 bool = t4 > 0
+	var live__0 *sparseMapPos = (*p__0).live
+	var temp__0 *sparseMapPos = (*p__0).temp
+	var t3 *regAllocState = (*p__0).s
+	var t4 *loopnest = (*t3).loopnest
+	var t5 []*loop = (*t4).loops
+	var t6 int
+	var inline3 int = len(t5)
+	t6 = inline3
+	var loops__0 bool = t6 > 0
 	var jp0 bool
 	if loops__0 {
-		var t21 bool = !x2
-		jp0 = t21
+		var t27 bool = !x2
+		jp0 = t27
 	} else {
 		jp0 = false
 	}
@@ -32223,11 +31981,11 @@ func gssa_ir_p_reg__flow(s__0 *GoMLRegAllocator) struct{} {
 		jp1 = 0
 	}
 	var calls__0 *gssa__goml_vec_int = gssa_ir_p_graph__indices(jp1, 0)
-	var remat__0 *gssa__goml_vec_int
+	var remat__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__
 	var inline1 int = 64
-	var inline2 *gssa__goml_vec_int = gssa_vec_with_capacity__Vec_3int(inline1)
+	var inline2 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ = gssa_vec_with_capacity___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(inline1)
 	remat__0 = inline2
-	var t5 bool = !loops__0
+	var t7 bool = !loops__0
 Loop_loop0:
 	for {
 		var changed__0 bool = false
@@ -32235,45 +31993,49 @@ Loop_loop0:
 		var for_index0 int = 0
 	Loop_loop1:
 		for {
-			var t7 bool = for_index0 < for_limit0
-			if t7 {
+			var t9 bool = for_index0 < for_limit0
+			if t9 {
 				var for_item0 *Block = x0[for_index0]
-				var t8 int = for_index0 + 1
-				for_index0 = t8
-				var t9 []GoMLFlowEntry = gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(p__0, for_item0)
-				gssa_ir_p_flow__restore(x5, t9)
-				gssa_ir_p_flow__phi__uses(s__0, p__0, for_item0, x5)
-				var n__0 int = gssa_ir_p_flow__scan(s__0, p__0, for_item0, x5, x3, remat__0)
+				var t10 int = for_index0 + 1
+				for_index0 = t10
+				var t11 *regAllocState = (*p__0).s
+				var t12 [][]liveInfo = (*t11).live
+				var t13 ID = (*for_item0).ID
+				var t14 []liveInfo = t12[t13]
+				gssa_ir_p_flow__restore(live__0, t14)
+				gssa_ir_p_flow__phi__uses(s__0, p__0, for_item0, live__0)
+				var n__0 int = gssa_ir_p_flow__scan(s__0, p__0, for_item0, live__0, x3, remat__0)
 				if jp0 {
-					var t11 ID = (*for_item0).ID
-					var index0 int = int(ID(t11))
-					gssa_vec_get__Vec_3int(calls__0, index0)
-					gssa_vec_set__Vec_3int(calls__0, index0, n__0)
-					var l__0 *GoMLFlowLoop = gssa__goml_ffi_method_FlowLoop_x00__o_ff_lowLoop_r__h4c1c9e91d69a6a5772a33a61e28f290b(p__0, for_item0)
-					var t13 bool
+					var index0 ID = (*for_item0).ID
+					_ = calls__0.items[index0]
+					calls__0.items[index0] = n__0
+					var t17 *regAllocState = (*p__0).s
+					var t18 *loopnest = (*t17).loopnest
+					var t19 []*loop = (*t18).b2l
+					var t20 ID = (*for_item0).ID
+					var l__0 *loop = t19[t20]
+					var t21 bool
 					var inline0 bool = l__0 == nil
-					t13 = inline0
-					var t14 bool = !t13
+					t21 = inline0
+					var t22 bool = !t21
 					var jp5 bool
-					if t14 {
-						var t15 *Block = gssa__goml_ffi_method_FlowHeader_x00__o__t_Block_r__h09a8b30147f659fac1a92c93c0045813(l__0)
-						var t16 ID = (*t15).ID
-						var t17 int = int(ID(t16))
-						var t18 ID = (*for_item0).ID
-						var t19 int = int(ID(t18))
-						var t20 bool = t17 == t19
-						jp5 = t20
+					if t22 {
+						var t23 *Block = (*l__0).header
+						var t24 ID = (*t23).ID
+						var t25 ID = (*for_item0).ID
+						var t26 bool = t24 == t25
+						jp5 = t26
 					} else {
 						jp5 = false
 					}
 					if jp5 {
-						gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hd92688629c3d62218eeafd3402e8c006(p__0, l__0, x5)
+						gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hc6e69abc1ced55b9c0b72585a32991d3(p__0, l__0, live__0)
 					} else {
 					}
 				} else {
 				}
-				var t10 bool = gssa_ir_p_flow__predecessors(p__0, for_item0, x5, x6)
-				if t10 {
+				var t15 bool = gssa_ir_p_flow__predecessors(p__0, for_item0, live__0, temp__0)
+				if t15 {
 					changed__0 = true
 					continue
 				} else {
@@ -32283,9 +32045,9 @@ Loop_loop0:
 				break Loop_loop1
 			}
 		}
-		var t6 bool = !changed__0
+		var t8 bool = !changed__0
 		var jp3 bool
-		if t6 {
+		if t8 {
 			jp3 = true
 		} else {
 			jp3 = jp0
@@ -32294,7 +32056,7 @@ Loop_loop0:
 		if jp3 {
 			jp4 = true
 		} else {
-			jp4 = t5
+			jp4 = t7
 		}
 		if jp4 {
 			break Loop_loop0
@@ -32304,9 +32066,9 @@ Loop_loop0:
 	}
 	gssa__goml_ffi_method_FlowDebug_x00__o_f___z__o__q__h2c40cdce11e5a933bd3d49ebbd15772e(p__0, "after dfs walk")
 	if jp0 {
-		gssa_ir_p_flow__fill__loops(p__0, x0, x6, x4)
+		gssa_ir_p_flow__fill__loops(p__0, x0, temp__0, x4)
 		gssa__goml_ffi_method_FlowDebug_x00__o_f___z__o__q__h2c40cdce11e5a933bd3d49ebbd15772e(p__0, "after live loop prop")
-		gssa_ir_p_flow__distances(p__0, x0, x5, calls__0, x3)
+		gssa_ir_p_flow__distances(p__0, x0, live__0, calls__0, x3)
 	} else {
 	}
 	var jp2 bool
@@ -32336,31 +32098,34 @@ Loop_loop0:
 			var for_item0 *Block = for_source0[for_index0]
 			var t2 int = for_index0 + 1
 			for_index0 = t2
-			gssa__goml_ffi_method_ClearLive_x00__o_f___z__o__q__ha8902e335593d297980812bf5e2a83be(s__0)
+			var t3 *sparseSet = (*s__0).live
+			gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h9b2b1c515e98e630e21a8d665d040775(t3)
 			var for_source1 []*Value = gssa__goml_ffi_method_ControlValues_x00__alue_r__r__h8918e685220041cf501b1fdbf931be8e(for_item0)
 			var for_limit1 int = len(for_source1)
 			var for_index1 int = 0
 		Loop_loop1:
 			for {
-				var t25 bool = for_index1 < for_limit1
-				if t25 {
+				var t31 bool = for_index1 < for_limit1
+				if t31 {
 					var for_item3 *Value = for_source1[for_index1]
-					var t26 int = for_index1 + 1
-					for_index1 = t26
-					var t27 int32 = (*for_item3).Uses
-					var t28 bool = t27 == 1
+					var t32 int = for_index1 + 1
+					for_index1 = t32
+					var t33 int32 = (*for_item3).Uses
+					var t34 bool = t33 == 1
 					var jp3 bool
-					if t28 {
-						var t29 Op = (*for_item3).Op
-						var t30 int = int(Op(t29))
-						var t31 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h25acd70bcfff0d662c086fbe6ad0bf4b(t30)
-						var t32 bool = !t31
-						jp3 = t32
+					if t34 {
+						var t37 Op = (*for_item3).Op
+						var t38 int = int(Op(t37))
+						var t39 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h25acd70bcfff0d662c086fbe6ad0bf4b(t38)
+						var t40 bool = !t39
+						jp3 = t40
 					} else {
 						jp3 = false
 					}
 					if jp3 {
-						gssa__goml_ffi_method_AddLive_x00__o_ffi___z__o__q__h1b58b041308fcc82c40769cf1ff6ce8e(s__0, for_item3)
+						var t35 *sparseSet = (*s__0).live
+						var t36 ID = (*for_item3).ID
+						gssa__goml_ffi_method_add_x00__o_ffi_p_P___z__o__q__h6a268d38c7bc2e8c824e8f316aca8116(t35, t36)
 						continue
 					} else {
 						continue
@@ -32376,67 +32141,72 @@ Loop_loop0:
 			for_limit2 = inline1
 		Loop_loop2:
 			for {
-				var t3 bool = for_index2 < for_limit2
-				if t3 {
+				var t4 bool = for_index2 < for_limit2
+				if t4 {
 					var for_item1 int = for_index2
-					var t4 int = for_index2 + 1
-					for_index2 = t4
-					var t5 int
+					var t5 int = for_index2 + 1
+					for_index2 = t5
+					var t6 int
 					var inline0 int = len(vs__0)
-					t5 = inline0
-					var t6 int = t5 - 1
-					var t7 int = t6 - for_item1
-					var v__0 *Value = vs__0[t7]
-					var t8 bool = gssa__goml_ffi_method_Live_x00__o_ffi_p___m__z_bool_h48836487c7c92671e9738a18d5176101(s__0, v__0)
-					if t8 {
+					t6 = inline0
+					var t7 int = t6 - 1
+					var t8 int = t7 - for_item1
+					var v__0 *Value = vs__0[t8]
+					var t9 *sparseSet = (*s__0).live
+					var t10 ID = (*v__0).ID
+					var t11 bool = gssa__goml_ffi_method_contains_x00__o_ff__m__z_bool_hdd0e4c9fa7035118a50183a9f281b17e(t9, t10)
+					if t11 {
 						var value0 bool = true
 						v__0.OnWasmStack = value0
 					} else {
-						gssa__goml_ffi_method_ClearLive_x00__o_f___z__o__q__ha8902e335593d297980812bf5e2a83be(s__0)
+						var t30 *sparseSet = (*s__0).live
+						gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h9b2b1c515e98e630e21a8d665d040775(t30)
 					}
 					var for_source2 []*Value = (*v__0).Args
 					var for_limit3 int = len(for_source2)
 					var for_index3 int = 0
 				Loop_loop3:
 					for {
-						var t9 bool = for_index3 < for_limit3
-						if t9 {
+						var t12 bool = for_index3 < for_limit3
+						if t12 {
 							var for_item2 *Value = for_source2[for_index3]
-							var t10 int = for_index3 + 1
-							for_index3 = t10
-							var t11 int32 = (*for_item2).Uses
-							var t12 bool = t11 == 1
+							var t13 int = for_index3 + 1
+							for_index3 = t13
+							var t14 int32 = (*for_item2).Uses
+							var t15 bool = t14 == 1
 							var jp0 bool
-							if t12 {
-								var t20 *Block = (*for_item2).Block
-								var t21 ID = (*t20).ID
-								var t22 ID = (*for_item0).ID
-								var t23 bool = t21 == t22
-								jp0 = t23
+							if t15 {
+								var t25 *Block = (*for_item2).Block
+								var t26 ID = (*t25).ID
+								var t27 ID = (*for_item0).ID
+								var t28 bool = t26 == t27
+								jp0 = t28
 							} else {
 								jp0 = false
 							}
 							var jp1 bool
 							if jp0 {
-								var t17 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item2).Type
-								var t18 bool = gssa__goml_ffi_method_IsMemory_x00__o_ff__m__z_bool_hded110c1895bb5f30f596325f87da94d(t17)
-								var t19 bool = !t18
-								jp1 = t19
+								var t22 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item2).Type
+								var t23 bool = gssa__goml_ffi_method_IsMemory_x00__o_ff__m__z_bool_hded110c1895bb5f30f596325f87da94d(t22)
+								var t24 bool = !t23
+								jp1 = t24
 							} else {
 								jp1 = false
 							}
 							var jp2 bool
 							if jp1 {
-								var t13 Op = (*for_item2).Op
-								var t14 int = int(Op(t13))
-								var t15 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h25acd70bcfff0d662c086fbe6ad0bf4b(t14)
-								var t16 bool = !t15
-								jp2 = t16
+								var t18 Op = (*for_item2).Op
+								var t19 int = int(Op(t18))
+								var t20 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h25acd70bcfff0d662c086fbe6ad0bf4b(t19)
+								var t21 bool = !t20
+								jp2 = t21
 							} else {
 								jp2 = false
 							}
 							if jp2 {
-								gssa__goml_ffi_method_AddLive_x00__o_ffi___z__o__q__h1b58b041308fcc82c40769cf1ff6ce8e(s__0, for_item2)
+								var t16 *sparseSet = (*s__0).live
+								var t17 ID = (*for_item2).ID
+								gssa__goml_ffi_method_add_x00__o_ffi_p_P___z__o__q__h6a268d38c7bc2e8c824e8f316aca8116(t16, t17)
 								continue
 							} else {
 								continue
@@ -32458,6 +32228,11 @@ Loop_loop0:
 	return struct{}{}
 }
 
+func gssa__goml_m_inherent_i_Vec_i_Vec_l_h339764696c0875f11d2926aeff7160d4_a_r__t_register() *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__ {
+	var t0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__ = gssa_vec_new___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__()
+	return t0
+}
+
 func gssa_ir_p_reg__liveness(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
 	gssa__goml_ffi_method_Begin_x00__o_ffi_p___z__o__q__h618f0fd0f4477cb358e0057b1ca882c0(s__0, b__0)
 	var vs__0 []*Value = (*b__0).Values
@@ -32466,16 +32241,16 @@ func gssa_ir_p_reg__liveness(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t11 bool = for_index0 < for_limit0
-		if t11 {
+		var t13 bool = for_index0 < for_limit0
+		if t13 {
 			var for_item2 *Value = for_source0[for_index0]
-			var t12 int = for_index0 + 1
-			for_index0 = t12
-			var t13 int
+			var t14 int = for_index0 + 1
+			for_index0 = t14
+			var t15 int
 			var inline2 int = len(vs__0)
-			t13 = inline2
-			var t14 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
-			gssa__goml_ffi_method_Use_x00__o_ffi_p_P___z__o__q__h62da9970e16ab899570250dc39da01f4(s__0, for_item2, t13, t14)
+			t15 = inline2
+			var t16 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
+			gssa__goml_ffi_method_Use_x00__o_ffi_p_P___z__o__q__h62da9970e16ab899570250dc39da01f4(s__0, for_item2, t15, t16)
 			continue
 		} else {
 			break Loop_loop0
@@ -32499,15 +32274,17 @@ Loop_loop1:
 			var t3 int = t2 - 1
 			var i__0 int = t3 - for_item0
 			var v__0 *Value = vs__0[i__0]
-			gssa__goml_ffi_method_Kill_x00__o_ffi_p____z__o__q__hdc019b3989a59dde486270a4994b2e66(s__0, v__0)
-			var t4 Op = (*v__0).Op
-			var t5 bool = t4 != gssa_ir_p_LiveOpPhi
+			var t4 *sparseSet = (*s__0).live
+			var t5 ID = (*v__0).ID
+			gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h911cc11efb1c65bc2db118d1ac350af8(t4, t5)
+			var t6 Op = (*v__0).Op
+			var t7 bool = t6 != gssa_ir_p_LiveOpPhi
 		Shared_k0:
 			for {
-				if t5 {
-					var t6 Op = (*v__0).Op
-					var t7 int = int(Op(t6))
-					var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t7)
+				if t7 {
+					var t8 Op = (*v__0).Op
+					var t9 int = int(Op(t8))
+					var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t9)
 					var x0 bool = mtmp0._1
 					if x0 {
 						gssa__goml_ffi_method_Call_x00__o_ffi_p____z__o__q__h407dff4e3a309c2fad16cb52409ac7b2(s__0)
@@ -32519,13 +32296,13 @@ Loop_loop1:
 					var for_index2 int = 0
 				Loop_loop2:
 					for {
-						var t8 bool = for_index2 < for_limit2
-						if t8 {
+						var t10 bool = for_index2 < for_limit2
+						if t10 {
 							var for_item1 *Value = for_source1[for_index2]
-							var t9 int = for_index2 + 1
-							for_index2 = t9
-							var t10 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
-							gssa__goml_ffi_method_Use_x00__o_ffi_p_P___z__o__q__h62da9970e16ab899570250dc39da01f4(s__0, for_item1, i__0, t10)
+							var t11 int = for_index2 + 1
+							for_index2 = t11
+							var t12 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
+							gssa__goml_ffi_method_Use_x00__o_ffi_p_P___z__o__q__h62da9970e16ab899570250dc39da01f4(s__0, for_item1, i__0, t12)
 							continue Loop_loop2
 						} else {
 							break Loop_loop2
@@ -32545,33 +32322,34 @@ Loop_loop1:
 	return struct{}{}
 }
 
-func gssa_ir_p_reg__prune(s__0 *GoMLRegAllocator, keep__0 uint64) struct{} {
+func gssa_ir_p_reg__prune(s__0 *GoMLRegAllocator, keep__0 regMask) struct{} {
 	var t0 *regAllocState = (*s__0).s
 	var t1 regMask = (*t0).used
-	var t2 uint64 = uint64(regMask(t1))
-	var mask__0 uint64
-	var inline0 uint64 = ^keep__0
-	var inline1 uint64 = t2 & inline0
+	var mask__0 regMask
+	var inline0 regMask = ^keep__0
+	var inline1 regMask = t1 & inline0
 	mask__0 = inline1
 Loop_loop0:
 	for {
-		var t3 bool = mask__0 != 0
-		if t3 {
-			var t4 regMask = regMask(uint64(mask__0))
-			var t5 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t4)
-			var n__0 int = int(register(t5))
-			var t6 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, n__0)
-			var t7 bool = gssa__goml_ffi_method_Live_x00__o_ffi_p___m__z_bool_h48836487c7c92671e9738a18d5176101(s__0, t6)
-			var t8 bool = !t7
-			if t8 {
-				var t11 *regAllocState = (*s__0).s
-				var t12 register = register(int(n__0))
-				gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t11, t12)
+		var t2 bool = mask__0 != 0
+		if t2 {
+			var n__0 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__0)
+			var t3 *sparseSet = (*s__0).live
+			var t4 *regAllocState = (*s__0).s
+			var t5 []regState = (*t4).regs
+			var t6 regState = t5[n__0]
+			var t7 *Value = t6.v
+			var t8 ID = (*t7).ID
+			var t9 bool = gssa__goml_ffi_method_contains_x00__o_ff__m__z_bool_hdd0e4c9fa7035118a50183a9f281b17e(t3, t8)
+			var t10 bool = !t9
+			if t10 {
+				var t13 *regAllocState = (*s__0).s
+				gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t13, n__0)
 			} else {
 			}
-			var t9 uint64 = mask__0 - 1
-			var t10 uint64 = mask__0 & t9
-			mask__0 = t10
+			var t11 regMask = mask__0 - 1
+			var t12 regMask = mask__0 & t11
+			mask__0 = t12
 			continue
 		} else {
 			break Loop_loop0
@@ -32580,102 +32358,116 @@ Loop_loop0:
 	return struct{}{}
 }
 
-func gssa_ir_p_reg__merge(h__0 *GoMLHost, s__0 *GoMLRegAllocator, b__0 *Block, phis__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, regs__0 *gssa__goml_vec_int) struct{} {
+func gssa_ir_p_reg__merge(h__0 *GoMLHost, s__0 *GoMLRegAllocator, b__0 *Block, phis__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, regs__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__) struct{} {
 	var idx__0 int = gssa_ir_p_reg__primary(h__0, s__0, b__0)
 	var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_ir_p_pred__at(b__0, idx__0)
 	var x0 *Block = mtmp0._0
-	gssa__goml_ffi_method_StartMerge_x00__o____z__o__q__h1511bc5c45c91e59b738ed3281d536fe(s__0, b__0, x0)
-	gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_truncate____T__isize(regs__0, 0)
-	var used__0 uint64 = 0
+	var t0 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_beginMerge_x00__o____z__o__q__h54bcde2d76bf7893e789ac8dadae71af(t0, b__0, x0)
+	gssa__goml_m_inherent_i_Vec_i_Vec_l_h29bf3856a9175479cf1b7f46152e2761_a_r__t_register(regs__0, 0)
+	var used__0 regMask = 0
 	var for_limit0 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
 	var for_index0 int = 0
-	var inline27_source int = 1
-	var inline27 uint64 = uint64(int(inline27_source))
+	var inline30_source int = 1
+	var inline30 regMask = regMask(int(inline30_source))
 Loop_loop0:
 	for {
-		var t45 bool = for_index0 < for_limit0
-		if t45 {
+		var t60 bool = for_index0 < for_limit0
+		if t60 {
 			var for_item4 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_index0)
-			var t46 int = for_index0 + 1
-			for_index0 = t46
-			var r__2 int = -1
-			var t47 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item4)
-			if t47 {
-				var t48 []*Value = (*for_item4).Args
-				var t49 *Value = t48[idx__0]
-				var t50 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, t49)
-				var t51 *regAllocState = (*s__0).s
-				var t52 regMask = (*t51).allocatable
-				var t53 uint64 = uint64(regMask(t52))
-				var t54 uint64 = t50 & t53
-				var mask__2 uint64
-				var inline30 uint64 = ^used__0
-				var inline31 uint64 = t54 & inline30
-				mask__2 = inline31
-				var t55 bool = mask__2 != 0
-				if t55 {
-					var t56 regMask = regMask(uint64(mask__2))
-					var t57 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t56)
-					var t58 int = int(register(t57))
-					r__2 = t58
-					var t59 uint64
-					var inline29 uint64 = inline27 << r__2
-					t59 = inline29
-					var t60 uint64 = used__0 | t59
-					used__0 = t60
+			var t61 int = for_index0 + 1
+			for_index0 = t61
+			var r__2 register = gssa_ir_p_RegNone
+			var t62 *regAllocState = (*s__0).s
+			var t63 []valState = (*t62).values
+			var t64 ID = (*for_item4).ID
+			var t65 valState = t63[t64]
+			var t66 bool = t65.needReg
+			if t66 {
+				var t67 *regAllocState = (*s__0).s
+				var t68 []valState = (*t67).values
+				var t69 []*Value = (*for_item4).Args
+				var t70 *Value = t69[idx__0]
+				var t71 ID = (*t70).ID
+				var t72 valState = t68[t71]
+				var t73 regMask = t72.regs
+				var t74 *regAllocState = (*s__0).s
+				var t75 regMask = (*t74).allocatable
+				var t76 regMask = t73 & t75
+				var mask__2 regMask
+				var inline33 regMask = ^used__0
+				var inline34 regMask = t76 & inline33
+				mask__2 = inline34
+				var t77 bool = mask__2 != 0
+				if t77 {
+					var t78 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__2)
+					r__2 = t78
+					var t79 regMask
+					var inline32 regMask = inline30 << r__2
+					t79 = inline32
+					var t80 regMask = used__0 | t79
+					used__0 = t80
 				} else {
 				}
 			} else {
 			}
-			gssa_vec_push__Vec_3int(regs__0, r__2)
+			gssa_vec_push___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, r__2)
 			continue
 		} else {
 			break Loop_loop0
 		}
 	}
 	var for_index1 int = 0
-	var for_limit1 int
-	var inline26 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
-	for_limit1 = inline26
-	var inline12 uint64 = ^used__0
+	var for_limit1 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(phis__0)
+	var inline17 regMask = ^used__0
 Loop_loop1:
 	for {
-		var t29 bool = for_index1 < for_limit1
-		if t29 {
+		var t36 bool = for_index1 < for_limit1
+		if t36 {
 			var for_item3 int = for_index1
-			var t30 int = for_index1 + 1
-			for_index1 = t30
-			var r__1 int = gssa_vec_get__Vec_3int(regs__0, for_item3)
-			var t31 bool = r__1 < 0
+			var t37 int = for_index1 + 1
+			for_index1 = t37
+			var r__1 register = gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item3)
+			var t38 bool = r__1 == gssa_ir_p_RegNone
 		Shared_k3:
 			for {
-				if t31 {
+				if t38 {
 					continue Loop_loop1
 				} else {
 					break Shared_k3
 				}
 			}
-			var t32 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item3)
-			var t33 []*Value = (*t32).Args
-			var a__0 *Value = t33[idx__0]
-			var t34 bool = gssa__goml_ffi_method_Live_x00__o_ffi_p___m__z_bool_h48836487c7c92671e9738a18d5176101(s__0, a__0)
+			var t39 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item3)
+			var t40 []*Value = (*t39).Args
+			var a__0 *Value = t40[idx__0]
+			var t41 *sparseSet = (*s__0).live
+			var t42 ID = (*a__0).ID
+			var t43 bool = gssa__goml_ffi_method_contains_x00__o_ff__m__z_bool_hdd0e4c9fa7035118a50183a9f281b17e(t41, t42)
 			var jp1 bool
-			if t34 {
-				var t43 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, a__0)
-				var t44 bool = !t43
-				jp1 = t44
+			if t43 {
+				var t54 *regAllocState = (*s__0).s
+				var t55 []valState = (*t54).values
+				var t56 ID = (*a__0).ID
+				var t57 valState = t55[t56]
+				var t58 bool = t57.rematerializeable
+				var t59 bool = !t58
+				jp1 = t59
 			} else {
 				jp1 = false
 			}
 			var jp2 bool
 			if jp1 {
-				var t42 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, a__0)
-				var inline22 bool = t42 != 0
-				if inline22 {
-					var inline23 uint64 = t42 - 1
-					var inline24 uint64 = t42 & inline23
-					var inline25 bool = inline24 == 0
-					jp2 = inline25
+				var t49 *regAllocState = (*s__0).s
+				var t50 []valState = (*t49).values
+				var t51 ID = (*a__0).ID
+				var t52 valState = t50[t51]
+				var t53 regMask = t52.regs
+				var inline26 bool = t53 != 0
+				if inline26 {
+					var inline27 regMask = t53 - 1
+					var inline28 regMask = t53 & inline27
+					var inline29 bool = inline28 == 0
+					jp2 = inline29
 				} else {
 					jp2 = false
 				}
@@ -32683,60 +32475,59 @@ Loop_loop1:
 				jp2 = false
 			}
 			if jp2 {
-				var t37 uint64
-				var inline14 *regAllocState = (*s__0).s
-				var inline15 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*a__0).Type
-				var inline16 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline14, inline15)
-				var inline17 *regAllocState = (*s__0).s
-				var inline18 regMask = (*inline17).used
-				var inline19 regMask = ^inline18
-				var inline20 regMask = inline16 & inline19
-				var inline21 uint64 = uint64(regMask(inline20))
-				t37 = inline21
-				var mask__1 uint64
-				var inline13 uint64 = t37 & inline12
-				mask__1 = inline13
-				var t38 bool = mask__1 != 0
-				if t38 {
-					var t39 regMask = regMask(uint64(mask__1))
-					var t40 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t39)
-					var t41 int = int(register(t40))
-					gssa__goml_ffi_method_Copy_x00__o_ffi_p____z__o__q__h7c1690e092879554a5aad94abe9f8cf9(s__0, x0, a__0, r__1, t41)
+				var t45 regMask
+				var inline19 *regAllocState = (*s__0).s
+				var inline20 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*a__0).Type
+				var inline21 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline19, inline20)
+				var inline22 *regAllocState = (*s__0).s
+				var inline23 regMask = (*inline22).used
+				var inline24 regMask = ^inline23
+				var inline25 regMask = inline21 & inline24
+				t45 = inline25
+				var mask__1 regMask
+				var inline18 regMask = t45 & inline17
+				mask__1 = inline18
+				var t46 bool = mask__1 != 0
+				if t46 {
+					var t47 *regAllocState = (*s__0).s
+					var t48 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__1)
+					gssa__goml_ffi_method_preserveMergeInput___z__o__q__h20c160106b569f071bb92968a1ed23ac(t47, x0, a__0, r__1, t48)
 				} else {
 				}
 			} else {
 			}
-			var t35 *regAllocState = (*s__0).s
-			var t36 register = register(int(r__1))
-			gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t35, t36)
+			var t44 *regAllocState = (*s__0).s
+			gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t44, r__1)
 			continue
 		} else {
 			break Loop_loop1
 		}
 	}
 	var for_index2 int = 0
-	var for_limit2 int
-	var inline11 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
-	for_limit2 = inline11
-	var inline1_source int = 1
-	var inline1 uint64 = uint64(int(inline1_source))
+	var for_limit2 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(phis__0)
+	var inline0_source int = 1
+	var inline0 regMask = regMask(int(inline0_source))
 Loop_loop2:
 	for {
-		var t8 bool = for_index2 < for_limit2
-		if t8 {
+		var t13 bool = for_index2 < for_limit2
+		if t13 {
 			var for_item1 int = for_index2
-			var t9 int = for_index2 + 1
-			for_index2 = t9
+			var t14 int = for_index2 + 1
+			for_index2 = t14
 			var v__1 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item1)
-			var t10 int = gssa_vec_get__Vec_3int(regs__0, for_item1)
-			var t11 bool = t10 >= 0
+			var t15 register = gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item1)
+			var t16 bool = t15 != gssa_ir_p_RegNone
 			var jp0 bool
-			if t11 {
+			if t16 {
 				jp0 = true
 			} else {
-				var t27 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, v__1)
-				var t28 bool = !t27
-				jp0 = t28
+				var t30 *regAllocState = (*s__0).s
+				var t31 []valState = (*t30).values
+				var t32 ID = (*v__1).ID
+				var t33 valState = t31[t32]
+				var t34 bool = t33.needReg
+				var t35 bool = !t34
+				jp0 = t35
 			}
 		Shared_k1:
 			for {
@@ -32746,47 +32537,55 @@ Loop_loop2:
 					break Shared_k1
 				}
 			}
-			var t12 uint64 = gssa_ir_p_reg__available(s__0, v__1)
-			var mask__0 uint64
-			var inline9 uint64 = ^used__0
-			var inline10 uint64 = t12 & inline9
-			mask__0 = inline10
+			var t17 regMask
+			var inline10 *regAllocState = (*s__0).s
+			var inline11 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__1).Type
+			var inline12 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline10, inline11)
+			var inline13 *regAllocState = (*s__0).s
+			var inline14 regMask = (*inline13).used
+			var inline15 regMask = ^inline14
+			var inline16 regMask = inline12 & inline15
+			t17 = inline16
+			var mask__0 regMask
+			var inline8 regMask = ^used__0
+			var inline9 regMask = t17 & inline8
+			mask__0 = inline9
 			var for_index4 int = 0
-			var t13 []Edge = (*b__0).Preds
+			var t18 []Edge = (*b__0).Preds
 			var for_limit4 int
-			var inline8 int = len(t13)
-			for_limit4 = inline8
+			var inline7 int = len(t18)
+			for_limit4 = inline7
 		Loop_loop4:
 			for {
-				var t20 bool = for_index4 < for_limit4
-				if t20 {
+				var t23 bool = for_index4 < for_limit4
+				if t23 {
 					var for_item2 int = for_index4
-					var t21 int = for_index4 + 1
-					for_index4 = t21
-					var t22 bool = for_item2 == idx__0
+					var t24 int = for_index4 + 1
+					for_index4 = t24
+					var t25 bool = for_item2 == idx__0
 				Shared_k2:
 					for {
-						if t22 {
+						if t25 {
 							continue Loop_loop4
 						} else {
 							break Shared_k2
 						}
 					}
-					var inline3 []Edge = (*b__0).Preds
-					var inline4 Edge = inline3[for_item2]
-					var inline5 *Block = inline4.b
-					var inline6 int = inline4.i
-					var inline7 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
-						_0: inline5,
-						_1: inline6,
+					var inline2 []Edge = (*b__0).Preds
+					var inline3 Edge = inline2[for_item2]
+					var inline4 *Block = inline3.b
+					var inline5 int = inline3.i
+					var inline6 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
+						_0: inline4,
+						_1: inline5,
 					}
-					var x1 *Block = inline7._0
-					var t23 []*Value = (*v__1).Args
-					var t24 *Value = t23[for_item2]
-					var preferred__0 uint64 = gssa__goml_ffi_method_FromEdge_x00__o_ff___m__z_u64_hfeb9ba538367ea49ab0554df46f500dd(s__0, x1, t24)
-					var t25 uint64 = mask__0 & preferred__0
-					var t26 bool = t25 != 0
-					if t26 {
+					var x1 *Block = inline6._0
+					var t26 []*Value = (*v__1).Args
+					var t27 *Value = t26[for_item2]
+					var preferred__0 regMask = gssa__goml_ffi_method_FromEdge_x00__o_ff__t_regMask_h91a658a9a627fe6aab28d7322286c681(s__0, x1, t27)
+					var t28 regMask = mask__0 & preferred__0
+					var t29 bool = t28 != 0
+					if t29 {
 						mask__0 = preferred__0
 						break Loop_loop4
 					} else {
@@ -32796,18 +32595,16 @@ Loop_loop2:
 					break Loop_loop4
 				}
 			}
-			var t14 bool = mask__0 != 0
-			if t14 {
-				var t15 regMask = regMask(uint64(mask__0))
-				var t16 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t15)
-				var r__0 int = int(register(t16))
-				gssa_vec_get__Vec_3int(regs__0, for_item1)
-				gssa_vec_set__Vec_3int(regs__0, for_item1, r__0)
-				var t18 uint64
-				var inline2 uint64 = inline1 << r__0
-				t18 = inline2
-				var t19 uint64 = used__0 | t18
-				used__0 = t19
+			var t19 bool = mask__0 != 0
+			if t19 {
+				var r__0 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__0)
+				gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item1)
+				gssa_vec_set___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item1, r__0)
+				var t21 regMask
+				var inline1 regMask = inline0 << r__0
+				t21 = inline1
+				var t22 regMask = used__0 | t21
+				used__0 = t22
 				continue
 			} else {
 				continue
@@ -32817,30 +32614,31 @@ Loop_loop2:
 		}
 	}
 	var for_index3 int = 0
-	var for_limit3 int
-	var inline0 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(phis__0)
-	for_limit3 = inline0
+	var for_limit3 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(phis__0)
 Loop_loop3:
 	for {
-		var t0 bool = for_index3 < for_limit3
-		if t0 {
+		var t2 bool = for_index3 < for_limit3
+		if t2 {
 			var for_item0 int = for_index3
-			var t1 int = for_index3 + 1
-			for_index3 = t1
+			var t3 int = for_index3 + 1
+			for_index3 = t3
 			var v__0 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(phis__0, for_item0)
 			gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e83278dd36d(b__0, v__0)
-			var t2 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, v__0)
-			if t2 {
-				var t3 int = gssa_vec_get__Vec_3int(regs__0, for_item0)
-				var t4 bool = t3 < 0
-				if t4 {
+			var t4 *regAllocState = (*s__0).s
+			var t5 []valState = (*t4).values
+			var t6 ID = (*v__0).ID
+			var t7 valState = t5[t6]
+			var t8 bool = t7.needReg
+			if t8 {
+				var t9 register = gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item0)
+				var t10 bool = t9 == gssa_ir_p_RegNone
+				if t10 {
 					gssa__goml_ffi_method_StackArg_x00__o_ff___z__o__q__h7010b7839e8b25fe58d71411766c2a15(s__0, v__0)
 					continue
 				} else {
-					var t5 *regAllocState = (*s__0).s
-					var t6 int = gssa_vec_get__Vec_3int(regs__0, for_item0)
-					var t7 register = register(int(t6))
-					gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t5, t7, v__0, v__0)
+					var t11 *regAllocState = (*s__0).s
+					var t12 register = gssa_vec_get___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(regs__0, for_item0)
+					gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t11, t12, v__0, v__0)
 					continue
 				}
 			} else {
@@ -32851,26 +32649,31 @@ Loop_loop3:
 		}
 	}
 	gssa_ir_p_reg__prune(s__0, used__0)
-	gssa__goml_ffi_method_SaveStart_x00__o_f___z__o__q__hf570d56f985c305bc98db19c72978bfc(s__0, b__0, used__0)
+	var t1 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_snapshotMergeRegs____z__o__q__h28890ad5268a8d15e36d14eb263916fd(t1, b__0, used__0)
 	return struct{}{}
 }
 
 func gssa_ir_p_reg__drop(s__0 *GoMLRegAllocator, i__0 int, v__0 *Value) struct{} {
-	var t0 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, v__0)
-	if t0 {
-		var t1 Op = (*v__0).Op
-		var t2 int = int(Op(t1))
-		var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t2)
+	var t0 *regAllocState = (*s__0).s
+	var t1 []valState = (*t0).values
+	var t2 ID = (*v__0).ID
+	var t3 valState = t1[t2]
+	var t4 bool = t3.needReg
+	if t4 {
+		var t5 Op = (*v__0).Op
+		var t6 int = int(Op(t5))
+		var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t6)
 		var x0 bool = mtmp0._1
 		var jp0 int
 		if x0 {
-			var t4 int = i__0 + 1
-			jp0 = t4
+			var t8 int = i__0 + 1
+			jp0 = t8
 		} else {
 			jp0 = i__0
 		}
-		var t3 int = gssa__goml_ffi_method_CallDistance_x00___m__z_isize_h84478e8d778a16bbe06ebfaf58ae198b(s__0, jp0)
-		gssa_ir_p_reg__expire(s__0, v__0, t3)
+		var t7 int = gssa__goml_ffi_method_CallDistance_x00___m__z_isize_h84478e8d778a16bbe06ebfaf58ae198b(s__0, jp0)
+		gssa_ir_p_reg__expire(s__0, v__0, t7)
 		return struct{}{}
 	} else {
 		return struct{}{}
@@ -32878,76 +32681,84 @@ func gssa_ir_p_reg__drop(s__0 *GoMLRegAllocator, i__0 int, v__0 *Value) struct{}
 }
 
 func gssa_ir_p_reg__successor(s__0 *GoMLRegAllocator, b__0 *Block, i__0 int) struct{} {
-	var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa__goml_ffi_method_FlowSucc_x00__o_ff_c_isize_q__hde786f0384df51e9cc58336443e4fe60(b__0, i__0)
-	var x0 *Block = mtmp0._0
-	var x1 int = mtmp0._1
+	var t0 []Edge = (*b__0).Succs
+	var edge__0 Edge = t0[i__0]
+	var succ__0 *Block = edge__0.b
+	var j__0 int = edge__0.i
+	var t1 *regAllocState = (*s__0).s
+	var t2 [][]startReg = (*t1).startRegs
+	var t3 ID = (*succ__0).ID
+	var for_source0 []startReg = t2[t3]
+	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
-	var for_limit0 int = gssa__goml_ffi_method_EntryCount_x00__o__m__z_isize_hfd8dcf93509bfe1bf5878db9b020e3c5(s__0, x0)
 Loop_loop0:
 	for {
-		var t14 bool = for_index0 < for_limit0
-		if t14 {
-			var for_item2 int = for_index0
-			var t15 int = for_index0 + 1
-			for_index0 = t15
-			var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_h5d7a875f1b99330534d1f4722b3a462f_c8d43071c3_3int = gssa__goml_ffi_method_EntryAt_x00__o_ffi_c_isize_q__h08e1f1f430662785200da9d69b77bfcb(s__0, x0, for_item2)
-			var x2 *Value = mtmp1._0
-			var x3 int = mtmp1._1
-			gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h961513587d0849806f3f83bfa417f9ed(s__0, x2, x3)
+		var t22 bool = for_index0 < for_limit0
+		if t22 {
+			var for_item2 startReg = for_source0[for_index0]
+			var t23 int = for_index0 + 1
+			for_index0 = t23
+			var t24 *Value = for_item2.v
+			var t25 register = for_item2.r
+			gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h287b5d39dbfa34dc3833304943245aa4(s__0, t24, t25)
 			continue
 		} else {
 			break Loop_loop0
 		}
 	}
-	var for_source0 []*Value = (*x0).Values
-	var for_limit1 int = len(for_source0)
+	var for_source1 []*Value = (*succ__0).Values
+	var for_limit1 int = len(for_source1)
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t0 bool = for_index1 < for_limit1
-		if t0 {
-			var for_item0 *Value = for_source0[for_index1]
-			var t1 int = for_index1 + 1
-			for_index1 = t1
-			var t2 Op = (*for_item0).Op
-			var t3 bool = t2 != gssa_ir_p_LiveOpPhi
+		var t4 bool = for_index1 < for_limit1
+		if t4 {
+			var for_item0 *Value = for_source1[for_index1]
+			var t5 int = for_index1 + 1
+			for_index1 = t5
+			var t6 Op = (*for_item0).Op
+			var t7 bool = t6 != gssa_ir_p_LiveOpPhi
 		Shared_k0:
 			for {
-				if t3 {
+				if t7 {
 					break Loop_loop1
 				} else {
 					break Shared_k0
 				}
 			}
-			var t4 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item0)
-			var t5 bool = !t4
+			var t8 *regAllocState = (*s__0).s
+			var t9 []valState = (*t8).values
+			var t10 ID = (*for_item0).ID
+			var t11 valState = t9[t10]
+			var t12 bool = t11.needReg
+			var t13 bool = !t12
 		Shared_k1:
 			for {
-				if t5 {
+				if t13 {
 					continue Loop_loop1
 				} else {
 					break Shared_k1
 				}
 			}
-			var n__0 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(for_item0)
-			var t6 bool = n__0 < 0
+			var n__0 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(for_item0)
+			var t14 bool = n__0 == gssa_ir_p_RegNone
 		Shared_k2:
 			for {
-				if t6 {
-					var for_source1 []*Value = (*for_item0).Args
-					var for_limit2 int = len(for_source1)
+				if t14 {
+					var for_source2 []*Value = (*for_item0).Args
+					var for_limit2 int = len(for_source2)
 					var for_index2 int = 0
 				Loop_loop2:
 					for {
-						var t10 bool = for_index2 < for_limit2
-						if t10 {
-							var for_item1 *Value = for_source1[for_index2]
-							var t11 int = for_index2 + 1
-							for_index2 = t11
-							var t12 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(for_item1)
-							n__0 = t12
-							var t13 bool = n__0 >= 0
-							if t13 {
+						var t18 bool = for_index2 < for_limit2
+						if t18 {
+							var for_item1 *Value = for_source2[for_index2]
+							var t19 int = for_index2 + 1
+							for_index2 = t19
+							var t20 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(for_item1)
+							n__0 = t20
+							var t21 bool = n__0 != gssa_ir_p_RegNone
+							if t21 {
 								break Loop_loop2
 							} else {
 								continue Loop_loop2
@@ -32961,11 +32772,11 @@ Loop_loop1:
 					break Shared_k2
 				}
 			}
-			var t7 bool = n__0 >= 0
-			if t7 {
-				var t8 []*Value = (*for_item0).Args
-				var t9 *Value = t8[x1]
-				gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h961513587d0849806f3f83bfa417f9ed(s__0, t9, n__0)
+			var t15 bool = n__0 != gssa_ir_p_RegNone
+			if t15 {
+				var t16 []*Value = (*for_item0).Args
+				var t17 *Value = t16[j__0]
+				gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h287b5d39dbfa34dc3833304943245aa4(s__0, t17, n__0)
 				continue
 			} else {
 				continue
@@ -33014,7 +32825,7 @@ Loop_loop0:
 	var t1 bool = t0 == gssa_ir_p_LiveOpSelect1
 	var jp0 bool
 	if t1 {
-		var t3 int = gssa__goml_ffi_method_At_x00__o_go_l_cmd_m__z_isize_hdbf2abe87a80f39babd9dfbcd5e1fdc9(prefs__0, 0)
+		var t3 register = gssa__goml_ffi_method_At_x00__o_go_l_cmd_t_register_h4a99d69d7a2707394897a16b9735d389(prefs__0, 0)
 		var t4 bool = t3 != gssa_ir_p_RegNone
 		jp0 = t4
 	} else {
@@ -33031,69 +32842,77 @@ Loop_loop0:
 
 func gssa_ir_p_reg__assign(s__0 *GoMLRegAllocator, b__0 *Block, v__0 *Value, i__0 int, idx__0 int) struct{} {
 	gssa__goml_ffi_method_TraceInstruction_x___z__o__q__hbf85d7bb3320275fc6a03ed1ed0aa8a6(s__0, v__0)
-	var spec__0 GoMLRegSpec = gssa__goml_ffi_method_Spec_x00__o_ffi_p__oMLRegSpec_h025c024fbaa918bbff594372e9124048(s__0, v__0)
-	var t0 bool = gssa_ir_p_reg__special(s__0, v__0, spec__0)
-	if t0 {
+	var t0 *regAllocState = (*s__0).s
+	var spec__0 regInfo = gssa__goml_ffi_method_regspec_x00__o_ffi__t_regInfo_h326702866007d6a4fc8eee2cb34f014d(t0, v__0)
+	var t1 bool = gssa_ir_p_reg__special(s__0, v__0, spec__0)
+	if t1 {
 		gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e83278dd36d(b__0, v__0)
 		gssa_ir_p_reg__advance(s__0, idx__0, v__0)
 		return struct{}{}
 	} else {
 	}
-	var t1 Op = (*v__0).Op
-	var t2 bool = t1 == gssa_ir_p_LiveOpKeepAlive
-	if t2 {
+	var t2 Op = (*v__0).Op
+	var t3 bool = t2 == gssa_ir_p_LiveOpKeepAlive
+	if t3 {
 		gssa_ir_p_reg__advance(s__0, idx__0, v__0)
 		gssa_ir_p_reg__keep__alive(s__0, b__0, v__0)
 		gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e83278dd36d(b__0, v__0)
 		return struct{}{}
 	} else {
 	}
-	var mtmp0 gssa_Tuple3_6uint64_4bool_4bool = gssa__goml_ffi_method_Clobbers_x00__o_go__c_bool_q__h85994a9c596aa6550ef0e254fb2af2ab(spec__0)
-	var x0 uint64 = mtmp0._0
-	var x1 bool = mtmp0._1
-	var x2 bool = mtmp0._2
-	var mtmp1 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(spec__0)
-	var x3 int = mtmp1._0
-	var x4 int = mtmp1._1
-	var t3 Op = (*v__0).Op
-	var t4 int = int(Op(t3))
-	var mtmp2 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t4)
-	var x5 bool = mtmp2._1
-	var t5 bool = x3 == 0
+	var clobbers__0 regMask = spec__0.clobbers
+	var c0__0 bool = spec__0.clobbersArg0
+	var c1__0 bool = spec__0.clobbersArg1
+	var t4 []inputInfo = spec__0.inputs
+	var inputs__0 int
+	var inline4 int = len(t4)
+	inputs__0 = inline4
+	var t5 []outputInfo = spec__0.outputs
+	var outputs__0 int
+	var inline3 int = len(t5)
+	outputs__0 = inline3
+	var t6 Op = (*v__0).Op
+	var t7 int = int(Op(t6))
+	var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t7)
+	var x0 bool = mtmp0._1
+	var t8 bool = inputs__0 == 0
 	var jp0 bool
-	if t5 {
-		var t47 bool = x4 == 0
-		jp0 = t47
+	if t8 {
+		var t48 bool = outputs__0 == 0
+		jp0 = t48
 	} else {
 		jp0 = false
 	}
 	if jp0 {
-		if x5 {
-			gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0962294f7199dc75b2277a8a03a3bb43(s__0, x0)
+		if x0 {
+			gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0b165db8c0be575761c8bd88af5b786a(s__0, clobbers__0)
 		} else {
 		}
-		var t45 *regAllocState = (*s__0).s
-		var t46 regMask = regMask(uint64(x0))
-		gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t45, t46)
+		var t47 *regAllocState = (*s__0).s
+		gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t47, clobbers__0)
 		gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e83278dd36d(b__0, v__0)
 		gssa_ir_p_reg__advance(s__0, idx__0, v__0)
 		return struct{}{}
 	} else {
 	}
-	var t6 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, v__0)
+	var t9 *regAllocState = (*s__0).s
+	var t10 []valState = (*t9).values
+	var t11 ID = (*v__0).ID
+	var t12 valState = t10[t11]
+	var t13 bool = t12.rematerializeable
 Shared_k4:
 	for {
-		if t6 {
+		if t13 {
 			var for_source0 []*Value = (*v__0).Args
 			var for_limit1 int = len(for_source0)
 			var for_index1 int = 0
 		Loop_loop1:
 			for {
-				var t43 bool = for_index1 < for_limit1
-				if t43 {
+				var t45 bool = for_index1 < for_limit1
+				if t45 {
 					var for_item1 *Value = for_source0[for_index1]
-					var t44 int = for_index1 + 1
-					for_index1 = t44
+					var t46 int = for_index1 + 1
+					for_index1 = t46
 					gssa__goml_ffi_method_RegUnuse_x00__o_ff___z__o__q__hd5547656e7bc9e5203607fbff2bcd0fd(for_item1)
 					continue Loop_loop1
 				} else {
@@ -33108,122 +32927,116 @@ Shared_k4:
 	}
 	gssa__goml_ffi_method_TraceChoices_x00_____z__o__q__h9438a17355e225d121764b93ffc28aa5(s__0, v__0, i__0)
 	var args__0 []*Value = gssa_ir_p_reg__inputs(s__0, v__0, spec__0, i__0)
-	var mtmp3 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
-	var x6 bool = mtmp3._0
-	var x7 bool = mtmp3._1
-	if x6 {
-		gssa_ir_p_reg__tie__input(s__0, v__0, i__0, spec__0, args__0, x7)
+	var mtmp1 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
+	var x1 bool = mtmp1._0
+	var x2 bool = mtmp1._1
+	if x1 {
+		gssa_ir_p_reg__tie__input(s__0, v__0, i__0, spec__0, args__0, x2)
 	} else {
 	}
-	if x1 {
+	if c0__0 {
 		gssa_ir_p_reg__preserve__clobbered(s__0, v__0, 0)
 	} else {
 	}
-	if x2 {
+	if c1__0 {
 		gssa_ir_p_reg__preserve__clobbered(s__0, v__0, 1)
 	} else {
 	}
-	var mtmp4 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegOther_x00__o_ff__c_bool_q__h137aedfcb785624adc5c04f5e816a8b4(v__0)
-	var x8 bool = mtmp4._0
-	var x9 bool = mtmp4._1
-	var jp1 int
-	if x8 {
-		var t42 int = gssa_ir_p_reg__scratch(s__0, spec__0)
-		jp1 = t42
+	var mtmp2 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegOther_x00__o_ff__c_bool_q__h137aedfcb785624adc5c04f5e816a8b4(v__0)
+	var x3 bool = mtmp2._0
+	var x4 bool = mtmp2._1
+	var jp1 register
+	if x3 {
+		var t44 register = gssa_ir_p_reg__scratch(s__0, spec__0)
+		jp1 = t44
 	} else {
 		jp1 = gssa_ir_p_RegNone
 	}
-	if x1 {
-		var t38 *regAllocState = (*s__0).s
-		var t39 *Value = args__0[0]
-		var t40 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t39)
-		var t41 register = register(int(t40))
-		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t38, t41)
+	if c0__0 {
+		var t41 *regAllocState = (*s__0).s
+		var t42 *Value = args__0[0]
+		var t43 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t42)
+		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t41, t43)
 	} else {
 	}
 	var jp2 bool
-	if x2 {
-		var t32 bool = !x1
-		if t32 {
+	if c1__0 {
+		var t35 bool = !c0__0
+		if t35 {
 			jp2 = true
 		} else {
-			var t33 *Value = args__0[0]
-			var t34 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t33)
-			var t35 *Value = args__0[1]
-			var t36 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t35)
-			var t37 bool = t34 != t36
-			jp2 = t37
+			var t36 *Value = args__0[0]
+			var t37 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t36)
+			var t38 *Value = args__0[1]
+			var t39 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t38)
+			var t40 bool = t37 != t39
+			jp2 = t40
 		}
 	} else {
 		jp2 = false
 	}
 	if jp2 {
-		var t28 *regAllocState = (*s__0).s
-		var t29 *Value = args__0[1]
-		var t30 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t29)
-		var t31 register = register(int(t30))
-		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t28, t31)
+		var t32 *regAllocState = (*s__0).s
+		var t33 *Value = args__0[1]
+		var t34 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t33)
+		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t32, t34)
 	} else {
 	}
-	var t7 bool = !x9
-	if t7 {
+	var t14 bool = !x4
+	if t14 {
 		var place_ptr3 *regAllocState = (*s__0).s
-		var t25 *regAllocState = (*s__0).s
-		var value3 regMask = (*t25).nospill
-		place_ptr3.tmpused = value3
+		var t29 *regAllocState = (*s__0).s
+		var value2 regMask = (*t29).nospill
+		place_ptr3.tmpused = value2
 		var place_ptr4 *regAllocState = (*s__0).s
-		var value4 regMask = 0
-		place_ptr4.nospill = value4
+		var value3 regMask = 0
+		place_ptr4.nospill = value3
 		gssa_ir_p_reg__advance(s__0, idx__0, v__0)
 	} else {
 	}
-	if x5 {
-		var t17 *regAllocState = (*s__0).s
-		var t18 regMask = (*t17).tmpused
-		var t19 uint64 = uint64(regMask(t18))
-		var t20 *regAllocState = (*s__0).s
-		var t21 regMask = (*t20).nospill
-		var t22 uint64 = uint64(regMask(t21))
-		var t23 uint64 = t19 | t22
-		var t24 uint64
-		var inline1 uint64 = ^t23
-		var inline2 uint64 = x0 & inline1
-		t24 = inline2
-		gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0962294f7199dc75b2277a8a03a3bb43(s__0, t24)
+	if x0 {
+		var t23 *regAllocState = (*s__0).s
+		var t24 regMask = (*t23).tmpused
+		var t25 *regAllocState = (*s__0).s
+		var t26 regMask = (*t25).nospill
+		var t27 regMask = t24 | t26
+		var t28 regMask
+		var inline1 regMask = ^t27
+		var inline2 regMask = clobbers__0 & inline1
+		t28 = inline2
+		gssa__goml_ffi_method_Clobber_x00__o_ffi___z__o__q__h0b165db8c0be575761c8bd88af5b786a(s__0, t28)
 	} else {
 	}
-	var t8 *regAllocState = (*s__0).s
-	var t9 regMask = regMask(uint64(x0))
-	gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t8, t9)
+	var t15 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t15, clobbers__0)
 	var place_ptr0 *regAllocState = (*s__0).s
 	var compound_old0 regMask = (*place_ptr0).tmpused
-	var value0 regMask = regMask(uint64(x0))
-	var t10 regMask = compound_old0 | value0
-	place_ptr0.tmpused = t10
+	var t16 regMask = compound_old0 | clobbers__0
+	place_ptr0.tmpused = t16
 	gssa_ir_p_reg__outputs(s__0, v__0, i__0, spec__0, args__0, jp1)
-	if x9 {
+	if x4 {
 		var place_ptr2 *regAllocState = (*s__0).s
-		var value2 regMask = 0
-		place_ptr2.nospill = value2
+		var value1 regMask = 0
+		place_ptr2.nospill = value1
 		gssa_ir_p_reg__advance(s__0, idx__0, v__0)
 	} else {
 	}
 	var place_ptr1 *regAllocState = (*s__0).s
-	var value1 regMask = 0
-	place_ptr1.tmpused = value1
+	var value0 regMask = 0
+	place_ptr1.tmpused = value0
 	var for_index0 int = 0
 	var for_limit0 int
 	var inline0 int = len(args__0)
 	for_limit0 = inline0
 Loop_loop0:
 	for {
-		var t13 bool = for_index0 < for_limit0
-		if t13 {
+		var t19 bool = for_index0 < for_limit0
+		if t19 {
 			var for_item0 int = for_index0
-			var t14 int = for_index0 + 1
-			for_index0 = t14
-			var t15 *Value = args__0[for_item0]
-			gssa__goml_ffi_method_SetArg_x00__o_ffi____z__o__q__h86268ac882ad8aa78e8c599e61dcead1(v__0, for_item0, t15)
+			var t20 int = for_index0 + 1
+			for_index0 = t20
+			var t21 *Value = args__0[for_item0]
+			gssa__goml_ffi_method_SetArg_x00__o_ffi____z__o__q__h86268ac882ad8aa78e8c599e61dcead1(v__0, for_item0, t21)
 			continue
 		} else {
 			break Loop_loop0
@@ -33235,23 +33048,29 @@ Loop_loop0:
 }
 
 func gssa_ir_p_reg__promote(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
-	var g__0 int = gssa__goml_ffi_method_GRegister_x00__o_f_m__z_isize_haa801d8b0fd3ecaa1ff3bd9e7dcdb016(s__0)
-	var t0 bool = g__0 >= 0
+	var t0 *regAllocState = (*s__0).s
+	var g__0 register = (*t0).GReg
+	var t1 *regAllocState = (*s__0).s
+	var t2 *Func = (*t1).f
+	var t3 *Config = (*t2).Config
+	var t4 bool = (*t3).hasGReg
 	var jp0 bool
-	if t0 {
-		var t20 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, g__0)
-		var t21 bool
-		var inline18 bool = t20 == nil
-		t21 = inline18
-		var t22 bool = !t21
-		jp0 = t22
+	if t4 {
+		var t31 *regAllocState = (*s__0).s
+		var t32 []regState = (*t31).regs
+		var t33 regState = t32[g__0]
+		var t34 *Value = t33.v
+		var t35 bool
+		var inline17 bool = t34 == nil
+		t35 = inline17
+		var t36 bool = !t35
+		jp0 = t36
 	} else {
 		jp0 = false
 	}
 	if jp0 {
-		var t18 *regAllocState = (*s__0).s
-		var t19 register = register(int(g__0))
-		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t18, t19)
+		var t30 *regAllocState = (*s__0).s
+		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t30, g__0)
 	} else {
 	}
 	var top__0 *Block = gssa__goml_ffi_method_PassSucc_x00__o_ff_t_Block_r__h13f2ea56505db706d2f467deffda0a9a(b__0, 0)
@@ -33259,25 +33078,25 @@ func gssa_ir_p_reg__promote(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
 	var x0 int = mtmp0._0
 	var mtmp1 gssa_Tuple3_3int_3int_4bool = gssa__goml_ffi_method_PredInfo_x00__o_ff__c_bool_q__hfb384e33ca1fb6a0576e67720286a1d6(s__0, top__0)
 	var x1 int = mtmp1._0
-	var t1 bool = x0 > x1
-	if t1 {
+	var t5 bool = x0 > x1
+	if t5 {
 		return struct{}{}
 	} else {
 	}
 	var mtmp2 gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool = gssa__goml_ffi_method_LoopInfo_x00__o_ff__c_bool_q__he1b4a9d9ee2ac7e4de31deb5d976ffee(s__0, top__0)
 	var x2 *Block = mtmp2._0
 	var x3 bool = mtmp2._1
-	var t2 bool
-	var inline17 bool = x2 == nil
-	t2 = inline17
+	var t6 bool
+	var inline16 bool = x2 == nil
+	t6 = inline16
 	var jp1 bool
-	if t2 {
+	if t6 {
 		jp1 = true
 	} else {
-		var t15 ID = (*top__0).ID
-		var t16 ID = (*x2).ID
-		var t17 bool = t15 != t16
-		jp1 = t17
+		var t27 ID = (*top__0).ID
+		var t28 ID = (*x2).ID
+		var t29 bool = t27 != t28
+		jp1 = t29
 	}
 	var jp2 bool
 	if jp1 {
@@ -33293,30 +33112,38 @@ func gssa_ir_p_reg__promote(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
 	var for_limit0 int = gssa__goml_ffi_method_LiveCount_x00__o_f_m__z_isize_h41e0efe7869cf335313ef99325e02fb4(s__0, b__0)
 Loop_loop0:
 	for {
-		var t3 bool = for_index0 < for_limit0
-		if t3 {
+		var t7 bool = for_index0 < for_limit0
+		if t7 {
 			var for_item0 int = for_index0
-			var t4 int = for_index0 + 1
-			for_index0 = t4
+			var t8 int = for_index0 + 1
+			for_index0 = t8
 			var mtmp3 gssa_Tuple2_80_goml_go_pointer_GoPo_h5d7a875f1b99330534d1f4722b3a462f_c8d43071c3_3int = gssa__goml_ffi_method_LiveValue_x00__o_f_c_isize_q__hb606cbc08954345d51c9ac4d6990b2e4(s__0, b__0, for_item0)
 			var x4 *Value = mtmp3._0
 			var x5 int = mtmp3._1
-			var t5 int = gssa__goml_ffi_method_Unlikely_x00__o_ff_m__z_isize_hcf48a6dac08486b52fffa46d5c5e45d6(s__0)
-			var t6 bool = x5 >= t5
+			var t9 int = gssa__goml_ffi_method_Unlikely_x00__o_ff_m__z_isize_hcf48a6dac08486b52fffa46d5c5e45d6(s__0)
+			var t10 bool = x5 >= t9
 			var jp3 bool
-			if t6 {
+			if t10 {
 				jp3 = true
 			} else {
-				var t13 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, x4)
-				var t14 bool = t13 != 0
-				jp3 = t14
+				var t21 *regAllocState = (*s__0).s
+				var t22 []valState = (*t21).values
+				var t23 ID = (*x4).ID
+				var t24 valState = t22[t23]
+				var t25 regMask = t24.regs
+				var t26 bool = t25 != 0
+				jp3 = t26
 			}
 			var jp4 bool
 			if jp3 {
 				jp4 = true
 			} else {
-				var t12 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, x4)
-				jp4 = t12
+				var t16 *regAllocState = (*s__0).s
+				var t17 []valState = (*t16).values
+				var t18 ID = (*x4).ID
+				var t19 valState = t17[t18]
+				var t20 bool = t19.rematerializeable
+				jp4 = t20
 			}
 		Shared_k8:
 			for {
@@ -33326,8 +33153,8 @@ Loop_loop0:
 					break Shared_k8
 				}
 			}
-			var t7 GoMLRegChoices = gssa__goml_ffi_method_Wishes_x00__o_ffi__RegChoices_h866f07cd610400a1e204bcb28725590d(s__0, x4)
-			var t8 uint64
+			var t11 GoMLRegChoices = gssa__goml_ffi_method_Wishes_x00__o_ffi__RegChoices_h866f07cd610400a1e204bcb28725590d(s__0, x4)
+			var t12 regMask
 			var inline9 *regAllocState = (*s__0).s
 			var inline10 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x4).Type
 			var inline11 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline9, inline10)
@@ -33335,33 +33162,32 @@ Loop_loop0:
 			var inline13 regMask = (*inline12).used
 			var inline14 regMask = ^inline13
 			var inline15 regMask = inline11 & inline14
-			var inline16 uint64 = uint64(regMask(inline15))
-			t8 = inline16
-			var mask__0 uint64
-			var inline5 uint64 = 0
-			var inline6 uint64 = gssa_ir_p_reg__except(t8, inline5)
-			var inline7 uint64 = gssa_ir_p_reg__first(t7, inline6)
+			t12 = inline15
+			var mask__0 regMask
+			var inline5 regMask = 0
+			var inline6 regMask = gssa_ir_p_reg__except(t12, inline5)
+			var inline7 regMask = gssa_ir_p_reg__first(t11, inline6)
 			var inline8 bool = inline7 != 0
 			if inline8 {
 				mask__0 = inline7
 			} else {
-				mask__0 = t8
+				mask__0 = t12
 			}
-			var t9 bool = mask__0 != 0
-			if t9 {
-				var t10 uint64
-				var inline0 uint64 = 0
-				var inline1 uint64 = gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(s__0)
-				var inline2 uint64 = gssa_ir_p_reg__except(mask__0, inline1)
-				var inline3 uint64 = gssa_ir_p_reg__except(inline2, inline0)
+			var t13 bool = mask__0 != 0
+			if t13 {
+				var t14 regMask
+				var inline0 regMask = 0
+				var inline1 regMask = gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(s__0)
+				var inline2 regMask = gssa_ir_p_reg__except(mask__0, inline1)
+				var inline3 regMask = gssa_ir_p_reg__except(inline2, inline0)
 				var inline4 bool = inline3 != 0
 				if inline4 {
-					t10 = inline2
+					t14 = inline2
 				} else {
-					t10 = mask__0
+					t14 = mask__0
 				}
-				var t11 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
-				gssa_ir_p_reg__require(s__0, x4, t10, false, t11)
+				var t15 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
+				gssa_ir_p_reg__require(s__0, x4, t14, false, t15)
 				continue
 			} else {
 				continue
@@ -33374,31 +33200,41 @@ Loop_loop0:
 }
 
 func gssa_ir_p_reg__save(s__0 *GoMLRegAllocator, b__0 *Block) struct{} {
-	gssa__goml_ffi_method_Snapshot_x00__o_ff___z__o__q__h7fe0d86adcabe24ef5e753cad6b1ac25(s__0, b__0)
+	var t0 *regAllocState = (*s__0).s
+	var t1 *sparseSet = (*s__0).live
+	gssa__goml_ffi_method_snapshotRegs_x00_____z__o__q__h61b1b3227f0a962ec1e0f56e1e467842(t0, b__0, t1)
 	var for_index0 int = 0
 	var for_limit0 int = gssa__goml_ffi_method_LiveCount_x00__o_f_m__z_isize_h41e0efe7869cf335313ef99325e02fb4(s__0, b__0)
 Loop_loop0:
 	for {
-		var t0 bool = for_index0 < for_limit0
-		if t0 {
+		var t3 bool = for_index0 < for_limit0
+		if t3 {
 			var for_item0 int = for_index0
-			var t1 int = for_index0 + 1
-			for_index0 = t1
+			var t4 int = for_index0 + 1
+			for_index0 = t4
 			var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_h5d7a875f1b99330534d1f4722b3a462f_c8d43071c3_3int = gssa__goml_ffi_method_LiveValue_x00__o_f_c_isize_q__hb606cbc08954345d51c9ac4d6990b2e4(s__0, b__0, for_item0)
 			var x0 *Value = mtmp0._0
-			var t2 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, x0)
-			var t3 bool = t2 == 0
+			var t5 *regAllocState = (*s__0).s
+			var t6 []valState = (*t5).values
+			var t7 ID = (*x0).ID
+			var t8 valState = t6[t7]
+			var t9 regMask = t8.regs
+			var t10 bool = t9 == 0
 			var jp0 bool
-			if t3 {
-				var t5 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, x0)
-				var t6 bool = !t5
-				jp0 = t6
+			if t10 {
+				var t12 *regAllocState = (*s__0).s
+				var t13 []valState = (*t12).values
+				var t14 ID = (*x0).ID
+				var t15 valState = t13[t14]
+				var t16 bool = t15.rematerializeable
+				var t17 bool = !t16
+				jp0 = t17
 			} else {
 				jp0 = false
 			}
 			if jp0 {
-				var t4 *Value = gssa_ir_p_reg__spill__at(s__0, x0, b__0)
-				gssa__goml_ffi_method_NoteSpill_x00__o_f___z__o__q__h61c82b359eedc91fc54e7349a833e4da(s__0, b__0, x0, t4)
+				var t11 *Value = gssa_ir_p_reg__spill__at(s__0, x0, b__0)
+				gssa__goml_ffi_method_NoteSpill_x00__o_f___z__o__q__h61c82b359eedc91fc54e7349a833e4da(s__0, b__0, x0, t11)
 				continue
 			} else {
 				continue
@@ -33407,15 +33243,18 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h8376ddf1dd9378747455c8ca6cefc02c(s__0, b__0)
+	var t2 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_finishBlock_x00__o___z__o__q__hf39ceb3d212a085d67eb32488c6a6285(t2, b__0)
 	return struct{}{}
 }
 
 func gssa_ir_p_reg__place__spills(s__0 *GoMLRegAllocator) struct{} {
-	var start__0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_std_p_ffi_p_map__new___hf45576254e3223414d98e829441e6444___t_Value_r__r_()
-	var after__0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_std_p_ffi_p_map__new___hf45576254e3223414d98e829441e6444___t_Value_r__r_()
+	var start__0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_std_p_ffi_p_map__new___h3d6cf948c827ab3a88f665b449ea82d6___t_Value_r__r_()
+	var after__0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_std_p_ffi_p_map__new___h3d6cf948c827ab3a88f665b449ea82d6___t_Value_r__r_()
 	var for_index0 int = 0
-	var for_limit0 int = gssa__goml_ffi_method_SpillCount_x00__o__m__z_isize_h0983cb4df217e55842366d1b1a9efc13(s__0)
+	var t0 *regAllocState = (*s__0).s
+	var t1 []valState = (*t0).values
+	var for_limit0 int = gssa__goml_m_inherent_i_Slice_i_Sli_h50a1efa8a2680b0690db4fb346e8d8db_a_r__t_valState(t1)
 Loop_loop0:
 	for {
 		var t17 bool = for_index0 < for_limit0
@@ -33423,23 +33262,26 @@ Loop_loop0:
 			var for_item3 int = for_index0
 			var t18 int = for_index0 + 1
 			for_index0 = t18
-			var mtmp0 gssa_Tuple3_80_goml_go_pointer_GoPo_hfbba20b7958790499b186b45e4cef188_3_5int32_5int32 = gssa__goml_ffi_method_SpillInfo_x00__o_f_2_c_i32_q__hd0252710ef066941424ab11c6ba42008(s__0, for_item3)
-			var x0 *Value = mtmp0._0
-			var x1 int32 = mtmp0._1
-			var x2 int32 = mtmp0._2
-			var t19 bool
-			var inline23 bool = x0 == nil
-			t19 = inline23
+			var id__0 ID = ID(int(for_item3))
+			var t19 *regAllocState = (*s__0).s
+			var t20 []valState = (*t19).values
+			var info__0 valState = t20[id__0]
+			var t21 *Value = info__0.spill
+			var t22 int32 = info__0.restoreMin
+			var t23 int32 = info__0.restoreMax
+			var t24 bool
+			var inline23 bool = t21 == nil
+			t24 = inline23
 			var jp1 bool
-			if t19 {
+			if t24 {
 				jp1 = true
 			} else {
-				var t30 *Block = (*x0).Block
-				var t31 bool
-				var inline22 bool = t30 == nil
-				t31 = inline22
-				var t32 bool = !t31
-				jp1 = t32
+				var t33 *Block = (*t21).Block
+				var t34 bool
+				var inline22 bool = t33 == nil
+				t34 = inline22
+				var t35 bool = !t34
+				jp1 = t35
 			}
 		Shared_k2:
 			for {
@@ -33449,49 +33291,48 @@ Loop_loop0:
 					break Shared_k2
 				}
 			}
-			var original__0 *Value = gssa__goml_ffi_method_SpillOriginal_x00__t_Value_r__h5f06b15b04bb0f09f5cfd322ed773e95(s__0, for_item3)
-			var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_h584e399cb1de778ad36af73a5918704a_914eac8d43071c3 = gssa_ir_p_spill__position(s__0, original__0, x1, x2)
-			var x3 *Block = mtmp1._0
-			var x4 *Value = mtmp1._1
-			gssa__goml_ffi_method_SpillMove_x00__o_f___z__o__q__ha14a53d8e5b0a3ae2e53c9b47498f79f(x0, x3)
-			gssa__goml_ffi_method_AddArg_x00__o_ffi____z__o__q__h5bbe826ebb6d59d0747f5eaf361415f3(x0, x4)
-			var t20 ID = (*x3).ID
-			var t21 *Block = (*original__0).Block
-			var t22 ID = (*t21).ID
-			var t23 bool = t20 == t22
+			var original__0 *Value = gssa__goml_ffi_method_SpillOriginal_x00__t_Value_r__ha481d31ff723d3facdebacaabf2c233a(s__0, id__0)
+			var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_h584e399cb1de778ad36af73a5918704a_914eac8d43071c3 = gssa_ir_p_spill__position(s__0, original__0, t22, t23)
+			var x0 *Block = mtmp0._0
+			var x1 *Value = mtmp0._1
+			gssa__goml_ffi_method_SpillMove_x00__o_f___z__o__q__ha14a53d8e5b0a3ae2e53c9b47498f79f(t21, x0)
+			gssa__goml_ffi_method_AddArg_x00__o_ffi____z__o__q__h5bbe826ebb6d59d0747f5eaf361415f3(t21, x1)
+			var t25 ID = (*x0).ID
+			var t26 *Block = (*original__0).Block
+			var t27 ID = (*t26).ID
+			var t28 bool = t25 == t27
 			var jp2 bool
-			if t23 {
-				var t28 bool
+			if t28 {
+				var t31 bool
 				var inline17 Op = (*original__0).Op
 				var inline18 bool = inline17 == gssa_ir_p_LiveOpPhi
 				if inline18 {
-					t28 = true
+					t31 = true
 				} else {
 					var inline19 bool = inline17 == gssa_ir_p_LiveOpArgIntReg
 					if inline19 {
-						t28 = true
+						t31 = true
 					} else {
 						var inline20 bool = inline17 == gssa_ir_p_LiveOpArgFloatReg
 						if inline20 {
-							t28 = true
+							t31 = true
 						} else {
 							var inline21 bool = gssa__goml_ffi_method_PlaceClosurePtr_x0__m__z_bool_hc6a922ed8fb1783ec3fa8b8d0d9dfb6b(original__0)
-							t28 = inline21
+							t31 = inline21
 						}
 					}
 				}
-				var t29 bool = !t28
-				jp2 = t29
+				var t32 bool = !t31
+				jp2 = t32
 			} else {
 				jp2 = false
 			}
 			if jp2 {
-				var t24 ID = (*original__0).ID
-				var t25 int = int(ID(t24))
-				var inline5 gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ = gssa__goml_m_std_p_ffi_p_map__get___h95de9d99a35d2fbbf799ce2fcf23e0b5___t_Value_r__r_(after__0, t25)
+				var t29 ID = (*original__0).ID
+				var inline5 gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ = gssa__goml_m_std_p_ffi_p_map__get___hdfa865093745b2bb012d4e3b8ca6b841___t_Value_r__r_(after__0, t29)
 				switch inline5._value != nil {
 				case false:
-					var inline6 [1]*Value = [1]*Value{x0}
+					var inline6 [1]*Value = [1]*Value{t21}
 					var inline7 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = func(values [1]*Value) *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
 						var storage struct {
 							vector gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
@@ -33501,22 +33342,21 @@ Loop_loop0:
 						storage.vector.items = storage.values[0:len(storage.values)]
 						return &storage.vector
 					}(inline6)
-					gssa__goml_m_std_p_ffi_p_map__set___hc944799279731bfda4a352785bd02125___t_Value_r__r_(after__0, t25, inline7)
+					gssa__goml_m_std_p_ffi_p_map__set___hc7ca77323f1ba4ad8ef9375609e971b0___t_Value_r__r_(after__0, t29, inline7)
 					continue
 				case true:
 					var inline9 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = inline5._value
-					gssa__goml_m_inherent_i_Vec_i_Vec_l_hf51a6b3159e6fff78e27041967687fa8_a_r__t_Value_r_(inline9, x0)
+					gssa__goml_m_inherent_i_Vec_i_Vec_l_hf51a6b3159e6fff78e27041967687fa8_a_r__t_Value_r_(inline9, t21)
 					continue
 				default:
 					panic("non-exhaustive match")
 				}
 			} else {
-				var t26 ID = (*x3).ID
-				var t27 int = int(ID(t26))
-				var inline11 gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ = gssa__goml_m_std_p_ffi_p_map__get___h95de9d99a35d2fbbf799ce2fcf23e0b5___t_Value_r__r_(start__0, t27)
+				var t30 ID = (*x0).ID
+				var inline11 gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ = gssa__goml_m_std_p_ffi_p_map__get___hdfa865093745b2bb012d4e3b8ca6b841___t_Value_r__r_(start__0, t30)
 				switch inline11._value != nil {
 				case false:
-					var inline12 [1]*Value = [1]*Value{x0}
+					var inline12 [1]*Value = [1]*Value{t21}
 					var inline13 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = func(values [1]*Value) *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
 						var storage struct {
 							vector gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
@@ -33526,11 +33366,11 @@ Loop_loop0:
 						storage.vector.items = storage.values[0:len(storage.values)]
 						return &storage.vector
 					}(inline12)
-					gssa__goml_m_std_p_ffi_p_map__set___hc944799279731bfda4a352785bd02125___t_Value_r__r_(start__0, t27, inline13)
+					gssa__goml_m_std_p_ffi_p_map__set___hc7ca77323f1ba4ad8ef9375609e971b0___t_Value_r__r_(start__0, t30, inline13)
 					continue
 				case true:
 					var inline15 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = inline11._value
-					gssa__goml_m_inherent_i_Vec_i_Vec_l_hf51a6b3159e6fff78e27041967687fa8_a_r__t_Value_r_(inline15, x0)
+					gssa__goml_m_inherent_i_Vec_i_Vec_l_hf51a6b3159e6fff78e27041967687fa8_a_r__t_Value_r_(inline15, t21)
 					continue
 				default:
 					panic("non-exhaustive match")
@@ -33541,17 +33381,17 @@ Loop_loop0:
 		}
 	}
 	var old__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h7dee2b3b2a2a854b43cc0ee36a651104_a_r__t_Value_r_()
-	var t0 *regAllocState = (*s__0).s
-	var for_source0 []*Block = (*t0).visitOrder
+	var t2 *regAllocState = (*s__0).s
+	var for_source0 []*Block = (*t2).visitOrder
 	var for_limit1 int = len(for_source0)
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t1 bool = for_index1 < for_limit1
-		if t1 {
+		var t3 bool = for_index1 < for_limit1
+		if t3 {
 			var for_item0 *Block = for_source0[for_index1]
-			var t2 int = for_index1 + 1
-			for_index1 = t2
+			var t4 int = for_index1 + 1
+			for_index1 = t4
 			var vs__0 []*Value = (*for_item0).Values
 			var first__0 int = 0
 		Loop_loop2:
@@ -33610,21 +33450,19 @@ Loop_loop1:
 				}
 			}
 			gssa__goml_ffi_method_PassResize_x00__o____z__o__q__hf986866a79c0ecee40fde8b0567cd6aa(for_item0, first__0)
-			var t3 ID = (*for_item0).ID
-			var t4 int = int(ID(t3))
-			gssa_ir_p_spill__emit(for_item0, start__0, t4)
+			var t5 ID = (*for_item0).ID
+			gssa_ir_p_spill__emit(for_item0, start__0, t5)
 			var for_limit3 int = gssa_vec_len___goml_m_Vec__50GoPoin_h29246a47a5a717cfb1c12531b0ee0db1__ssa5Value__0__(old__0)
 			var for_index3 int = 0
 		Loop_loop4:
 			for {
-				var t5 bool = for_index3 < for_limit3
-				if t5 {
+				var t6 bool = for_index3 < for_limit3
+				if t6 {
 					var for_item1 *Value = gssa_vec_get___goml_m_Vec__50GoPoin_hbe11beea174640a435a4403ff597e44e__ssa5Value__0__(old__0, for_index3)
-					var t6 int = for_index3 + 1
-					for_index3 = t6
+					var t7 int = for_index3 + 1
+					for_index3 = t7
 					gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e83278dd36d(for_item0, for_item1)
-					var t7 ID = (*for_item1).ID
-					var t8 int = int(ID(t7))
+					var t8 ID = (*for_item1).ID
 					gssa_ir_p_spill__emit(for_item0, after__0, t8)
 					continue
 				} else {
@@ -33650,17 +33488,17 @@ func gssa_ir_p_reg__stack__slots(s__0 *GoMLRegAllocator) struct{} {
 Shared_k0:
 	for {
 		if x3 {
-			var t6 *Func = (*x0).f
-			var for_source0 []*Block = (*t6).Blocks
+			var t7 *Func = (*x0).f
+			var for_source0 []*Block = (*t7).Blocks
 			var for_limit0 int = len(for_source0)
 			var for_index1 int = 0
 		Loop_loop1:
 			for {
-				var t7 bool = for_index1 < for_limit0
-				if t7 {
+				var t8 bool = for_index1 < for_limit0
+				if t8 {
 					var for_item1 *Block = for_source0[for_index1]
-					var t8 int = for_index1 + 1
-					for_index1 = t8
+					var t9 int = for_index1 + 1
+					for_index1 = t9
 					gssa__goml_ffi_method_StackTraceLive_x00___z__o__q__h458f7f6a41c26377df67c341a9c13689(x0, for_item1)
 					continue Loop_loop1
 				} else {
@@ -33684,13 +33522,15 @@ Shared_k1:
 					var for_item0 int = for_index0
 					var t2 int = for_index0 + 1
 					for_index0 = t2
-					var t3 []ID = gssa__goml_ffi_method_StackInterference__r__t_ID_r__hd085bdf98d8a5f3088594ecd4329cf8e(x0, for_item0)
-					var t4 int
-					var inline0 int = len(t3)
-					t4 = inline0
-					var t5 bool = t4 > 0
-					if t5 {
-						gssa__goml_ffi_method_StackTraceEdges_x0___z__o__q__h51ba7d348f08ab68da57ba9f8138a21f(x0, for_item0)
+					var id__0 ID = ID(int(for_item0))
+					var t3 [][]ID = (*x0).interfere
+					var t4 []ID = t3[id__0]
+					var t5 int
+					var inline0 int = len(t4)
+					t5 = inline0
+					var t6 bool = t5 > 0
+					if t6 {
+						gssa__goml_ffi_method_StackTraceEdges_x0___z__o__q__h1328bec6516e1a9eceb93affff0d9700(x0, id__0)
 						continue Loop_loop0
 					} else {
 						continue Loop_loop0
@@ -37949,7 +37789,7 @@ func gssa_ir_p_dead__auto__id(a__0 gssa_ir_p_DeadAutos, name__0 Aux) int {
 	return id__0
 }
 
-func gssa_ir_p_transfer(s__0 *GoMLSCCP, v__0 *Value) gssa_ir_p_Cell {
+func gssa_ir_p_transfer(s__0 *worklist, v__0 *Value) gssa_ir_p_Cell {
 	var t0 bool = gssa__goml_ffi_method_PassLiteral_x00__o__m__z_bool_ha3243203fdab25391eac687ee728397a(v__0)
 	if t0 {
 		var t16 gssa_ir_p_Cell = gssa_ir_p_Cell{
@@ -37971,7 +37811,7 @@ func gssa_ir_p_transfer(s__0 *GoMLSCCP, v__0 *Value) gssa_ir_p_Cell {
 	var t4 bool = t3 == gssa_ir_p_LiveOpCopy
 	if t4 {
 		var t14 *Value = args__0[0]
-		var inline11 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__hddd84ee3917da6232ae5468917bbd36f(s__0, t14)
+		var inline11 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t14)
 		var inline12 int = inline11._0
 		var inline13 *Value = inline11._1
 		switch inline12 {
@@ -38011,7 +37851,7 @@ Loop_loop0:
 			for_index0 = t11
 			var t12 *Value = args__0[for_item0]
 			var mtmp0 gssa_ir_p_Cell
-			var inline4 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__hddd84ee3917da6232ae5468917bbd36f(s__0, t12)
+			var inline4 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t12)
 			var inline5 int = inline4._0
 			var inline6 *Value = inline4._1
 			switch inline5 {
@@ -38076,7 +37916,7 @@ Loop_loop0:
 		}
 	} else {
 	}
-	var c__0 *Value = gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__hc9b73345d3c3e26891da4536ff3f449d(s__0, v__0, x__0, y__0)
+	var c__0 *Value = gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__h763eb58a8357f8a6b3756beafd60dea8(s__0, v__0, x__0, y__0)
 	var t6 bool
 	var inline0 bool = c__0 == nil
 	t6 = inline0
@@ -38488,21 +38328,20 @@ func gssa_ir_p_flow__find__calls(p__0 *GoMLRegFlow, blocks__0 []*Block, nb__0 in
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t4 bool = for_index0 < for_limit0
-		if t4 {
+		var t7 bool = for_index0 < for_limit0
+		if t7 {
 			var for_item1 *Block = blocks__0[for_index0]
-			var t5 int = for_index0 + 1
-			for_index0 = t5
-			var t6 BlockKind = (*for_item1).Kind
-			var t7 bool = t6 == gssa_ir_p_LiveBlockDefer
+			var t8 int = for_index0 + 1
+			for_index0 = t8
+			var t9 BlockKind = (*for_item1).Kind
+			var t10 bool = t9 == gssa_ir_p_LiveBlockDefer
 		Shared_k0:
 			for {
-				if t7 {
-					var t14 ID = (*for_item1).ID
-					var index1 int = int(ID(t14))
-					gssa_vec_get__Vec_3int(calls__0, index1)
-					var value1 int = 1
-					gssa_vec_set__Vec_3int(calls__0, index1, value1)
+				if t10 {
+					var index1 ID = (*for_item1).ID
+					_ = calls__0.items[index1]
+					var value2 int = 1
+					calls__0.items[index1] = value2
 					continue Loop_loop0
 				} else {
 					break Shared_k0
@@ -38513,21 +38352,20 @@ Loop_loop0:
 			var for_index2 int = 0
 		Loop_loop2:
 			for {
-				var t8 bool = for_index2 < for_limit2
-				if t8 {
+				var t11 bool = for_index2 < for_limit2
+				if t11 {
 					var for_item2 *Value = for_source1[for_index2]
-					var t9 int = for_index2 + 1
-					for_index2 = t9
-					var t10 Op = (*for_item2).Op
-					var t11 int = int(Op(t10))
-					var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t11)
+					var t12 int = for_index2 + 1
+					for_index2 = t12
+					var t13 Op = (*for_item2).Op
+					var t14 int = int(Op(t13))
+					var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t14)
 					var x0 bool = mtmp0._1
 					if x0 {
-						var t12 ID = (*for_item1).ID
-						var index0 int = int(ID(t12))
-						gssa_vec_get__Vec_3int(calls__0, index0)
-						var value0 int = 1
-						gssa_vec_set__Vec_3int(calls__0, index0, value0)
+						var index0 ID = (*for_item1).ID
+						_ = calls__0.items[index0]
+						var value1 int = 1
+						calls__0.items[index0] = value1
 						break Loop_loop2
 					} else {
 						continue
@@ -38541,25 +38379,28 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var seen__0 *gssa__goml_vec_int = gssa_ir_p_graph__indices(nb__0, -1)
+	var seen__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ = gssa_ir_p_reg__stamps(nb__0)
 	var stack__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__
 	var inline0 int = 8
 	var inline1 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__ = gssa_vec_with_capacity___goml_m_Vec_h9856b724f5df73e7838390acec8dd552__ssa5Block__0__(inline0)
 	stack__0 = inline1
-	var for_source0 []*GoMLFlowLoop = gssa__goml_ffi_method_FlowLoops_x00__o_f_Loop_r__r__h6fd952a616f5d459349bb7603e8d5ad6(p__0)
+	var t0 *regAllocState = (*p__0).s
+	var t1 *loopnest = (*t0).loopnest
+	var for_source0 []*loop = (*t1).loops
 	var for_limit1 int = len(for_source0)
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t0 bool = for_index1 < for_limit1
-		if t0 {
-			var for_item0 *GoMLFlowLoop = for_source0[for_index1]
-			var t1 int = for_index1 + 1
-			for_index1 = t1
-			var t2 bool = gssa_ir_p_flow__call__free(p__0, for_item0, calls__0, seen__0, stack__0)
-			var t3 bool = !t2
-			if t3 {
-				gssa__goml_ffi_method_FlowUnavoidable_x0___z__o__q__h580220e633e1b58f5adc985fd74cfcee(for_item0)
+		var t2 bool = for_index1 < for_limit1
+		if t2 {
+			var for_item0 *loop = for_source0[for_index1]
+			var t3 int = for_index1 + 1
+			for_index1 = t3
+			var t4 bool = gssa_ir_p_flow__call__free(p__0, for_item0, calls__0, seen__0, stack__0)
+			var t5 bool = !t4
+			if t5 {
+				var value0 bool = true
+				for_item0.containsUnavoidableCall = value0
 				continue
 			} else {
 				continue
@@ -38571,22 +38412,21 @@ Loop_loop1:
 	return struct{}{}
 }
 
-func gssa_ir_p_flow__restore(m__0 *GoMLFlowSet, entries__0 []GoMLFlowEntry) struct{} {
-	gssa__goml_ffi_method_FlowClear_x00__o_f___z__o__q__hff9addd05ee4a177bfca04517ff4f6e2(m__0)
+func gssa_ir_p_flow__restore(m__0 *sparseMapPos, entries__0 []liveInfo) struct{} {
+	gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h1c55e42be9af087e5093b87121045088(m__0)
 	var for_limit0 int = len(entries__0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
 		var t0 bool = for_index0 < for_limit0
 		if t0 {
-			var for_item0 GoMLFlowEntry = entries__0[for_index0]
+			var for_item0 liveInfo = entries__0[for_index0]
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var mtmp0 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(for_item0)
-			var x0 int = mtmp0._0
-			var x1 int32 = mtmp0._1
-			var x2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp0._2
-			gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(m__0, x0, x1, x2)
+			var t2 ID = for_item0.ID
+			var t3 int32 = for_item0.dist
+			var t4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = for_item0.pos
+			gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(m__0, t2, t3, t4)
 			continue
 		} else {
 			break Loop_loop0
@@ -38595,7 +38435,7 @@ Loop_loop0:
 	return struct{}{}
 }
 
-func gssa_ir_p_flow__phi__uses(s__0 *GoMLRegAllocator, p__0 *GoMLRegFlow, b__0 *Block, live__0 *GoMLFlowSet) struct{} {
+func gssa_ir_p_flow__phi__uses(s__0 *GoMLRegAllocator, p__0 *GoMLRegFlow, b__0 *Block, live__0 *sparseMapPos) struct{} {
 	var changed__0 bool = false
 	var for_index0 int = 0
 	var for_limit0 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(b__0)
@@ -38606,40 +38446,44 @@ Loop_loop0:
 			var for_item0 int = for_index0
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa__goml_ffi_method_FlowSucc_x00__o_ff_c_isize_q__hde786f0384df51e9cc58336443e4fe60(b__0, for_item0)
-			var x0 *Block = mtmp0._0
-			var x1 int = mtmp0._1
-			var delta__0 int32 = gssa__goml_ffi_method_FlowDistance_x00_____m__z_i32_hb009d8c6d7e275bfbff0bd279c488cb6(b__0, x0)
-			var for_source0 []*Value = (*x0).Values
+			var t2 []Edge = (*b__0).Succs
+			var edge__0 Edge = t2[for_item0]
+			var succ__0 *Block = edge__0.b
+			var slot__0 int = edge__0.i
+			var delta__0 int32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_h00449f22ef06a190774645be13e4647d(b__0, succ__0)
+			var for_source0 []*Value = (*succ__0).Values
 			var for_limit1 int = len(for_source0)
 			var for_index1 int = 0
 		Loop_loop1:
 			for {
-				var t2 bool = for_index1 < for_limit1
-				if t2 {
+				var t3 bool = for_index1 < for_limit1
+				if t3 {
 					var for_item1 *Value = for_source0[for_index1]
-					var t3 int = for_index1 + 1
-					for_index1 = t3
-					var t4 Op = (*for_item1).Op
-					var t5 bool = t4 != gssa_ir_p_LiveOpPhi
+					var t4 int = for_index1 + 1
+					for_index1 = t4
+					var t5 Op = (*for_item1).Op
+					var t6 bool = t5 != gssa_ir_p_LiveOpPhi
 				Shared_k0:
 					for {
-						if t5 {
+						if t6 {
 							break Loop_loop1
 						} else {
 							break Shared_k0
 						}
 					}
-					var t6 []*Value = (*for_item1).Args
-					var arg__0 *Value = t6[x1]
-					var t7 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, arg__0)
+					var t7 []*Value = (*for_item1).Args
+					var arg__0 *Value = t7[slot__0]
+					var t8 *regAllocState = (*s__0).s
+					var t9 []valState = (*t8).values
+					var t10 ID = (*arg__0).ID
+					var t11 valState = t9[t10]
+					var t12 bool = t11.needReg
 					var jp0 bool
-					if t7 {
-						var t8 ID = (*arg__0).ID
-						var t9 int = int(ID(t8))
-						var t10 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item1).Pos
-						var t11 bool = gssa_ir_p_flow__shorten(live__0, t9, delta__0, t10)
-						jp0 = t11
+					if t12 {
+						var t13 ID = (*arg__0).ID
+						var t14 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item1).Pos
+						var t15 bool = gssa_ir_p_flow__shorten(live__0, t13, delta__0, t14)
+						jp0 = t15
 					} else {
 						jp0 = false
 					}
@@ -38659,29 +38503,29 @@ Loop_loop0:
 		}
 	}
 	if changed__0 {
-		gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__h3ea8abddee1570364ff50b4a4619f689(p__0, b__0, live__0)
+		gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__hd5cf5ff8ca521f37ffd17e64b2b488bb(p__0, b__0, live__0)
 		return struct{}{}
 	} else {
 		return struct{}{}
 	}
 }
 
-func gssa_ir_p_flow__scan(s__0 *GoMLRegAllocator, p__0 *GoMLRegFlow, b__0 *Block, live__0 *GoMLFlowSet, penalty__0 int32, remat__0 *gssa__goml_vec_int) int {
+func gssa_ir_p_flow__scan(s__0 *GoMLRegAllocator, p__0 *GoMLRegFlow, b__0 *Block, live__0 *sparseMapPos, penalty__0 int32, remat__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__) int {
 	var vs__0 []*Value = (*b__0).Values
 	var t0 int
 	var inline5 int = len(vs__0)
 	t0 = inline5
 	var length__0 int32 = int32(int(t0))
 	var for_index0 int = 0
-	var for_limit0 int = gssa__goml_ffi_method_FlowSize_x00__o_ff_m__z_isize_ha20407633827610c8edb6e1ba7f51a30(live__0)
+	var for_limit0 int = gssa__goml_ffi_method_size_x00__o_ffi_p__m__z_isize_hd60d2c78de9c2328c70ec1376927f9e8(live__0)
 Loop_loop0:
 	for {
-		var t30 bool = for_index0 < for_limit0
-		if t30 {
+		var t38 bool = for_index0 < for_limit0
+		if t38 {
 			var for_item5 int = for_index0
-			var t31 int = for_index0 + 1
-			for_index0 = t31
-			gssa__goml_ffi_method_FlowAdjust_x00__o__m__z_isize_hb80fb15ba782ec5170ee9e19ab5fa954(live__0, for_item5, length__0)
+			var t39 int = for_index0 + 1
+			for_index0 = t39
+			gssa__goml_ffi_method_FlowAdjust_x00__o__sa_r__t_ID_h28f26a2cf22f59d171eb1ec142971143(live__0, for_item5, length__0)
 			continue
 		} else {
 			break Loop_loop0
@@ -38692,17 +38536,20 @@ Loop_loop0:
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t24 bool = for_index1 < for_limit1
-		if t24 {
+		var t29 bool = for_index1 < for_limit1
+		if t29 {
 			var for_item4 *Value = for_source0[for_index1]
-			var t25 int = for_index1 + 1
-			for_index1 = t25
-			var t26 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item4)
-			if t26 {
-				var t27 ID = (*for_item4).ID
-				var t28 int = int(ID(t27))
-				var t29 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
-				gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(live__0, t28, length__0, t29)
+			var t30 int = for_index1 + 1
+			for_index1 = t30
+			var t31 *regAllocState = (*s__0).s
+			var t32 []valState = (*t31).values
+			var t33 ID = (*for_item4).ID
+			var t34 valState = t32[t33]
+			var t35 bool = t34.needReg
+			if t35 {
+				var t36 ID = (*for_item4).ID
+				var t37 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*b__0).Pos
+				gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(live__0, t36, length__0, t37)
 				continue
 			} else {
 				continue
@@ -38730,42 +38577,44 @@ Loop_loop2:
 			var i__0 int = t4 - for_item0
 			var v__0 *Value = vs__0[i__0]
 			var t5 ID = (*v__0).ID
-			var t6 int = int(ID(t5))
-			gssa__goml_ffi_method_FlowRemove_x00__o____z__o__q__h35d2e52de4cc189e58aa2370a4f86b63(live__0, t6)
-			var t7 Op = (*v__0).Op
-			var t8 bool = t7 == gssa_ir_p_LiveOpPhi
+			gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h917bf2f282ac8fb69930ff3c864b4081(live__0, t5)
+			var t6 Op = (*v__0).Op
+			var t7 bool = t6 == gssa_ir_p_LiveOpPhi
 		Shared_k0:
 			for {
-				if t8 {
+				if t7 {
 					continue Loop_loop2
 				} else {
 					break Shared_k0
 				}
 			}
-			var t9 Op = (*v__0).Op
-			var t10 int = int(Op(t9))
-			var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t10)
+			var t8 Op = (*v__0).Op
+			var t9 int = int(Op(t8))
+			var mtmp0 gssa_Tuple4_4bool_4bool_4bool_4bool = gssa__goml_ffi_cmd_f_compile_f_interna_ol_c_bool_q__hd5175d1449d9ad82738facca99891357(t9)
 			var x0 bool = mtmp0._1
 		Shared_k1:
 			for {
 				if x0 {
-					var t18 int = calls__0 + 1
-					calls__0 = t18
+					var t20 int = calls__0 + 1
+					calls__0 = t20
 					var inline1 int = 0
-					gssa_vec_truncate__Vec_3int(remat__0, inline1)
+					gssa_vec_truncate___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(remat__0, inline1)
 					var for_index4 int = 0
-					var for_limit4 int = gssa__goml_ffi_method_FlowSize_x00__o_ff_m__z_isize_ha20407633827610c8edb6e1ba7f51a30(live__0)
+					var for_limit4 int = gssa__goml_ffi_method_size_x00__o_ffi_p__m__z_isize_hd60d2c78de9c2328c70ec1376927f9e8(live__0)
 				Loop_loop4:
 					for {
-						var t21 bool = for_index4 < for_limit4
-						if t21 {
+						var t23 bool = for_index4 < for_limit4
+						if t23 {
 							var for_item3 int = for_index4
-							var t22 int = for_index4 + 1
-							for_index4 = t22
-							var id__0 int = gssa__goml_ffi_method_FlowAdjust_x00__o__m__z_isize_hb80fb15ba782ec5170ee9e19ab5fa954(live__0, for_item3, penalty__0)
-							var t23 bool = gssa__goml_ffi_method_FlowRemat_x00__o_f__m__z_bool_hb633f208d9498be29e0ae308009ae705(p__0, id__0)
-							if t23 {
-								gssa_vec_push__Vec_3int(remat__0, id__0)
+							var t24 int = for_index4 + 1
+							for_index4 = t24
+							var id__0 ID = gssa__goml_ffi_method_FlowAdjust_x00__o__sa_r__t_ID_h28f26a2cf22f59d171eb1ec142971143(live__0, for_item3, penalty__0)
+							var t25 *regAllocState = (*p__0).s
+							var t26 []valState = (*t25).values
+							var t27 valState = t26[id__0]
+							var t28 bool = t27.rematerializeable
+							if t28 {
+								gssa_vec_push___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(remat__0, id__0)
 								continue Loop_loop4
 							} else {
 								continue Loop_loop4
@@ -38774,16 +38623,16 @@ Loop_loop2:
 							break Loop_loop4
 						}
 					}
-					var for_limit5 int = gssa_vec_len__Vec_3int(remat__0)
+					var for_limit5 int = gssa_vec_len___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(remat__0)
 					var for_index5 int = 0
 				Loop_loop5:
 					for {
-						var t19 bool = for_index5 < for_limit5
-						if t19 {
-							var for_item2 int = gssa_vec_get__Vec_3int(remat__0, for_index5)
-							var t20 int = for_index5 + 1
-							for_index5 = t20
-							gssa__goml_ffi_method_FlowRemove_x00__o____z__o__q__h35d2e52de4cc189e58aa2370a4f86b63(live__0, for_item2)
+						var t21 bool = for_index5 < for_limit5
+						if t21 {
+							var for_item2 ID = gssa_vec_get___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(remat__0, for_index5)
+							var t22 int = for_index5 + 1
+							for_index5 = t22
+							gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h917bf2f282ac8fb69930ff3c864b4081(live__0, for_item2)
 							continue Loop_loop5
 						} else {
 							break Loop_loop5
@@ -38797,20 +38646,23 @@ Loop_loop2:
 			var for_source1 []*Value = (*v__0).Args
 			var for_limit3 int = len(for_source1)
 			var for_index3 int = 0
-			var t11 int32 = int32(int(i__0))
+			var t10 int32 = int32(int(i__0))
 		Loop_loop3:
 			for {
-				var t12 bool = for_index3 < for_limit3
-				if t12 {
+				var t11 bool = for_index3 < for_limit3
+				if t11 {
 					var for_item1 *Value = for_source1[for_index3]
-					var t13 int = for_index3 + 1
-					for_index3 = t13
-					var t14 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item1)
-					if t14 {
-						var t15 ID = (*for_item1).ID
-						var t16 int = int(ID(t15))
-						var t17 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
-						gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(live__0, t16, t11, t17)
+					var t12 int = for_index3 + 1
+					for_index3 = t12
+					var t13 *regAllocState = (*s__0).s
+					var t14 []valState = (*t13).values
+					var t15 ID = (*for_item1).ID
+					var t16 valState = t14[t15]
+					var t17 bool = t16.needReg
+					if t17 {
+						var t18 ID = (*for_item1).ID
+						var t19 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
+						gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(live__0, t18, t10, t19)
 						continue
 					} else {
 						continue
@@ -38827,7 +38679,7 @@ Loop_loop2:
 	return calls__0
 }
 
-func gssa_ir_p_flow__predecessors(p__0 *GoMLRegFlow, b__0 *Block, live__0 *GoMLFlowSet, temp__0 *GoMLFlowSet) bool {
+func gssa_ir_p_flow__predecessors(p__0 *GoMLRegFlow, b__0 *Block, live__0 *sparseMapPos, temp__0 *sparseMapPos) bool {
 	var changed__0 bool = false
 	var for_index0 int = 0
 	var t0 []Edge = (*b__0).Preds
@@ -38850,26 +38702,29 @@ Loop_loop0:
 				_1: inline3,
 			}
 			var x0 *Block = inline4._0
-			var delta__0 int32 = gssa__goml_ffi_method_FlowDistance_x00_____m__z_i32_hb009d8c6d7e275bfbff0bd279c488cb6(x0, b__0)
-			var t3 []GoMLFlowEntry = gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(p__0, x0)
-			gssa_ir_p_flow__restore(temp__0, t3)
+			var delta__0 int32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_h00449f22ef06a190774645be13e4647d(x0, b__0)
+			var t3 *regAllocState = (*p__0).s
+			var t4 [][]liveInfo = (*t3).live
+			var t5 ID = (*x0).ID
+			var t6 []liveInfo = t4[t5]
+			gssa_ir_p_flow__restore(temp__0, t6)
 			var update__0 bool = false
 			var for_index1 int = 0
-			var for_limit1 int = gssa__goml_ffi_method_FlowSize_x00__o_ff_m__z_isize_ha20407633827610c8edb6e1ba7f51a30(live__0)
+			var for_limit1 int = gssa__goml_ffi_method_size_x00__o_ffi_p__m__z_isize_hd60d2c78de9c2328c70ec1376927f9e8(live__0)
 		Loop_loop1:
 			for {
-				var t4 bool = for_index1 < for_limit1
-				if t4 {
+				var t7 bool = for_index1 < for_limit1
+				if t7 {
 					var for_item1 int = for_index1
-					var t5 int = for_index1 + 1
-					for_index1 = t5
-					var mtmp1 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowAt_x00__o_ffi___t_XPos_q__h5b8fadc85096ba203202ca6e3074870e(live__0, for_item1)
-					var x1 int = mtmp1._0
+					var t8 int = for_index1 + 1
+					for_index1 = t8
+					var mtmp1 gssa_Tuple3_80_goml_go_type_Go__24c_h5ff20060de7d1cca7f664d402b570282_dc3ef4161123af7 = gssa__goml_ffi_method_FlowAt_x00__o_ffi___t_XPos_q__h223965e7cd395f0019d18c9e59f92387(live__0, for_item1)
+					var x1 ID = mtmp1._0
 					var x2 int32 = mtmp1._1
 					var x3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp1._2
-					var t6 int32 = x2 + delta__0
-					var t7 bool = gssa_ir_p_flow__shorten(temp__0, x1, t6, x3)
-					if t7 {
+					var t9 int32 = x2 + delta__0
+					var t10 bool = gssa_ir_p_flow__shorten(temp__0, x1, t9, x3)
+					if t10 {
 						update__0 = true
 						continue
 					} else {
@@ -38880,7 +38735,7 @@ Loop_loop0:
 				}
 			}
 			if update__0 {
-				gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__h3ea8abddee1570364ff50b4a4619f689(p__0, x0, temp__0)
+				gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__hd5cf5ff8ca521f37ffd17e64b2b488bb(p__0, x0, temp__0)
 				changed__0 = true
 				continue
 			} else {
@@ -38893,51 +38748,50 @@ Loop_loop0:
 	return changed__0
 }
 
-func gssa_ir_p_flow__fill__loops(p__0 *GoMLRegFlow, po__0 []*Block, m__0 *GoMLFlowSet, no_pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
-	var for_source0 []*GoMLFlowLoop = gssa__goml_ffi_method_FlowDepthOrder_x00_Loop_r__r__h2b7c75198f0055f0e5de12eec885780c(p__0)
+func gssa_ir_p_flow__fill__loops(p__0 *GoMLRegFlow, po__0 []*Block, m__0 *sparseMapPos, no_pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) struct{} {
+	var for_source0 []*loop = gssa__goml_ffi_method_FlowDepthOrder_x00_loop_r__r__h8334ad4244cdd2dc6856ac790abda3c5(p__0)
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t7 bool = for_index0 < for_limit0
-		if t7 {
-			var for_item2 *GoMLFlowLoop = for_source0[for_index0]
-			var t8 int = for_index0 + 1
-			for_index0 = t8
-			var outer__0 *GoMLFlowLoop = gssa__goml_ffi_method_FlowOuter_x00__o_f_lowLoop_r__ha6c88e78a22f5ddb497d0116f24ffa6c(for_item2)
-			var t9 bool
+		var t14 bool = for_index0 < for_limit0
+		if t14 {
+			var for_item2 *loop = for_source0[for_index0]
+			var t15 int = for_index0 + 1
+			for_index0 = t15
+			var outer__0 *loop = (*for_item2).outer
+			var t16 bool
 			var inline1 bool = outer__0 == nil
-			t9 = inline1
+			t16 = inline1
 		Shared_k1:
 			for {
-				if t9 {
+				if t16 {
 					continue Loop_loop0
 				} else {
 					break Shared_k1
 				}
 			}
-			var t10 []GoMLFlowEntry = gssa__goml_ffi_method_FlowIn_x00__o_ffi__owEntry_r__h9ae23d253ca9c893c8ef41f7d451a877(p__0, for_item2)
-			gssa_ir_p_flow__restore(m__0, t10)
+			var t17 []liveInfo = gssa__goml_ffi_method_FlowIn_x00__o_ffi__iveInfo_r__h0c310537310c26d49cc4b605c3796def(p__0, for_item2)
+			gssa_ir_p_flow__restore(m__0, t17)
 			var changed__1 bool = false
-			var for_source2 []GoMLFlowEntry = gssa__goml_ffi_method_FlowIn_x00__o_ffi__owEntry_r__h9ae23d253ca9c893c8ef41f7d451a877(p__0, outer__0)
+			var for_source2 []liveInfo = gssa__goml_ffi_method_FlowIn_x00__o_ffi__iveInfo_r__h0c310537310c26d49cc4b605c3796def(p__0, outer__0)
 			var for_limit3 int = len(for_source2)
 			var for_index3 int = 0
 		Loop_loop3:
 			for {
-				var t11 bool = for_index3 < for_limit3
-				if t11 {
-					var for_item3 GoMLFlowEntry = for_source2[for_index3]
-					var t12 int = for_index3 + 1
-					for_index3 = t12
-					var mtmp2 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(for_item3)
-					var x2 int = mtmp2._0
-					var x3 int32 = mtmp2._1
-					var x4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp2._2
-					var mtmp3 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__hfb653e2b042ac302b7bc48b3c2df4804(m__0, x2)
-					var x5 bool = mtmp3._1
-					var t13 bool = !x5
-					if t13 {
-						gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(m__0, x2, x3, x4)
+				var t18 bool = for_index3 < for_limit3
+				if t18 {
+					var for_item3 liveInfo = for_source2[for_index3]
+					var t19 int = for_index3 + 1
+					for_index3 = t19
+					var t20 ID = for_item3.ID
+					var t21 int32 = for_item3.dist
+					var t22 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = for_item3.pos
+					var mtmp1 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__h51a46741cad99f194962c13c9e643e9f(m__0, t20)
+					var x1 bool = mtmp1._1
+					var t23 bool = !x1
+					if t23 {
+						gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(m__0, t20, t21, t22)
 						changed__1 = true
 						continue
 					} else {
@@ -38948,7 +38802,7 @@ Loop_loop0:
 				}
 			}
 			if changed__1 {
-				gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hd92688629c3d62218eeafd3402e8c006(p__0, for_item2, m__0)
+				gssa__goml_ffi_method_FlowSaveIn_x00__o____z__o__q__hc6e69abc1ced55b9c0b72585a32991d3(p__0, for_item2, m__0)
 				continue
 			} else {
 				continue
@@ -38966,38 +38820,44 @@ Loop_loop1:
 			var for_item0 *Block = po__0[for_index1]
 			var t1 int = for_index1 + 1
 			for_index1 = t1
-			var l__0 *GoMLFlowLoop = gssa__goml_ffi_method_FlowLoop_x00__o_ff_lowLoop_r__h4c1c9e91d69a6a5772a33a61e28f290b(p__0, for_item0)
-			var t2 bool
+			var t2 *regAllocState = (*p__0).s
+			var t3 *loopnest = (*t2).loopnest
+			var t4 []*loop = (*t3).b2l
+			var t5 ID = (*for_item0).ID
+			var l__0 *loop = t4[t5]
+			var t6 bool
 			var inline0 bool = l__0 == nil
-			t2 = inline0
+			t6 = inline0
 		Shared_k0:
 			for {
-				if t2 {
+				if t6 {
 					continue Loop_loop1
 				} else {
 					break Shared_k0
 				}
 			}
-			var t3 []GoMLFlowEntry = gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(p__0, for_item0)
-			gssa_ir_p_flow__restore(m__0, t3)
+			var t7 *regAllocState = (*p__0).s
+			var t8 [][]liveInfo = (*t7).live
+			var t9 ID = (*for_item0).ID
+			var t10 []liveInfo = t8[t9]
+			gssa_ir_p_flow__restore(m__0, t10)
 			var changed__0 bool = false
-			var for_source1 []GoMLFlowEntry = gssa__goml_ffi_method_FlowIn_x00__o_ffi__owEntry_r__h9ae23d253ca9c893c8ef41f7d451a877(p__0, l__0)
+			var for_source1 []liveInfo = gssa__goml_ffi_method_FlowIn_x00__o_ffi__iveInfo_r__h0c310537310c26d49cc4b605c3796def(p__0, l__0)
 			var for_limit2 int = len(for_source1)
 			var for_index2 int = 0
 		Loop_loop2:
 			for {
-				var t4 bool = for_index2 < for_limit2
-				if t4 {
-					var for_item1 GoMLFlowEntry = for_source1[for_index2]
-					var t5 int = for_index2 + 1
-					for_index2 = t5
-					var mtmp0 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(for_item1)
-					var x0 int = mtmp0._0
-					var mtmp1 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__hfb653e2b042ac302b7bc48b3c2df4804(m__0, x0)
-					var x1 bool = mtmp1._1
-					var t6 bool = !x1
-					if t6 {
-						gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(m__0, x0, -1, no_pos__0)
+				var t11 bool = for_index2 < for_limit2
+				if t11 {
+					var for_item1 liveInfo = for_source1[for_index2]
+					var t12 int = for_index2 + 1
+					for_index2 = t12
+					var id__0 ID = for_item1.ID
+					var mtmp0 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__h51a46741cad99f194962c13c9e643e9f(m__0, id__0)
+					var x0 bool = mtmp0._1
+					var t13 bool = !x0
+					if t13 {
+						gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(m__0, id__0, -1, no_pos__0)
 						changed__0 = true
 						continue
 					} else {
@@ -39008,7 +38868,7 @@ Loop_loop1:
 				}
 			}
 			if changed__0 {
-				gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__h3ea8abddee1570364ff50b4a4619f689(p__0, for_item0, m__0)
+				gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__hd5cf5ff8ca521f37ffd17e64b2b488bb(p__0, for_item0, m__0)
 				continue
 			} else {
 				continue
@@ -39020,7 +38880,7 @@ Loop_loop1:
 	return struct{}{}
 }
 
-func gssa_ir_p_flow__distances(p__0 *GoMLRegFlow, po__0 []*Block, live__0 *GoMLFlowSet, calls__0 *gssa__goml_vec_int, penalty__0 int32) struct{} {
+func gssa_ir_p_flow__distances(p__0 *GoMLRegFlow, po__0 []*Block, live__0 *sparseMapPos, calls__0 *gssa__goml_vec_int, penalty__0 int32) struct{} {
 	var t0 int
 	var inline6 int = len(po__0)
 	t0 = inline6
@@ -39031,11 +38891,11 @@ func gssa_ir_p_flow__distances(p__0 *GoMLRegFlow, po__0 []*Block, live__0 *GoMLF
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t32 bool = for_index0 < for_limit0
-		if t32 {
+		var t43 bool = for_index0 < for_limit0
+		if t43 {
 			var for_item4 *Block = po__0[for_index0]
-			var t33 int = for_index0 + 1
-			for_index0 = t33
+			var t44 int = for_index0 + 1
+			for_index0 = t44
 			gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(todo__0, for_item4)
 			continue
 		} else {
@@ -39062,29 +38922,31 @@ Loop_loop1:
 					var t4 int = for_index1 + 1
 					for_index1 = t4
 					var b__0 *Block = gssa_vec_get___goml_m_Vec__50GoPoin_hbf85b3a2cbf75d1ea17ef227ad0415df__ssa5Block__0__(todo__0, for_item0)
-					gssa__goml_ffi_method_FlowClear_x00__o_f___z__o__q__hff9addd05ee4a177bfca04517ff4f6e2(live__0)
+					gssa__goml_ffi_method_clear_x00__o_ffi_p___z__o__q__h1c55e42be9af087e5093b87121045088(live__0)
 					var unknown__0 int = 0
-					var for_source0 []GoMLFlowEntry = gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(p__0, b__0)
+					var t5 *regAllocState = (*p__0).s
+					var t6 [][]liveInfo = (*t5).live
+					var t7 ID = (*b__0).ID
+					var for_source0 []liveInfo = t6[t7]
 					var for_limit2 int = len(for_source0)
 					var for_index2 int = 0
 				Loop_loop3:
 					for {
-						var t28 bool = for_index2 < for_limit2
-						if t28 {
-							var for_item3 GoMLFlowEntry = for_source0[for_index2]
-							var t29 int = for_index2 + 1
-							for_index2 = t29
-							var mtmp2 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(for_item3)
-							var x5 int = mtmp2._0
-							var x6 int32 = mtmp2._1
-							var x7 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp2._2
-							var t30 bool = x6 == -1
-							if t30 {
-								var t31 int = unknown__0 + 1
-								unknown__0 = t31
+						var t36 bool = for_index2 < for_limit2
+						if t36 {
+							var for_item3 liveInfo = for_source0[for_index2]
+							var t37 int = for_index2 + 1
+							for_index2 = t37
+							var t38 ID = for_item3.ID
+							var t39 int32 = for_item3.dist
+							var t40 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = for_item3.pos
+							var t41 bool = t39 == -1
+							if t41 {
+								var t42 int = unknown__0 + 1
+								unknown__0 = t42
 							} else {
 							}
-							gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(live__0, x5, x6, x7)
+							gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(live__0, t38, t39, t40)
 							continue
 						} else {
 							break Loop_loop3
@@ -39095,49 +38957,50 @@ Loop_loop1:
 					var for_limit3 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(b__0)
 				Loop_loop4:
 					for {
-						var t8 bool = for_index3 < for_limit3
-						if t8 {
+						var t11 bool = for_index3 < for_limit3
+						if t11 {
 							var for_item1 int = for_index3
-							var t9 int = for_index3 + 1
-							for_index3 = t9
+							var t12 int = for_index3 + 1
+							for_index3 = t12
 							var succ__0 *Block = gssa__goml_ffi_method_PassSucc_x00__o_ff_t_Block_r__h13f2ea56505db706d2f467deffda0a9a(b__0, for_item1)
-							var t10 []*Value = (*succ__0).Values
-							var t11 int
-							var inline1 int = len(t10)
-							t11 = inline1
-							var t12 int32 = int32(int(t11))
-							var t13 int32 = gssa__goml_ffi_method_FlowDistance_x00_____m__z_i32_hb009d8c6d7e275bfbff0bd279c488cb6(b__0, succ__0)
-							var t14 int32 = t12 + t13
-							var t15 ID = (*succ__0).ID
-							var t16 int = int(ID(t15))
-							var t17 int = gssa_vec_get__Vec_3int(calls__0, t16)
-							var t18 int32 = int32(int(t17))
-							var t19 int32 = t18 * penalty__0
-							var delta__0 int32 = t14 + t19
-							var for_source1 []GoMLFlowEntry = gssa__goml_ffi_method_FlowLive_x00__o_ff_owEntry_r__hacc4c76b2dbe36317dbcf1c995c5e232(p__0, succ__0)
+							var t13 []*Value = (*succ__0).Values
+							var t14 int
+							var inline1 int = len(t13)
+							t14 = inline1
+							var t15 int32 = int32(int(t14))
+							var t16 int32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_h00449f22ef06a190774645be13e4647d(b__0, succ__0)
+							var t17 int32 = t15 + t16
+							var t18 ID = (*succ__0).ID
+							var t19 int = calls__0.items[t18]
+							var t20 int32 = int32(int(t19))
+							var t21 int32 = t20 * penalty__0
+							var delta__0 int32 = t17 + t21
+							var t22 *regAllocState = (*p__0).s
+							var t23 [][]liveInfo = (*t22).live
+							var t24 ID = (*succ__0).ID
+							var for_source1 []liveInfo = t23[t24]
 							var for_limit4 int = len(for_source1)
 							var for_index4 int = 0
 						Loop_loop5:
 							for {
-								var t20 bool = for_index4 < for_limit4
-								if t20 {
-									var for_item2 GoMLFlowEntry = for_source1[for_index4]
-									var t21 int = for_index4 + 1
-									for_index4 = t21
-									var mtmp0 gssa_Tuple3_3int_5int32_80_goml_go__h7102e03ff38f58b0aa689aa2a9ee2a0d_dc3ef4161123af7 = gssa__goml_ffi_method_FlowEntry_x00__o_g__t_XPos_q__h35d8ab2e2c0b3b362da5efc42ac92367(for_item2)
-									var x0 int = mtmp0._0
-									var x1 int32 = mtmp0._1
-									var x2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp0._2
-									var mtmp1 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__hfb653e2b042ac302b7bc48b3c2df4804(live__0, x0)
-									var x3 int32 = mtmp1._0
-									var x4 bool = mtmp1._1
-									var t22 bool = !x4
+								var t25 bool = for_index4 < for_limit4
+								if t25 {
+									var for_item2 liveInfo = for_source1[for_index4]
+									var t26 int = for_index4 + 1
+									for_index4 = t26
+									var t27 ID = for_item2.ID
+									var t28 int32 = for_item2.dist
+									var t29 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = for_item2.pos
+									var mtmp0 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__h51a46741cad99f194962c13c9e643e9f(live__0, t27)
+									var x0 int32 = mtmp0._0
+									var x1 bool = mtmp0._1
+									var t30 bool = !x1
 									var jp0 bool
-									if t22 {
+									if t30 {
 										jp0 = true
 									} else {
-										var t27 bool = x1 == -1
-										jp0 = t27
+										var t35 bool = t28 == -1
+										jp0 = t35
 									}
 								Shared_k2:
 									for {
@@ -39147,24 +39010,24 @@ Loop_loop1:
 											break Shared_k2
 										}
 									}
-									var dist__0 int32 = x1 + delta__0
-									var t23 bool = x3 == -1
-									if t23 {
-										var t26 int = unknown__0 - 1
-										unknown__0 = t26
+									var dist__0 int32 = t28 + delta__0
+									var t31 bool = x0 == -1
+									if t31 {
+										var t34 int = unknown__0 - 1
+										unknown__0 = t34
 									} else {
 									}
-									var t24 bool = x3 == -1
+									var t32 bool = x0 == -1
 									var jp1 bool
-									if t24 {
+									if t32 {
 										jp1 = true
 									} else {
-										var t25 bool = dist__0 < x3
-										jp1 = t25
+										var t33 bool = dist__0 < x0
+										jp1 = t33
 									}
 									if jp1 {
 										changed__0 = true
-										gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(live__0, x0, dist__0, x2)
+										gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(live__0, t27, dist__0, t29)
 										continue
 									} else {
 										continue
@@ -39179,16 +39042,16 @@ Loop_loop1:
 						}
 					}
 					if changed__0 {
-						gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__h3ea8abddee1570364ff50b4a4619f689(p__0, b__0, live__0)
+						gssa__goml_ffi_method_FlowSave_x00__o_ff___z__o__q__hd5cf5ff8ca521f37ffd17e64b2b488bb(p__0, b__0, live__0)
 					} else {
 					}
-					var t5 bool = unknown__0 > 0
-					if t5 {
+					var t8 bool = unknown__0 > 0
+					if t8 {
 						var index0 int = keep__0
 						gssa_vec_get___goml_m_Vec__50GoPoin_hbf85b3a2cbf75d1ea17ef227ad0415df__ssa5Block__0__(todo__0, index0)
 						gssa_vec_set___goml_m_Vec__50GoPoin_hab4c48070f37c89577ef76aea27679ea__ssa5Block__0__(todo__0, index0, b__0)
-						var t7 int = keep__0 + 1
-						keep__0 = t7
+						var t10 int = keep__0 + 1
+						keep__0 = t10
 						continue
 					} else {
 						continue
@@ -39305,9 +39168,9 @@ Loop_loop0:
 	return struct{}{}
 }
 
-func gssa_ir_p_reg__except(mask__0 uint64, remove__0 uint64) uint64 {
-	var t0 uint64 = ^remove__0
-	var t1 uint64 = mask__0 & t0
+func gssa_ir_p_reg__except(mask__0 regMask, remove__0 regMask) regMask {
+	var t0 regMask = ^remove__0
+	var t1 regMask = mask__0 & t0
 	return t1
 }
 
@@ -39408,7 +39271,12 @@ Loop_loop0:
 	return best__0
 }
 
-func gssa_ir_p_reg__available(s__0 *GoMLRegAllocator, v__0 *Value) uint64 {
+func gssa__goml_m_inherent_i_Vec_i_Vec_l_h29bf3856a9175479cf1b7f46152e2761_a_r__t_register(self__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa8register__0__, len__0 int) struct{} {
+	gssa_vec_truncate___goml_m_Vec__41Go__24cmd_f_compile_f_internal_f_ssa8register__0__(self__0, len__0)
+	return struct{}{}
+}
+
+func gssa_ir_p_reg__available(s__0 *GoMLRegAllocator, v__0 *Value) regMask {
 	var t0 *regAllocState = (*s__0).s
 	var t1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
 	var t2 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(t0, t1)
@@ -39416,31 +39284,46 @@ func gssa_ir_p_reg__available(s__0 *GoMLRegAllocator, v__0 *Value) uint64 {
 	var t4 regMask = (*t3).used
 	var t5 regMask = ^t4
 	var t6 regMask = t2 & t5
-	var t7 uint64 = uint64(regMask(t6))
-	return t7
+	return t6
 }
 
 func gssa_ir_p_reg__expire(s__0 *GoMLRegAllocator, v__0 *Value, call__0 int) struct{} {
-	var d__0 int = gssa__goml_ffi_method_NextUse_x00__o_ffi_m__z_isize_hb786433016d8eff1b25ef057e946f109(s__0, v__0)
+	var d__0 int
+	var inline0 *regAllocState = (*s__0).s
+	var inline1 []valState = (*inline0).values
+	var inline2 ID = (*v__0).ID
+	var inline3 valState = inline1[inline2]
+	var inline4 *use = inline3.uses
+	var inline5 bool = gssa__goml_m_std_p_ffi_p_is__nil____T__go_l_cmd_f_compile_f_internal_f_ssa_r__t_use(inline4)
+	if inline5 {
+		d__0 = -1
+	} else {
+		var inline6 int32 = (*inline4).dist
+		var inline7 int = int(int32(inline6))
+		d__0 = inline7
+	}
 	var t0 bool = d__0 < 0
 	var jp0 bool
 	if t0 {
 		jp0 = true
 	} else {
-		var t4 bool = gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(v__0)
-		var t5 bool = !t4
-		if t5 {
-			var t6 bool = d__0 > call__0
-			jp0 = t6
+		var t7 bool = gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(v__0)
+		var t8 bool = !t7
+		if t8 {
+			var t9 bool = d__0 > call__0
+			jp0 = t9
 		} else {
 			jp0 = false
 		}
 	}
 	if jp0 {
 		var t1 *regAllocState = (*s__0).s
-		var t2 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, v__0)
-		var t3 regMask = regMask(uint64(t2))
-		gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t1, t3)
+		var t2 *regAllocState = (*s__0).s
+		var t3 []valState = (*t2).values
+		var t4 ID = (*v__0).ID
+		var t5 valState = t3[t4]
+		var t6 regMask = t5.regs
+		gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t1, t6)
 		return struct{}{}
 	} else {
 		return struct{}{}
@@ -39448,41 +39331,44 @@ func gssa_ir_p_reg__expire(s__0 *GoMLRegAllocator, v__0 *Value, call__0 int) str
 }
 
 func gssa_ir_p_reg__transfer(s__0 *GoMLRegAllocator, v__0 *Value, prefs__0 GoMLRegChoices) struct{} {
-	var spec__0 GoMLRegSpec = gssa__goml_ffi_method_Spec_x00__o_ffi_p__oMLRegSpec_h025c024fbaa918bbff594372e9124048(s__0, v__0)
-	var mtmp0 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(spec__0)
-	var x0 int = mtmp0._0
-	var mtmp1 gssa_Tuple3_6uint64_4bool_4bool = gssa__goml_ffi_method_Clobbers_x00__o_go__c_bool_q__h85994a9c596aa6550ef0e254fb2af2ab(spec__0)
-	var x1 uint64 = mtmp1._0
-	gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hdd1f76521bc5b18b4b85bbf109096779(s__0, x1)
+	var t0 *regAllocState = (*s__0).s
+	var spec__0 regInfo = gssa__goml_ffi_method_regspec_x00__o_ffi__t_regInfo_h326702866007d6a4fc8eee2cb34f014d(t0, v__0)
+	var t1 []inputInfo = spec__0.inputs
+	var inputs__0 int
+	var inline4 int = len(t1)
+	inputs__0 = inline4
+	var clobbers__0 regMask = spec__0.clobbers
+	gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hc2660c6dae5d1542e382102c2fd4808e(s__0, clobbers__0)
 	var args__0 []*Value = (*v__0).Args
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t6 bool = for_index0 < x0
-		if t6 {
+		var t8 bool = for_index0 < inputs__0
+		if t8 {
 			var for_item0 int = for_index0
-			var t7 int = for_index0 + 1
-			for_index0 = t7
-			var mtmp3 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Input_x00__o_go_l__e_c_u64_q__ha71e72ec3f77bf4431f4036c37fa7fba(spec__0, for_item0)
-			var x4 int = mtmp3._0
-			var x5 uint64 = mtmp3._1
-			var t8 bool
-			var inline0 bool = x5 != 0
+			var t9 int = for_index0 + 1
+			for_index0 = t9
+			var t10 []inputInfo = spec__0.inputs
+			var t11 inputInfo = t10[for_item0]
+			var j__0 int = t11.idx
+			var t12 []inputInfo = spec__0.inputs
+			var t13 inputInfo = t12[for_item0]
+			var m__0 regMask = t13.regs
+			var t14 bool
+			var inline0 bool = m__0 != 0
 			if inline0 {
-				var inline1 uint64 = x5 - 1
-				var inline2 uint64 = x5 & inline1
+				var inline1 regMask = m__0 - 1
+				var inline2 regMask = m__0 & inline1
 				var inline3 bool = inline2 == 0
-				t8 = inline3
+				t14 = inline3
 			} else {
-				t8 = false
+				t14 = false
 			}
-			if t8 {
-				gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hdd1f76521bc5b18b4b85bbf109096779(s__0, x5)
-				var t9 *Value = args__0[x4]
-				var t10 regMask = regMask(uint64(x5))
-				var t11 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t10)
-				var t12 int = int(register(t11))
-				gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h961513587d0849806f3f83bfa417f9ed(s__0, t9, t12)
+			if t14 {
+				gssa__goml_ffi_method_Forget_x00__o_ffi____z__o__q__hc2660c6dae5d1542e382102c2fd4808e(s__0, m__0)
+				var t15 *Value = args__0[j__0]
+				var t16 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(m__0)
+				gssa__goml_ffi_method_Want_x00__o_ffi_p____z__o__q__h287b5d39dbfa34dc3833304943245aa4(s__0, t15, t16)
 				continue
 			} else {
 				continue
@@ -39491,124 +39377,130 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var mtmp2 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
-	var x2 bool = mtmp2._0
-	var x3 bool = mtmp2._1
-	var t0 Op = (*v__0).Op
-	var op__0 int = int(Op(t0))
+	var mtmp0 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
+	var x0 bool = mtmp0._0
+	var x1 bool = mtmp0._1
+	var t2 Op = (*v__0).Op
+	var op__0 int = int(Op(t2))
 	var jp0 bool
-	if x2 {
+	if x0 {
 		jp0 = true
 	} else {
-		var t5 bool = op__0 == gssa_ir_p_OpAMD64ADDQconst
-		jp0 = t5
+		var t7 bool = op__0 == gssa_ir_p_OpAMD64ADDQconst
+		jp0 = t7
 	}
 	var jp1 bool
 	if jp0 {
 		jp1 = true
 	} else {
-		var t4 bool = op__0 == gssa_ir_p_OpAMD64ADDLconst
-		jp1 = t4
+		var t6 bool = op__0 == gssa_ir_p_OpAMD64ADDLconst
+		jp1 = t6
 	}
 	var jp2 bool
 	if jp1 {
 		jp2 = true
 	} else {
-		var t3 bool = op__0 == gssa_ir_p_OpSelect0
-		jp2 = t3
+		var t5 bool = op__0 == gssa_ir_p_OpSelect0
+		jp2 = t5
 	}
 	if jp2 {
-		if x3 {
-			var t2 *Value = args__0[1]
-			gssa__goml_ffi_method_WantList_x00__o_ff___z__o__q__h817647bd8d04887f8881fd95c3412e5b(s__0, t2, prefs__0)
+		if x1 {
+			var t4 *Value = args__0[1]
+			gssa__goml_ffi_method_WantList_x00__o_ff___z__o__q__h817647bd8d04887f8881fd95c3412e5b(s__0, t4, prefs__0)
 		} else {
 		}
-		var t1 *Value = args__0[0]
-		gssa__goml_ffi_method_WantList_x00__o_ff___z__o__q__h817647bd8d04887f8881fd95c3412e5b(s__0, t1, prefs__0)
+		var t3 *Value = args__0[0]
+		gssa__goml_ffi_method_WantList_x00__o_ff___z__o__q__h817647bd8d04887f8881fd95c3412e5b(s__0, t3, prefs__0)
 		return struct{}{}
 	} else {
 		return struct{}{}
 	}
 }
 
-func gssa_ir_p_reg__special(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 GoMLRegSpec) bool {
+func gssa_ir_p_reg__special(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 regInfo) bool {
 	var t0 Op = (*v__0).Op
 	var op__0 int = int(Op(t0))
 	var t1 bool = gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(v__0)
 	if t1 {
 		var t2 *regAllocState = (*s__0).s
-		var t3 int = gssa_ir_p_reg__dedicated(s__0, v__0, spec__0)
-		var t4 register = register(int(t3))
-		gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t2, t4, v__0, v__0)
+		var t3 register = gssa_ir_p_reg__dedicated(s__0, v__0, spec__0)
+		gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t2, t3, v__0, v__0)
 	} else {
-		var t5 bool = op__0 == gssa_ir_p_OpSelect0
+		var t4 bool = op__0 == gssa_ir_p_OpSelect0
 		var jp0 bool
-		if t5 {
+		if t4 {
 			jp0 = true
 		} else {
-			var t27 bool = op__0 == gssa_ir_p_OpSelect1
-			jp0 = t27
+			var t33 bool = op__0 == gssa_ir_p_OpSelect1
+			jp0 = t33
 		}
 		var jp1 bool
 		if jp0 {
 			jp1 = true
 		} else {
-			var t26 bool = op__0 == gssa_ir_p_OpSelectN
-			jp1 = t26
+			var t32 bool = op__0 == gssa_ir_p_OpSelectN
+			jp1 = t32
 		}
 		if jp1 {
-			var t6 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, v__0)
-			if t6 {
-				var t7 []*Value = (*v__0).Args
-				var a__0 *Value = t7[0]
-				var jp2 int
+			var t5 *regAllocState = (*s__0).s
+			var t6 []valState = (*t5).values
+			var t7 ID = (*v__0).ID
+			var t8 valState = t6[t7]
+			var t9 bool = t8.needReg
+			if t9 {
+				var t10 []*Value = (*v__0).Args
+				var a__0 *Value = t10[0]
+				var jp2 register
 				switch op__0 {
 				case 5709:
-					var t10 int64 = (*v__0).AuxInt
-					var t11 int = int(int64(t10))
-					var t12 int = gssa__goml_ffi_method_RegResult_x00__o_f_m__z_isize_hb87c557f890d40af0971b9df30045213(a__0, t11)
-					jp2 = t12
-				case 5707:
-					var t13 int = gssa__goml_ffi_method_RegPair_x00__o_ffi_m__z_isize_h9feb8b1e6d99a404fff90696fb92b678(a__0, 1)
-					jp2 = t13
-				default:
-					var t14 int = gssa__goml_ffi_method_RegPair_x00__o_ffi_m__z_isize_h9feb8b1e6d99a404fff90696fb92b678(a__0, 0)
+					var t12 int64 = (*v__0).AuxInt
+					var t13 int = int(int64(t12))
+					var t14 register = gssa__goml_ffi_method_RegResult_x00__o_f_t_register_h50ddd7bb78da07623a91704bfbcd92b5(a__0, t13)
 					jp2 = t14
+				case 5707:
+					var t15 register = gssa__goml_ffi_method_RegPair_x00__o_ffi_t_register_h7528b91a451165a87ae0b602b48b11eb(a__0, 1)
+					jp2 = t15
+				default:
+					var t16 register = gssa__goml_ffi_method_RegPair_x00__o_ffi_t_register_h7528b91a451165a87ae0b602b48b11eb(a__0, 0)
+					jp2 = t16
 				}
-				var t8 *regAllocState = (*s__0).s
-				var t9 register = register(int(jp2))
-				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t8, t9, v__0, v__0)
+				var t11 *regAllocState = (*s__0).s
+				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t11, jp2, v__0, v__0)
 			} else {
 			}
 		} else {
-			var t15 bool = op__0 == gssa_ir_p_OpGetG
+			var t17 bool = op__0 == gssa_ir_p_OpGetG
 			var jp3 bool
-			if t15 {
-				var t24 int = gssa__goml_ffi_method_GRegister_x00__o_f_m__z_isize_haa801d8b0fd3ecaa1ff3bd9e7dcdb016(s__0)
-				var t25 bool = t24 >= 0
-				jp3 = t25
+			if t17 {
+				var t28 *regAllocState = (*s__0).s
+				var t29 *Func = (*t28).f
+				var t30 *Config = (*t29).Config
+				var t31 bool = (*t30).hasGReg
+				jp3 = t31
 			} else {
 				jp3 = false
 			}
 			if jp3 {
-				var n__0 int = gssa__goml_ffi_method_GRegister_x00__o_f_m__z_isize_haa801d8b0fd3ecaa1ff3bd9e7dcdb016(s__0)
-				var t16 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, n__0)
-				var t17 bool
-				var inline0 bool = t16 == nil
-				t17 = inline0
-				var t18 bool = !t17
-				if t18 {
-					var t21 *regAllocState = (*s__0).s
-					var t22 register = register(int(n__0))
-					gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t21, t22)
+				var t18 *regAllocState = (*s__0).s
+				var n__0 register = (*t18).GReg
+				var t19 *regAllocState = (*s__0).s
+				var t20 []regState = (*t19).regs
+				var t21 regState = t20[n__0]
+				var t22 *Value = t21.v
+				var t23 bool
+				var inline0 bool = t22 == nil
+				t23 = inline0
+				var t24 bool = !t23
+				if t24 {
+					var t26 *regAllocState = (*s__0).s
+					gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(t26, n__0)
 				} else {
 				}
-				var t19 *regAllocState = (*s__0).s
-				var t20 register = register(int(n__0))
-				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t19, t20, v__0, v__0)
+				var t25 *regAllocState = (*s__0).s
+				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t25, n__0, v__0, v__0)
 			} else {
-				var t23 bool = op__0 == gssa_ir_p_OpArg
-				if t23 {
+				var t27 bool = op__0 == gssa_ir_p_OpArg
+				if t27 {
 					gssa__goml_ffi_method_StackArg_x00__o_ff___z__o__q__h7010b7839e8b25fe58d71411766c2a15(s__0, v__0)
 				} else {
 					return false
@@ -39631,8 +39523,12 @@ Loop_loop0:
 			var for_item0 *Value = for_source0[for_index0]
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var inline0 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, for_item0)
-			if inline0 {
+			var inline0 *regAllocState = (*s__0).s
+			var inline1 []valState = (*inline0).values
+			var inline2 ID = (*for_item0).ID
+			var inline3 valState = inline1[inline2]
+			var inline4 bool = inline3.needReg
+			if inline4 {
 				gssa__goml_ffi_method_PopUse_x00__o_ffi____z__o__q__h6277edf48576c13168605e85a7bf3242(s__0, for_item0)
 				gssa_ir_p_reg__expire(s__0, for_item0, call__0)
 				continue
@@ -39650,26 +39546,38 @@ Loop_loop0:
 func gssa_ir_p_reg__keep__alive(s__0 *GoMLRegAllocator, b__0 *Block, v__0 *Value) struct{} {
 	var t0 []*Value = (*v__0).Args
 	var a__0 *Value = t0[0]
-	var t1 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, a__0)
-	var t2 bool = t1 == 0
+	var t1 *regAllocState = (*s__0).s
+	var t2 []valState = (*t1).values
+	var t3 ID = (*a__0).ID
+	var t4 valState = t2[t3]
+	var t5 regMask = t4.regs
+	var t6 bool = t5 == 0
 	var jp0 bool
-	if t2 {
-		var t6 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, a__0)
-		var t7 bool = !t6
-		jp0 = t7
+	if t6 {
+		var t14 *regAllocState = (*s__0).s
+		var t15 []valState = (*t14).values
+		var t16 ID = (*a__0).ID
+		var t17 valState = t15[t16]
+		var t18 bool = t17.rematerializeable
+		var t19 bool = !t18
+		jp0 = t19
 	} else {
 		jp0 = false
 	}
 	if jp0 {
-		var t3 *Value = gssa_ir_p_reg__spill__at(s__0, a__0, b__0)
-		gssa__goml_ffi_method_SetArg_x00__o_ffi____z__o__q__h86268ac882ad8aa78e8c599e61dcead1(v__0, 0, t3)
+		var t7 *Value = gssa_ir_p_reg__spill__at(s__0, a__0, b__0)
+		gssa__goml_ffi_method_SetArg_x00__o_ffi____z__o__q__h86268ac882ad8aa78e8c599e61dcead1(v__0, 0, t7)
 		return struct{}{}
 	} else {
-		var t4 bool = gssa__goml_ffi_method_RegNamed_x00__o_ff__m__z_bool_h50b0283fbda0976ad1db3cb983101b40(a__0)
+		var t8 bool = gssa__goml_ffi_method_RegNamed_x00__o_ff__m__z_bool_h50b0283fbda0976ad1db3cb983101b40(a__0)
 		var jp1 bool
-		if t4 {
-			var t5 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, a__0)
-			jp1 = t5
+		if t8 {
+			var t9 *regAllocState = (*s__0).s
+			var t10 []valState = (*t9).values
+			var t11 ID = (*a__0).ID
+			var t12 valState = t10[t11]
+			var t13 bool = t12.rematerializeable
+			jp1 = t13
 		} else {
 			jp1 = false
 		}
@@ -39683,30 +39591,38 @@ func gssa_ir_p_reg__keep__alive(s__0 *GoMLRegAllocator, b__0 *Block, v__0 *Value
 	}
 }
 
-func gssa_ir_p_reg__inputs(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 GoMLRegSpec, i__0 int) []*Value {
-	var mtmp0 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(spec__0)
-	var x0 int = mtmp0._0
-	var mtmp1 gssa_Tuple3_6uint64_4bool_4bool = gssa__goml_ffi_method_Clobbers_x00__o_go__c_bool_q__h85994a9c596aa6550ef0e254fb2af2ab(spec__0)
-	var x1 uint64 = mtmp1._0
+func gssa__goml_m_inherent_i_Slice_i_Sli_h36e49b05804f5e9a441576ca0646f9cc__r__t_inputInfo(self__0 []inputInfo) int {
+	var t0 int = len(self__0)
+	return t0
+}
+
+func gssa_ir_p_reg__inputs(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 regInfo, i__0 int) []*Value {
+	var t0 []inputInfo = spec__0.inputs
+	var count__0 int = gssa__goml_m_inherent_i_Slice_i_Sli_h36e49b05804f5e9a441576ca0646f9cc__r__t_inputInfo(t0)
+	var clobbers__0 regMask = spec__0.clobbers
 	var p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
 	var a__0 []*Value = (*v__0).Args
-	var t0 int = gssa__goml_m_inherent_i_Slice_i_Sli_h5a6fb7af2f097a89f09c42c51e5d9c4c_a_r__t_Value_r_(a__0)
-	var args__0 []*Value = gssa__goml_ffi_method_Arguments_x00__o_f_alue_r__r__h15533c68244f41069be88f543efd5786(s__0, t0)
+	var t1 int = gssa__goml_m_inherent_i_Slice_i_Sli_h5a6fb7af2f097a89f09c42c51e5d9c4c_a_r__t_Value_r_(a__0)
+	var args__0 []*Value = gssa__goml_ffi_method_Arguments_x00__o_f_alue_r__r__h15533c68244f41069be88f543efd5786(s__0, t1)
 	var for_index0 int = 0
 	var for_limit0 int
 	var inline28 int = len(a__0)
 	for_limit0 = inline28
 Loop_loop0:
 	for {
-		var t69 bool = for_index0 < for_limit0
-		if t69 {
+		var t88 bool = for_index0 < for_limit0
+		if t88 {
 			var for_item3 int = for_index0
-			var t70 int = for_index0 + 1
-			for_index0 = t70
-			var t71 *Value = a__0[for_item3]
-			var t72 bool = gssa__goml_ffi_method_Needs_x00__o_ffi_p__m__z_bool_hb00f2dcb83cc88e0742980fece91aabf(s__0, t71)
-			var t73 bool = !t72
-			if t73 {
+			var t89 int = for_index0 + 1
+			for_index0 = t89
+			var t90 *regAllocState = (*s__0).s
+			var t91 []valState = (*t90).values
+			var t92 *Value = a__0[for_item3]
+			var t93 ID = (*t92).ID
+			var t94 valState = t91[t93]
+			var t95 bool = t94.needReg
+			var t96 bool = !t95
+			if t96 {
 				_ = args__0[for_item3]
 				var value3 *Value = a__0[for_item3]
 				func(p0 []*Value, p1 int, p2 *Value) struct{} {
@@ -39724,42 +39640,49 @@ Loop_loop0:
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t60 bool = for_index1 < x0
-		if t60 {
+		var t71 bool = for_index1 < count__0
+		if t71 {
 			var for_item2 int = for_index1
-			var t61 int = for_index1 + 1
-			for_index1 = t61
-			var mtmp4 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Input_x00__o_go_l__e_c_u64_q__ha71e72ec3f77bf4431f4036c37fa7fba(spec__0, for_item2)
-			var x6 int = mtmp4._0
-			var x7 uint64 = mtmp4._1
-			var t62 bool
-			var inline24 bool = x7 != 0
+			var t72 int = for_index1 + 1
+			for_index1 = t72
+			var t73 []inputInfo = spec__0.inputs
+			var t74 inputInfo = t73[for_item2]
+			var j__2 int = t74.idx
+			var t75 []inputInfo = spec__0.inputs
+			var t76 inputInfo = t75[for_item2]
+			var m__2 regMask = t76.regs
+			var t77 bool
+			var inline24 bool = m__2 != 0
 			if inline24 {
-				var inline25 uint64 = x7 - 1
-				var inline26 uint64 = x7 & inline25
+				var inline25 regMask = m__2 - 1
+				var inline26 regMask = m__2 & inline25
 				var inline27 bool = inline26 == 0
-				t62 = inline27
+				t77 = inline27
 			} else {
-				t62 = false
+				t77 = false
 			}
 			var jp3 bool
-			if t62 {
-				var t65 *Value = a__0[x6]
-				var t66 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, t65)
-				var t67 uint64 = t66 & x7
-				var t68 bool = t67 != 0
-				jp3 = t68
+			if t77 {
+				var t80 *regAllocState = (*s__0).s
+				var t81 []valState = (*t80).values
+				var t82 *Value = a__0[j__2]
+				var t83 ID = (*t82).ID
+				var t84 valState = t81[t83]
+				var t85 regMask = t84.regs
+				var t86 regMask = t85 & m__2
+				var t87 bool = t86 != 0
+				jp3 = t87
 			} else {
 				jp3 = false
 			}
 			if jp3 {
-				_ = args__0[x6]
-				var t63 *Value = a__0[x6]
-				var value2 *Value = gssa_ir_p_reg__require(s__0, t63, x7, true, p__0)
+				_ = args__0[j__2]
+				var t78 *Value = a__0[j__2]
+				var value2 *Value = gssa_ir_p_reg__require(s__0, t78, m__2, true, p__0)
 				func(p0 []*Value, p1 int, p2 *Value) struct{} {
 					p0[p1] = p2
 					return struct{}{}
-				}(args__0, x6, value2)
+				}(args__0, j__2, value2)
 				continue
 			} else {
 				continue
@@ -39768,56 +39691,58 @@ Loop_loop1:
 			break Loop_loop1
 		}
 	}
-	var inline13 uint64 = ^x1
+	var inline13 regMask = ^clobbers__0
 Loop_loop_expr0:
 	for {
 		var freed__0 bool = false
 		var for_index3 int = 0
 	Loop_loop3:
 		for {
-			var t33 bool = for_index3 < x0
-			if t33 {
+			var t38 bool = for_index3 < count__0
+			if t38 {
 				var for_item1 int = for_index3
-				var t34 int = for_index3 + 1
-				for_index3 = t34
-				var mtmp3 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Input_x00__o_go_l__e_c_u64_q__ha71e72ec3f77bf4431f4036c37fa7fba(spec__0, for_item1)
-				var x4 int = mtmp3._0
-				var x5 uint64 = mtmp3._1
-				var t35 *Value = args__0[x4]
-				var t36 bool
-				var inline23 bool = t35 == nil
-				t36 = inline23
-				var t37 bool = !t36
+				var t39 int = for_index3 + 1
+				for_index3 = t39
+				var t40 []inputInfo = spec__0.inputs
+				var t41 inputInfo = t40[for_item1]
+				var j__1 int = t41.idx
+				var t42 []inputInfo = spec__0.inputs
+				var t43 inputInfo = t42[for_item1]
+				var m__1 regMask = t43.regs
+				var t44 *Value = args__0[j__1]
+				var t45 bool
+				var inline23 bool = t44 == nil
+				t45 = inline23
+				var t46 bool = !t45
 				var jp0 bool
-				if t37 {
+				if t46 {
 					jp0 = true
 				} else {
-					var t58 bool
-					var inline19 bool = x5 != 0
+					var t69 bool
+					var inline19 bool = m__1 != 0
 					if inline19 {
-						var inline20 uint64 = x5 - 1
-						var inline21 uint64 = x5 & inline20
+						var inline20 regMask = m__1 - 1
+						var inline21 regMask = m__1 & inline20
 						var inline22 bool = inline21 == 0
-						t58 = inline22
+						t69 = inline22
 					} else {
-						t58 = false
+						t69 = false
 					}
-					var t59 bool = !t58
-					jp0 = t59
+					var t70 bool = !t69
+					jp0 = t70
 				}
 				var jp1 bool
 				if jp0 {
 					jp1 = true
 				} else {
-					var t53 *regAllocState = (*s__0).s
-					var t54 regMask = (*t53).used
-					var t55 uint64 = uint64(regMask(t54))
-					var t56 uint64
-					var inline17 uint64 = ^t55
-					var inline18 uint64 = x5 & inline17
-					t56 = inline18
-					var t57 bool = t56 == 0
-					jp1 = t57
+					var t65 *regAllocState = (*s__0).s
+					var t66 regMask = (*t65).used
+					var t67 regMask
+					var inline17 regMask = ^t66
+					var inline18 regMask = m__1 & inline17
+					t67 = inline18
+					var t68 bool = t67 == 0
+					jp1 = t68
 				}
 			Shared_k6:
 				for {
@@ -39827,40 +39752,43 @@ Loop_loop_expr0:
 						break Shared_k6
 					}
 				}
-				_ = args__0[x4]
-				var t38 *Value = a__0[x4]
-				var value1 *Value = gssa_ir_p_reg__require(s__0, t38, x5, true, p__0)
+				_ = args__0[j__1]
+				var t47 *Value = a__0[j__1]
+				var value1 *Value = gssa_ir_p_reg__require(s__0, t47, m__1, true, p__0)
 				func(p0 []*Value, p1 int, p2 *Value) struct{} {
 					p0[p1] = p2
 					return struct{}{}
-				}(args__0, x4, value1)
-				var t40 *Value = a__0[x4]
-				var old__0 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, t40)
-				var t41 uint64
-				var inline16 uint64 = old__0 & inline13
-				t41 = inline16
-				var t42 bool = t41 == 0
+				}(args__0, j__1, value1)
+				var t49 *regAllocState = (*s__0).s
+				var t50 []valState = (*t49).values
+				var t51 *Value = a__0[j__1]
+				var t52 ID = (*t51).ID
+				var t53 valState = t50[t52]
+				var old__0 regMask = t53.regs
+				var t54 regMask
+				var inline16 regMask = old__0 & inline13
+				t54 = inline16
+				var t55 bool = t54 == 0
 				var jp2 bool
-				if t42 {
+				if t55 {
 					jp2 = true
 				} else {
-					var t50 *Value = a__0[x4]
-					var t51 bool = gssa__goml_ffi_method_LiveAfter_x00__o_f__m__z_bool_h751f882d525b83f6e2bd04d34c7c35a9(s__0, t50)
-					var t52 bool = !t51
-					jp2 = t52
+					var t61 *regAllocState = (*s__0).s
+					var t62 *Value = a__0[j__1]
+					var t63 bool = gssa__goml_ffi_method_liveAfterCurrentIn__m__z_bool_hae5340f7ceaa114ae08f4e7e2e3182db(t61, t62)
+					var t64 bool = !t63
+					jp2 = t64
 				}
 				if jp2 {
-					var t43 *regAllocState = (*s__0).s
-					var t44 *regAllocState = (*s__0).s
-					var t45 regMask = (*t44).nospill
-					var t46 uint64 = uint64(regMask(t45))
-					var t47 uint64 = x5 | t46
-					var t48 uint64
-					var inline14 uint64 = ^t47
-					var inline15 uint64 = old__0 & inline14
-					t48 = inline15
-					var t49 regMask = regMask(uint64(t48))
-					gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t43, t49)
+					var t56 *regAllocState = (*s__0).s
+					var t57 *regAllocState = (*s__0).s
+					var t58 regMask = (*t57).nospill
+					var t59 regMask = m__1 | t58
+					var t60 regMask
+					var inline14 regMask = ^t59
+					var inline15 regMask = old__0 & inline14
+					t60 = inline15
+					gssa__goml_ffi_method_freeRegs_x00__o_ff___z__o__q__h1bfe6f069ebda2428b4ddeb004421b03(t56, t60)
 					freed__0 = true
 					continue
 				} else {
@@ -39870,8 +39798,8 @@ Loop_loop_expr0:
 				break Loop_loop3
 			}
 		}
-		var t32 bool = !freed__0
-		if t32 {
+		var t37 bool = !freed__0
+		if t37 {
 			break Loop_loop_expr0
 		} else {
 			continue
@@ -39879,100 +39807,103 @@ Loop_loop_expr0:
 	}
 	var for_index2 int = 0
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
+	var inline0 regMask = regMask(int(inline0_source))
 Loop_loop2:
 	for {
-		var t1 bool = for_index2 < x0
-		if t1 {
+		var t2 bool = for_index2 < count__0
+		if t2 {
 			var for_item0 int = for_index2
-			var t2 int = for_index2 + 1
-			for_index2 = t2
-			var mtmp2 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Input_x00__o_go_l__e_c_u64_q__ha71e72ec3f77bf4431f4036c37fa7fba(spec__0, for_item0)
-			var x2 int = mtmp2._0
-			var x3 uint64 = mtmp2._1
-			var t3 *Value = args__0[x2]
-			var t4 bool
-			var inline12 bool = t3 == nil
-			t4 = inline12
-			var t5 bool = !t4
+			var t3 int = for_index2 + 1
+			for_index2 = t3
+			var t4 []inputInfo = spec__0.inputs
+			var t5 inputInfo = t4[for_item0]
+			var j__0 int = t5.idx
+			var t6 []inputInfo = spec__0.inputs
+			var t7 inputInfo = t6[for_item0]
+			var m__0 regMask = t7.regs
+			var t8 *Value = args__0[j__0]
+			var t9 bool
+			var inline12 bool = t8 == nil
+			t9 = inline12
+			var t10 bool = !t9
 		Shared_k0:
 			for {
-				if t5 {
+				if t10 {
 					continue Loop_loop2
 				} else {
 					break Shared_k0
 				}
 			}
-			var t6 *Value = a__0[x2]
-			var held__0 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, t6)
-			var mask__0 uint64 = x3
-			var t7 uint64 = mask__0 & held__0
-			var t8 bool = t7 == 0
-			if t8 {
-				var t17 *regAllocState = (*s__0).s
-				var t18 regMask = (*t17).allocatable
-				var t19 uint64 = uint64(regMask(t18))
-				var t20 uint64 = mask__0 & t19
-				var t21 *regAllocState = (*s__0).s
-				var t22 regMask = (*t21).nospill
-				var t23 uint64 = uint64(regMask(t22))
-				var t24 uint64
-				var inline10 uint64 = ^t23
-				var inline11 uint64 = t20 & inline10
-				t24 = inline11
-				mask__0 = t24
-				var t25 bool = x2 < 3
-				if t25 {
-					var t27 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, x2)
-					var t28 *regAllocState = (*s__0).s
-					var t29 regMask = (*t28).used
-					var t30 uint64 = uint64(regMask(t29))
-					var t31 uint64
-					var inline7 uint64 = gssa_ir_p_reg__except(mask__0, t30)
-					var inline8 uint64 = gssa_ir_p_reg__first(t27, inline7)
+			var t11 *regAllocState = (*s__0).s
+			var t12 []valState = (*t11).values
+			var t13 *Value = a__0[j__0]
+			var t14 ID = (*t13).ID
+			var t15 valState = t12[t14]
+			var held__0 regMask = t15.regs
+			var mask__0 regMask = m__0
+			var t16 regMask = mask__0 & held__0
+			var t17 bool = t16 == 0
+			if t17 {
+				var t25 *regAllocState = (*s__0).s
+				var t26 regMask = (*t25).allocatable
+				var t27 regMask = mask__0 & t26
+				var t28 *regAllocState = (*s__0).s
+				var t29 regMask = (*t28).nospill
+				var t30 regMask
+				var inline10 regMask = ^t29
+				var inline11 regMask = t27 & inline10
+				t30 = inline11
+				mask__0 = t30
+				var t31 bool = j__0 < 3
+				if t31 {
+					var t33 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, j__0)
+					var t34 *regAllocState = (*s__0).s
+					var t35 regMask = (*t34).used
+					var t36 regMask
+					var inline7 regMask = gssa_ir_p_reg__except(mask__0, t35)
+					var inline8 regMask = gssa_ir_p_reg__first(t33, inline7)
 					var inline9 bool = inline8 != 0
 					if inline9 {
-						t31 = inline8
+						t36 = inline8
 					} else {
-						t31 = mask__0
+						t36 = mask__0
 					}
-					mask__0 = t31
+					mask__0 = t36
 				} else {
 				}
-				var t26 uint64
-				var inline2 uint64 = 0
-				var inline3 uint64 = gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(s__0)
-				var inline4 uint64 = gssa_ir_p_reg__except(mask__0, inline3)
-				var inline5 uint64 = gssa_ir_p_reg__except(inline4, inline2)
+				var t32 regMask
+				var inline2 regMask = 0
+				var inline3 regMask = gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(s__0)
+				var inline4 regMask = gssa_ir_p_reg__except(mask__0, inline3)
+				var inline5 regMask = gssa_ir_p_reg__except(inline4, inline2)
 				var inline6 bool = inline5 != 0
 				if inline6 {
-					t26 = inline4
+					t32 = inline4
 				} else {
-					t26 = mask__0
+					t32 = mask__0
 				}
-				mask__0 = t26
+				mask__0 = t32
 			} else {
 			}
-			var t9 *regAllocState = (*s__0).s
-			var t10 register = (*t9).SPReg
-			var t11 int = int(register(t10))
-			var sp__0 uint64
-			var inline1 uint64 = inline0 << t11
+			var t18 *regAllocState = (*s__0).s
+			var t19 register = (*t18).SPReg
+			var sp__0 regMask
+			var inline1 regMask = inline0 << t19
 			sp__0 = inline1
-			var t12 uint64 = mask__0 & held__0
-			var t13 uint64 = t12 & sp__0
-			var t14 bool = t13 != 0
-			if t14 {
+			var t20 regMask = mask__0 & held__0
+			var t21 regMask = t20 & sp__0
+			var t22 bool = t21 != 0
+			if t22 {
 				mask__0 = sp__0
 			} else {
 			}
-			_ = args__0[x2]
-			var t15 *Value = a__0[x2]
-			var value0 *Value = gssa_ir_p_reg__require(s__0, t15, mask__0, true, p__0)
+			_ = args__0[j__0]
+			var t23 *Value = a__0[j__0]
+			var value0 *Value = gssa_ir_p_reg__require(s__0, t23, mask__0, true, p__0)
 			func(p0 []*Value, p1 int, p2 *Value) struct{} {
 				p0[p1] = p2
 				return struct{}{}
-			}(args__0, x2, value0)
+			}(args__0, j__0, value0)
 			continue
 		} else {
 			break Loop_loop2
@@ -39981,17 +39912,17 @@ Loop_loop2:
 	return args__0
 }
 
-func gssa_ir_p_reg__tie__input(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, spec__0 GoMLRegSpec, args__0 []*Value, commute__0 bool) struct{} {
+func gssa_ir_p_reg__tie__input(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, spec__0 regInfo, args__0 []*Value, commute__0 bool) struct{} {
 	var a__0 []*Value = (*v__0).Args
 	var for_index0 int = 0
 	var for_limit0 int = 3
 Loop_loop0:
 	for {
-		var t26 bool = for_index0 < for_limit0
-		if t26 {
+		var t28 bool = for_index0 < for_limit0
+		if t28 {
 			var for_item1 int = for_index0
-			var t27 int = for_index0 + 1
-			for_index0 = t27
+			var t29 int = for_index0 + 1
+			for_index0 = t29
 			var jp3 int
 			if commute__0 {
 				jp3 = 2
@@ -40001,46 +39932,55 @@ Loop_loop0:
 			var for_index2 int = 0
 		Loop_loop2:
 			for {
-				var t28 bool = for_index2 < jp3
-				if t28 {
+				var t30 bool = for_index2 < jp3
+				if t30 {
 					var for_item2 int = for_index2
-					var t29 int = for_index2 + 1
-					for_index2 = t29
+					var t31 int = for_index2 + 1
+					for_index2 = t31
 					var jp4 bool
 					switch for_item1 {
 					case 0:
-						var t31 *Value = a__0[for_item2]
-						var t32 bool = gssa__goml_ffi_method_LiveAfter_x00__o_f__m__z_bool_h751f882d525b83f6e2bd04d34c7c35a9(s__0, t31)
-						var t33 bool = !t32
-						jp4 = t33
-					case 1:
+						var t33 *regAllocState = (*s__0).s
 						var t34 *Value = a__0[for_item2]
-						var t35 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, t34)
-						jp4 = t35
+						var t35 bool = gssa__goml_ffi_method_liveAfterCurrentIn__m__z_bool_hae5340f7ceaa114ae08f4e7e2e3182db(t33, t34)
+						var t36 bool = !t35
+						jp4 = t36
+					case 1:
+						var t37 *regAllocState = (*s__0).s
+						var t38 []valState = (*t37).values
+						var t39 *Value = a__0[for_item2]
+						var t40 ID = (*t39).ID
+						var t41 valState = t38[t40]
+						var t42 bool = t41.rematerializeable
+						jp4 = t42
 					default:
-						var t36 *Value = a__0[for_item2]
-						var m__1 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, t36)
-						var t37 bool = m__1 != 0
-						if t37 {
-							var t38 bool
+						var t43 *regAllocState = (*s__0).s
+						var t44 []valState = (*t43).values
+						var t45 *Value = a__0[for_item2]
+						var t46 ID = (*t45).ID
+						var t47 valState = t44[t46]
+						var m__1 regMask = t47.regs
+						var t48 bool = m__1 != 0
+						if t48 {
+							var t49 bool
 							var inline25 bool = m__1 != 0
 							if inline25 {
-								var inline26 uint64 = m__1 - 1
-								var inline27 uint64 = m__1 & inline26
+								var inline26 regMask = m__1 - 1
+								var inline27 regMask = m__1 & inline26
 								var inline28 bool = inline27 == 0
-								t38 = inline28
+								t49 = inline28
 							} else {
-								t38 = false
+								t49 = false
 							}
-							var t39 bool = !t38
-							jp4 = t39
+							var t50 bool = !t49
+							jp4 = t50
 						} else {
 							jp4 = false
 						}
 					}
 					if jp4 {
-						var t30 bool = for_item2 == 1
-						if t30 {
+						var t32 bool = for_item2 == 1
+						if t32 {
 							var inline17 *Value = args__0[0]
 							var inline18 int = 0
 							_ = args__0[inline18]
@@ -40071,24 +40011,25 @@ Loop_loop0:
 		}
 	}
 	var t0 *Value = a__0[0]
-	var free__0 uint64 = gssa_ir_p_reg__available(s__0, t0)
+	var free__0 regMask = gssa_ir_p_reg__available(s__0, t0)
 	var t1 bool = free__0 == 0
 	if t1 {
 		return struct{}{}
 	} else {
 	}
-	var mtmp0 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, 0)
-	var x0 uint64 = mtmp0._1
+	var t2 []outputInfo = spec__0.outputs
+	var t3 outputInfo = t2[0]
+	var out__0 regMask = t3.regs
 	var p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
-	var t2 GoMLRegChoices = gssa__goml_ffi_method_OutPrefs_x00__o_ff_RegChoices_h387e1d7ae5cb41cfd511f97f4169f388(s__0, i__0)
-	var t3 uint64 = free__0 & x0
-	var desired__0 uint64 = gssa_ir_p_reg__first(t2, t3)
-	var t4 bool = desired__0 != 0
-	if t4 {
+	var t4 GoMLRegChoices = gssa__goml_ffi_method_OutPrefs_x00__o_ff_RegChoices_h387e1d7ae5cb41cfd511f97f4169f388(s__0, i__0)
+	var t5 regMask = free__0 & out__0
+	var desired__0 regMask = gssa_ir_p_reg__first(t4, t5)
+	var t6 bool = desired__0 != 0
+	if t6 {
 		var index1 int = 0
 		_ = args__0[index1]
-		var t24 *Value = a__0[0]
-		var value0 *Value = gssa_ir_p_reg__require(s__0, t24, desired__0, true, p__0)
+		var t26 *Value = a__0[0]
+		var value0 *Value = gssa_ir_p_reg__require(s__0, t26, desired__0, true, p__0)
 		func(p0 []*Value, p1 int, p2 *Value) struct{} {
 			p0[p1] = p2
 			return struct{}{}
@@ -40105,20 +40046,20 @@ Loop_loop0:
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t18 bool = for_index1 < jp0
-		if t18 {
+		var t20 bool = for_index1 < jp0
+		if t20 {
 			var for_item0 int = for_index1
-			var t19 int = for_index1 + 1
-			for_index1 = t19
-			var t20 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, for_item0)
-			var m__0 uint64 = gssa_ir_p_reg__first(t20, free__0)
-			var t21 bool = m__0 != 0
-			if t21 {
-				var t22 *Value = a__0[for_item0]
-				var c__1 *Value = gssa_ir_p_reg__require(s__0, t22, m__0, true, p__0)
+			var t21 int = for_index1 + 1
+			for_index1 = t21
+			var t22 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, for_item0)
+			var m__0 regMask = gssa_ir_p_reg__first(t22, free__0)
+			var t23 bool = m__0 != 0
+			if t23 {
+				var t24 *Value = a__0[for_item0]
+				var c__1 *Value = gssa_ir_p_reg__require(s__0, t24, m__0, true, p__0)
 				gssa__goml_ffi_method_RecordCopy_x00__o____z__o__q__h090f2e61179470427511349cb960f1df(s__0, c__1)
-				var t23 bool = for_item0 == 1
-				if t23 {
+				var t25 bool = for_item0 == 1
+				if t25 {
 					var inline9 *Value = args__0[0]
 					var inline10 int = 0
 					_ = args__0[inline10]
@@ -40143,48 +40084,48 @@ Loop_loop1:
 			break Loop_loop1
 		}
 	}
-	var t5 *Value = a__0[0]
-	var t6 uint64
-	var inline4 uint64 = 0
-	var inline5 uint64 = gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(s__0)
-	var inline6 uint64 = gssa_ir_p_reg__except(free__0, inline5)
-	var inline7 uint64 = gssa_ir_p_reg__except(inline6, inline4)
+	var t7 *Value = a__0[0]
+	var t8 regMask
+	var inline4 regMask = 0
+	var inline5 regMask = gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(s__0)
+	var inline6 regMask = gssa_ir_p_reg__except(free__0, inline5)
+	var inline7 regMask = gssa_ir_p_reg__except(inline6, inline4)
 	var inline8 bool = inline7 != 0
 	if inline8 {
-		t6 = inline6
+		t8 = inline6
 	} else {
-		t6 = free__0
+		t8 = free__0
 	}
-	var c__0 *Value = gssa_ir_p_reg__require(s__0, t5, t6, true, p__0)
+	var c__0 *Value = gssa_ir_p_reg__require(s__0, t7, t8, true, p__0)
 	gssa__goml_ffi_method_RecordCopy_x00__o____z__o__q__h090f2e61179470427511349cb960f1df(s__0, c__0)
-	var t7 *Value = args__0[0]
-	var old__0 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t7)
-	var t8 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(c__0)
-	var t9 uint64
+	var t9 *Value = args__0[0]
+	var old__0 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t9)
+	var t10 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(c__0)
+	var t11 regMask
 	var inline2_source int = 1
-	var inline2 uint64 = uint64(int(inline2_source))
-	var inline3 uint64 = inline2 << t8
-	t9 = inline3
-	var t10 uint64 = x0 & t9
-	var t11 bool = t10 != 0
+	var inline2 regMask = regMask(int(inline2_source))
+	var inline3 regMask = inline2 << t10
+	t11 = inline3
+	var t12 regMask = out__0 & t11
+	var t13 bool = t12 != 0
 	var jp1 bool
-	if t11 {
-		var t17 bool = old__0 >= 0
-		jp1 = t17
+	if t13 {
+		var t19 bool = old__0 != gssa_ir_p_RegNone
+		jp1 = t19
 	} else {
 		jp1 = false
 	}
 	var jp2 bool
 	if jp1 {
-		var t13 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, 0)
-		var t14 uint64
+		var t15 GoMLRegChoices = gssa__goml_ffi_method_InPrefs_x00__o_ffi_RegChoices_h05bdc14dc472f9e72f30077bb534cc94(s__0, i__0, 0)
+		var t16 regMask
 		var inline0_source int = 1
-		var inline0 uint64 = uint64(int(inline0_source))
-		var inline1 uint64 = inline0 << old__0
-		t14 = inline1
-		var t15 uint64 = gssa_ir_p_reg__first(t13, t14)
-		var t16 bool = t15 != 0
-		jp2 = t16
+		var inline0 regMask = regMask(int(inline0_source))
+		var inline1 regMask = inline0 << old__0
+		t16 = inline1
+		var t17 regMask = gssa_ir_p_reg__first(t15, t16)
+		var t18 bool = t17 != 0
+		jp2 = t18
 	} else {
 		jp2 = false
 	}
@@ -40204,35 +40145,44 @@ Loop_loop1:
 func gssa_ir_p_reg__preserve__clobbered(s__0 *GoMLRegAllocator, v__0 *Value, j__0 int) struct{} {
 	var t0 []*Value = (*v__0).Args
 	var a__0 *Value = t0[j__0]
-	var t1 bool = gssa__goml_ffi_method_LiveAfter_x00__o_f__m__z_bool_h751f882d525b83f6e2bd04d34c7c35a9(s__0, a__0)
-	var t2 bool = !t1
+	var t1 *regAllocState = (*s__0).s
+	var t2 bool = gssa__goml_ffi_method_liveAfterCurrentIn__m__z_bool_hae5340f7ceaa114ae08f4e7e2e3182db(t1, a__0)
+	var t3 bool = !t2
 	var jp0 bool
-	if t2 {
+	if t3 {
 		jp0 = true
 	} else {
-		var t9 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, a__0)
-		jp0 = t9
+		var t14 *regAllocState = (*s__0).s
+		var t15 []valState = (*t14).values
+		var t16 ID = (*a__0).ID
+		var t17 valState = t15[t16]
+		var t18 bool = t17.rematerializeable
+		jp0 = t18
 	}
 	if jp0 {
 		return struct{}{}
 	} else {
 	}
-	var held__0 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, a__0)
-	var t3 bool = held__0 != 0
+	var t4 *regAllocState = (*s__0).s
+	var t5 []valState = (*t4).values
+	var t6 ID = (*a__0).ID
+	var t7 valState = t5[t6]
+	var held__0 regMask = t7.regs
+	var t8 bool = held__0 != 0
 	var jp1 bool
-	if t3 {
-		var t7 bool
-		var inline8 bool = held__0 != 0
-		if inline8 {
-			var inline9 uint64 = held__0 - 1
-			var inline10 uint64 = held__0 & inline9
-			var inline11 bool = inline10 == 0
-			t7 = inline11
+	if t8 {
+		var t12 bool
+		var inline7 bool = held__0 != 0
+		if inline7 {
+			var inline8 regMask = held__0 - 1
+			var inline9 regMask = held__0 & inline8
+			var inline10 bool = inline9 == 0
+			t12 = inline10
 		} else {
-			t7 = false
+			t12 = false
 		}
-		var t8 bool = !t7
-		jp1 = t8
+		var t13 bool = !t12
+		jp1 = t13
 	} else {
 		jp1 = false
 	}
@@ -40240,7 +40190,7 @@ func gssa_ir_p_reg__preserve__clobbered(s__0 *GoMLRegAllocator, v__0 *Value, j__
 		return struct{}{}
 	} else {
 	}
-	var free__0 uint64
+	var free__0 regMask
 	var inline0 *regAllocState = (*s__0).s
 	var inline1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*a__0).Type
 	var inline2 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline0, inline1)
@@ -40248,57 +40198,57 @@ func gssa_ir_p_reg__preserve__clobbered(s__0 *GoMLRegAllocator, v__0 *Value, j__
 	var inline4 regMask = (*inline3).used
 	var inline5 regMask = ^inline4
 	var inline6 regMask = inline2 & inline5
-	var inline7 uint64 = uint64(regMask(inline6))
-	free__0 = inline7
-	var t4 bool = free__0 != 0
-	if t4 {
-		var t5 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
-		var t6 *Value = gssa_ir_p_reg__require(s__0, a__0, free__0, true, t5)
-		gssa__goml_ffi_method_RecordCopy_x00__o____z__o__q__h090f2e61179470427511349cb960f1df(s__0, t6)
+	free__0 = inline6
+	var t9 bool = free__0 != 0
+	if t9 {
+		var t10 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
+		var t11 *Value = gssa_ir_p_reg__require(s__0, a__0, free__0, true, t10)
+		gssa__goml_ffi_method_RecordCopy_x00__o____z__o__q__h090f2e61179470427511349cb960f1df(s__0, t11)
 		return struct{}{}
 	} else {
 		return struct{}{}
 	}
 }
 
-func gssa_ir_p_reg__scratch(s__0 *GoMLRegAllocator, spec__0 GoMLRegSpec) int {
-	var mtmp0 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(spec__0)
-	var x0 int = mtmp0._1
-	var t0 *regAllocState = (*s__0).s
-	var t1 *Func = (*t0).f
-	var t2 *Config = (*t1).Config
-	var t3 regMask = (*t2).gpRegMask
-	var t4 uint64 = uint64(regMask(t3))
+func gssa_ir_p_reg__scratch(s__0 *GoMLRegAllocator, spec__0 regInfo) register {
+	var t0 []outputInfo = spec__0.outputs
+	var count__0 int
+	var inline14 int = len(t0)
+	count__0 = inline14
+	var t1 *regAllocState = (*s__0).s
+	var t2 *Func = (*t1).f
+	var t3 *Config = (*t2).Config
+	var t4 regMask = (*t3).gpRegMask
 	var t5 *regAllocState = (*s__0).s
 	var t6 regMask = (*t5).allocatable
-	var t7 uint64 = uint64(regMask(t6))
-	var mask__0 uint64 = t4 & t7
+	var mask__0 regMask = t4 & t6
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t19 bool = for_index0 < x0
-		if t19 {
+		var t15 bool = for_index0 < count__0
+		if t15 {
 			var for_item0 int = for_index0
-			var t20 int = for_index0 + 1
-			for_index0 = t20
-			var mtmp1 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, for_item0)
-			var x1 uint64 = mtmp1._1
-			var t21 bool
-			var inline10 bool = x1 != 0
+			var t16 int = for_index0 + 1
+			for_index0 = t16
+			var t17 []outputInfo = spec__0.outputs
+			var t18 outputInfo = t17[for_item0]
+			var m__0 regMask = t18.regs
+			var t19 bool
+			var inline10 bool = m__0 != 0
 			if inline10 {
-				var inline11 uint64 = x1 - 1
-				var inline12 uint64 = x1 & inline11
+				var inline11 regMask = m__0 - 1
+				var inline12 regMask = m__0 & inline11
 				var inline13 bool = inline12 == 0
-				t21 = inline13
+				t19 = inline13
 			} else {
-				t21 = false
+				t19 = false
 			}
-			if t21 {
-				var t22 uint64
-				var inline8 uint64 = ^x1
-				var inline9 uint64 = mask__0 & inline8
-				t22 = inline9
-				mask__0 = t22
+			if t19 {
+				var t20 regMask
+				var inline8 regMask = ^m__0
+				var inline9 regMask = mask__0 & inline8
+				t20 = inline9
+				mask__0 = t20
 				continue
 			} else {
 				continue
@@ -40307,183 +40257,179 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var t8 *regAllocState = (*s__0).s
-	var t9 regMask = (*t8).nospill
-	var t10 uint64 = uint64(regMask(t9))
-	var t11 uint64
-	var inline4 uint64 = gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(s__0)
-	var inline5 uint64 = gssa_ir_p_reg__except(mask__0, inline4)
-	var inline6 uint64 = gssa_ir_p_reg__except(inline5, t10)
+	var t7 *regAllocState = (*s__0).s
+	var t8 regMask = (*t7).nospill
+	var t9 regMask
+	var inline4 regMask = gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(s__0)
+	var inline5 regMask = gssa_ir_p_reg__except(mask__0, inline4)
+	var inline6 regMask = gssa_ir_p_reg__except(inline5, t8)
 	var inline7 bool = inline6 != 0
 	if inline7 {
-		t11 = inline5
+		t9 = inline5
 	} else {
-		t11 = mask__0
+		t9 = mask__0
 	}
-	var t12 *Value = gssa__goml_ffi_method_TempValue_x00__o_f_t_Value_r__h82ddc74ef7f26a62410df1d4e011e1cb(s__0)
-	var n__0 int = gssa_ir_p_reg__choose(s__0, t11, t12)
+	var t10 *Value = gssa__goml_ffi_method_TempValue_x00__o_f_t_Value_r__h82ddc74ef7f26a62410df1d4e011e1cb(s__0)
+	var n__0 register = gssa_ir_p_reg__choose(s__0, t9, t10)
 	var place_ptr0 *regAllocState = (*s__0).s
 	var compound_old0 regMask = (*place_ptr0).nospill
-	var t13 uint64
+	var value0 regMask
 	var inline2_source int = 1
-	var inline2 uint64 = uint64(int(inline2_source))
-	var inline3 uint64 = inline2 << n__0
-	t13 = inline3
-	var value0 regMask = regMask(uint64(t13))
-	var t14 regMask = compound_old0 | value0
-	place_ptr0.nospill = t14
+	var inline2 regMask = regMask(int(inline2_source))
+	var inline3 regMask = inline2 << n__0
+	value0 = inline3
+	var t11 regMask = compound_old0 | value0
+	place_ptr0.nospill = t11
 	var place_ptr1 *regAllocState = (*s__0).s
 	var compound_old1 regMask = (*place_ptr1).tmpused
-	var t16 uint64
+	var value1 regMask
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
-	var inline1 uint64 = inline0 << n__0
-	t16 = inline1
-	var value1 regMask = regMask(uint64(t16))
-	var t17 regMask = compound_old1 | value1
-	place_ptr1.tmpused = t17
+	var inline0 regMask = regMask(int(inline0_source))
+	var inline1 regMask = inline0 << n__0
+	value1 = inline1
+	var t13 regMask = compound_old1 | value1
+	place_ptr1.tmpused = t13
 	return n__0
 }
 
-func gssa_ir_p_reg__outputs(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, spec__0 GoMLRegSpec, args__0 []*Value, temp__0 int) struct{} {
+func gssa_ir_p_reg__outputs(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, spec__0 regInfo, args__0 []*Value, temp__0 register) struct{} {
 	gssa__goml_ffi_method_ClearOutputs_x00_____z__o__q__h80c4c8133b1d352e3576a159f00bc04b(s__0)
-	var mtmp0 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_Counts_x00__o_go_l_c_isize_q__he6098da820b023a2828e87325a8264bc(spec__0)
-	var x0 int = mtmp0._1
-	var mtmp1 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
-	var x1 bool = mtmp1._0
-	var x2 bool = mtmp1._1
+	var t0 []outputInfo = spec__0.outputs
+	var count__0 int
+	var inline18 int = len(t0)
+	count__0 = inline18
+	var mtmp0 gssa_Tuple2_4bool_4bool = gssa__goml_ffi_method_RegTied_x00__o_ffi__c_bool_q__hb7a67b79f6db1be11112559d46c0327d(v__0)
+	var x0 bool = mtmp0._0
+	var x1 bool = mtmp0._1
 	var size__0 int = 0
-	var used__0 uint64 = 0
-	var t0 bool = temp__0 != gssa_ir_p_RegNone
-	if t0 {
-		var t44 uint64
+	var used__0 regMask = 0
+	var t1 bool = temp__0 != gssa_ir_p_RegNone
+	if t1 {
+		var t42 regMask
 		var inline16_source int = 1
-		var inline16 uint64 = uint64(int(inline16_source))
-		var inline17 uint64 = inline16 << temp__0
-		t44 = inline17
-		used__0 = t44
+		var inline16 regMask = regMask(int(inline16_source))
+		var inline17 regMask = inline16 << temp__0
+		t42 = inline17
+		used__0 = t42
 	} else {
 	}
 	var for_index0 int = 0
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
+	var inline0 regMask = regMask(int(inline0_source))
 	var inline1_source int = 1
-	var inline1 uint64 = uint64(int(inline1_source))
+	var inline1 regMask = regMask(int(inline1_source))
 Loop_loop0:
 	for {
-		var t9 bool = for_index0 < x0
+		var t9 bool = for_index0 < count__0
 		if t9 {
 			var for_item0 int = for_index0
 			var t10 int = for_index0 + 1
 			for_index0 = t10
-			var mtmp2 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, for_item0)
-			var x3 int = mtmp2._0
-			var x4 uint64 = mtmp2._1
-			var t11 bool = x4 == 0
+			var t11 []outputInfo = spec__0.outputs
+			var t12 outputInfo = t11[for_item0]
+			var j__0 int = t12.idx
+			var t13 []outputInfo = spec__0.outputs
+			var t14 outputInfo = t13[for_item0]
+			var m__0 regMask = t14.regs
+			var t15 bool = m__0 == 0
 		Shared_k2:
 			for {
-				if t11 {
+				if t15 {
 					continue Loop_loop0
 				} else {
 					break Shared_k2
 				}
 			}
-			var t12 *regAllocState = (*s__0).s
-			var t13 regMask = (*t12).allocatable
-			var t14 uint64 = uint64(regMask(t13))
-			var t15 uint64 = x4 & t14
-			var mask__0 uint64
-			var inline14 uint64 = ^used__0
-			var inline15 uint64 = t15 & inline14
+			var t16 *regAllocState = (*s__0).s
+			var t17 regMask = (*t16).allocatable
+			var t18 regMask = m__0 & t17
+			var mask__0 regMask
+			var inline14 regMask = ^used__0
+			var inline15 regMask = t18 & inline14
 			mask__0 = inline15
-			var t16 bool = mask__0 == 0
-			if t16 {
+			var t19 bool = mask__0 == 0
+			if t19 {
 				gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "no output register")
 			} else {
 			}
-			var t17 bool = x3 == 0
-			if t17 {
-				if x1 {
-					var t38 uint64 = gssa_ir_p_reg__tie__output(s__0, v__0, i__0, args__0, mask__0, x2)
-					mask__0 = t38
+			var t20 bool = j__0 == 0
+			if t20 {
+				if x0 {
+					var t37 regMask = gssa_ir_p_reg__tie__output(s__0, v__0, i__0, args__0, mask__0, x1)
+					mask__0 = t37
 				} else {
 				}
 				var t33 GoMLRegChoices = gssa__goml_ffi_method_OutPrefs_x00__o_ff_RegChoices_h387e1d7ae5cb41cfd511f97f4169f388(s__0, i__0)
 				var t34 *regAllocState = (*s__0).s
 				var t35 regMask = (*t34).used
-				var t36 uint64 = uint64(regMask(t35))
-				var t37 uint64
-				var inline8 uint64 = gssa_ir_p_reg__except(mask__0, t36)
-				var inline9 uint64 = gssa_ir_p_reg__first(t33, inline8)
+				var t36 regMask
+				var inline8 regMask = gssa_ir_p_reg__except(mask__0, t35)
+				var inline9 regMask = gssa_ir_p_reg__first(t33, inline8)
 				var inline10 bool = inline9 != 0
 				if inline10 {
-					t37 = inline9
+					t36 = inline9
 				} else {
-					t37 = mask__0
+					t36 = mask__0
 				}
-				mask__0 = t37
+				mask__0 = t36
 			} else {
-				var t39 bool = x3 == 1
-				if t39 {
-					var mtmp3 gssa_Tuple2_80_goml_go_type_Go__24c_h5a43cb95fdb8965493f8db471ec7b46c_b68badfb5_4bool = gssa__goml_ffi_method_SecondPrefs_x00__o__c_bool_q__h99ef562cd9925febf6f8a050bb008b07(s__0, v__0)
-					var x5 GoMLRegChoices = mtmp3._0
-					var x6 bool = mtmp3._1
-					if x6 {
-						var t40 *regAllocState = (*s__0).s
-						var t41 regMask = (*t40).used
-						var t42 uint64 = uint64(regMask(t41))
-						var t43 uint64
-						var inline11 uint64 = gssa_ir_p_reg__except(mask__0, t42)
-						var inline12 uint64 = gssa_ir_p_reg__first(x5, inline11)
+				var t38 bool = j__0 == 1
+				if t38 {
+					var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_h5a43cb95fdb8965493f8db471ec7b46c_b68badfb5_4bool = gssa__goml_ffi_method_SecondPrefs_x00__o__c_bool_q__h99ef562cd9925febf6f8a050bb008b07(s__0, v__0)
+					var x2 GoMLRegChoices = mtmp1._0
+					var x3 bool = mtmp1._1
+					if x3 {
+						var t39 *regAllocState = (*s__0).s
+						var t40 regMask = (*t39).used
+						var t41 regMask
+						var inline11 regMask = gssa_ir_p_reg__except(mask__0, t40)
+						var inline12 regMask = gssa_ir_p_reg__first(x2, inline11)
 						var inline13 bool = inline12 != 0
 						if inline13 {
-							t43 = inline12
+							t41 = inline12
 						} else {
-							t43 = mask__0
+							t41 = mask__0
 						}
-						mask__0 = t43
+						mask__0 = t41
 					} else {
 					}
 				} else {
 				}
 			}
-			var t18 *regAllocState = (*s__0).s
-			var t19 regMask = (*t18).nospill
-			var t20 uint64 = uint64(regMask(t19))
 			var t21 *regAllocState = (*s__0).s
-			var t22 regMask = (*t21).used
-			var t23 uint64 = uint64(regMask(t22))
-			var t24 uint64 = t20 | t23
-			var t25 uint64
-			var inline4 uint64 = gssa__goml_ffi_method_Avoid_x00__o_ffi_p___m__z_u64_h2f7106139e080ef025c53f855692b7cb(s__0)
-			var inline5 uint64 = gssa_ir_p_reg__except(mask__0, inline4)
-			var inline6 uint64 = gssa_ir_p_reg__except(inline5, t24)
+			var t22 regMask = (*t21).nospill
+			var t23 *regAllocState = (*s__0).s
+			var t24 regMask = (*t23).used
+			var t25 regMask = t22 | t24
+			var t26 regMask
+			var inline4 regMask = gssa__goml_ffi_method_Avoid_x00__o_ffi_p__t_regMask_h857408f714a1d9fe003044cedb0d3646(s__0)
+			var inline5 regMask = gssa_ir_p_reg__except(mask__0, inline4)
+			var inline6 regMask = gssa_ir_p_reg__except(inline5, t25)
 			var inline7 bool = inline6 != 0
 			if inline7 {
-				t25 = inline5
+				t26 = inline5
 			} else {
-				t25 = mask__0
+				t26 = mask__0
 			}
-			mask__0 = t25
-			var n__1 int = gssa_ir_p_reg__choose(s__0, mask__0, v__0)
-			var t26 bool = x3 >= size__0
-			if t26 {
-				var t32 int = x3 + 1
+			mask__0 = t26
+			var n__1 register = gssa_ir_p_reg__choose(s__0, mask__0, v__0)
+			var t27 bool = j__0 >= size__0
+			if t27 {
+				var t32 int = j__0 + 1
 				size__0 = t32
 			} else {
 			}
-			gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__hafeeac61b4dcd6b26c102b9d0adf853c(s__0, x3, n__1)
-			var t27 uint64
-			var inline3 uint64 = inline1 << n__1
-			t27 = inline3
-			var t28 uint64 = used__0 | t27
-			used__0 = t28
+			gssa__goml_ffi_method_Result_x00__o_ffi____z__o__q__h423dcf7626245c71c034fad7a3c15f3d(s__0, j__0, n__1)
+			var t28 regMask
+			var inline3 regMask = inline1 << n__1
+			t28 = inline3
+			var t29 regMask = used__0 | t28
+			used__0 = t29
 			var place_ptr0 *regAllocState = (*s__0).s
 			var compound_old0 regMask = (*place_ptr0).tmpused
-			var t29 uint64
-			var inline2 uint64 = inline0 << n__1
-			t29 = inline2
-			var value0 regMask = regMask(uint64(t29))
+			var value0 regMask
+			var inline2 regMask = inline0 << n__1
+			value0 = inline2
 			var t30 regMask = compound_old0 | value0
 			place_ptr0.tmpused = t30
 			continue
@@ -40491,50 +40437,51 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var t1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
-	var t2 bool = gssa__goml_ffi_method_IsTuple_x00__o_ffi__m__z_bool_h1deb1412a38c72ae3fe167ee53e5ddf5(t1)
-	if t2 {
+	var t2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+	var t3 bool = gssa__goml_ffi_method_IsTuple_x00__o_ffi__m__z_bool_h1deb1412a38c72ae3fe167ee53e5ddf5(t2)
+	if t3 {
 		gssa__goml_ffi_method_SetPair_x00__o_ffi___z__o__q__hfd341e641783d3ea0ae7cf309bf341cc(s__0, v__0)
 	} else {
-		var t4 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
-		var t5 bool = gssa__goml_ffi_method_IsResults_x00__o_f__m__z_bool_h57fffe47c071ed32b5f80832decbc8dd(t4)
-		if t5 {
+		var t5 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+		var t6 bool = gssa__goml_ffi_method_IsResults_x00__o_f__m__z_bool_h57fffe47c071ed32b5f80832decbc8dd(t5)
+		if t6 {
 			gssa__goml_ffi_method_SetResults_x00__o____z__o__q__h4bbf10397da05b478729689b6cbc4b7b(s__0, v__0, size__0)
 		} else {
-			var n__0 int = gssa__goml_ffi_method_ResultAt_x00__o_ff_m__z_isize_h00a981f6c7444d984b17bdc043129d5c(s__0, 0)
-			var t6 bool = n__0 != gssa_ir_p_RegNone
-			if t6 {
-				var t7 *regAllocState = (*s__0).s
-				var t8 register = register(int(n__0))
-				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t7, t8, v__0, v__0)
+			var n__0 register = gssa__goml_ffi_method_ResultAt_x00__o_ff_t_register_hdf8d5409dc743f63130025358a0c9b17(s__0, 0)
+			var t7 bool = n__0 != gssa_ir_p_RegNone
+			if t7 {
+				var t8 *regAllocState = (*s__0).s
+				gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t8, n__0, v__0, v__0)
 			} else {
 			}
 		}
 	}
-	var t3 bool = temp__0 != gssa_ir_p_RegNone
-	if t3 {
-		gssa__goml_ffi_method_SetTemp_x00__o_ffi___z__o__q__hdff3a0083a738a0ac6d370c617ca00cd(s__0, v__0, temp__0)
+	var t4 bool = temp__0 != gssa_ir_p_RegNone
+	if t4 {
+		gssa__goml_ffi_method_SetTemp_x00__o_ffi___z__o__q__h2caafea466497f1cfadb71b238439727(s__0, v__0, temp__0)
 		return struct{}{}
 	} else {
 		return struct{}{}
 	}
 }
 
-func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64, pin__0 bool, p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
+func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 regMask, pin__0 bool, p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
 	var t0 bool = gssa__goml_ffi_method_Wasm_x00__o_ffi_p___m__z_bool_h027ad57292b1872c6c6d7bab8da383c8(s__0)
 	var jp0 bool
 	if t0 {
-		var t38 bool = gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(v__0)
-		jp0 = t38
+		var t37 bool = gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(v__0)
+		jp0 = t37
 	} else {
 		jp0 = false
 	}
 	if jp0 {
-		var c__1 *Value = gssa__goml_ffi_method_Materialize_x00__o_t_Value_r__h8ff8958a9a2289953a96f4ba5b1ee15a(s__0, v__0, p__0)
+		var t33 *regAllocState = (*s__0).s
+		var t34 *Block = (*t33).curBlock
+		var c__1 *Value = gssa__goml_ffi_method_copyIntoWithXPos_x_t_Value_r__he9f70f096871970c641172197a82cdcd(v__0, t34, p__0)
 		var value3 bool = true
 		c__1.OnWasmStack = value3
-		var t37 *regAllocState = (*s__0).s
-		gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t37, c__1, v__0)
+		var t36 *regAllocState = (*s__0).s
+		gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t36, c__1, v__0)
 		return c__1
 	} else {
 	}
@@ -40543,38 +40490,38 @@ func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64,
 		return v__0
 	} else {
 	}
-	var t2 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, v__0)
-	var held__0 uint64 = t2 & mask__0
-	var t3 bool = held__0 != 0
-	if t3 {
-		var t18 *regAllocState = (*s__0).s
-		var t19 register = (*t18).SPReg
-		var sp__0 int = int(register(t19))
-		var t20 uint64
+	var t2 *regAllocState = (*s__0).s
+	var t3 []valState = (*t2).values
+	var t4 ID = (*v__0).ID
+	var t5 valState = t3[t4]
+	var t6 regMask = t5.regs
+	var held__0 regMask = t6 & mask__0
+	var t7 bool = held__0 != 0
+	if t7 {
+		var t20 *regAllocState = (*s__0).s
+		var sp__0 register = (*t20).SPReg
+		var t21 regMask
 		var inline6_source int = 1
-		var inline6 uint64 = uint64(int(inline6_source))
-		var inline7 uint64 = inline6 << sp__0
-		t20 = inline7
-		var t21 uint64 = held__0 & t20
-		var t22 bool = t21 != 0
-		var jp4 int
-		if t22 {
+		var inline6 regMask = regMask(int(inline6_source))
+		var inline7 regMask = inline6 << sp__0
+		t21 = inline7
+		var t22 regMask = held__0 & t21
+		var t23 bool = t22 != 0
+		var jp4 register
+		if t23 {
 			jp4 = sp__0
 		} else {
-			var t33 regMask = regMask(uint64(held__0))
-			var t34 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t33)
-			var t35 int = int(register(t34))
-			jp4 = t35
+			var t32 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(held__0)
+			jp4 = t32
 		}
-		var t23 *regAllocState = (*s__0).s
-		var t24 regMask = (*t23).allocatable
-		var t25 uint64 = uint64(regMask(t24))
-		var t26 uint64
+		var t24 *regAllocState = (*s__0).s
+		var t25 regMask = (*t24).allocatable
+		var t26 regMask
 		var inline4_source int = 1
-		var inline4 uint64 = uint64(int(inline4_source))
-		var inline5 uint64 = inline4 << jp4
+		var inline4 regMask = regMask(int(inline4_source))
+		var inline5 regMask = inline4 << jp4
 		t26 = inline5
-		var t27 uint64 = t25 & t26
+		var t27 regMask = t25 & t26
 		var t28 bool = t27 == 0
 		if t28 {
 			return v__0
@@ -40583,14 +40530,13 @@ func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64,
 		if pin__0 {
 			var place_ptr1 *regAllocState = (*s__0).s
 			var compound_old1 regMask = (*place_ptr1).nospill
-			var t30 uint64
+			var value2 regMask
 			var inline2_source int = 1
-			var inline2 uint64 = uint64(int(inline2_source))
-			var inline3 uint64 = inline2 << jp4
-			t30 = inline3
-			var value2 regMask = regMask(uint64(t30))
-			var t31 regMask = compound_old1 | value2
-			place_ptr1.nospill = t31
+			var inline2 regMask = regMask(int(inline2_source))
+			var inline3 regMask = inline2 << jp4
+			value2 = inline3
+			var t30 regMask = compound_old1 | value2
+			place_ptr1.nospill = t30
 		} else {
 		}
 		var t29 *Value = gssa_ir_p_reg__read(s__0, v__0, jp4)
@@ -40599,38 +40545,37 @@ func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64,
 	}
 	var jp1 bool
 	if pin__0 {
-		var t17 bool = gssa__goml_ffi_method_Wasm_x00__o_ffi_p___m__z_bool_h027ad57292b1872c6c6d7bab8da383c8(s__0)
-		jp1 = t17
+		var t19 bool = gssa__goml_ffi_method_Wasm_x00__o_ffi_p___m__z_bool_h027ad57292b1872c6c6d7bab8da383c8(s__0)
+		jp1 = t19
 	} else {
 		jp1 = false
 	}
-	var jp2 int
+	var jp2 register
 	if jp1 {
 		jp2 = gssa_ir_p_RegNone
 	} else {
-		var t16 int = gssa_ir_p_reg__choose(s__0, mask__0, v__0)
-		jp2 = t16
+		var t18 register = gssa_ir_p_reg__choose(s__0, mask__0, v__0)
+		jp2 = t18
 	}
-	var t4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = gssa__goml_ffi_method_WithNotStmt_x00__o__r__t_XPos_h2557735a51b98e91d93a279ffab158bf(p__0)
-	var c__0 *Value = gssa_ir_p_reg__recover(s__0, v__0, mask__0, jp1, t4)
-	var t5 *regAllocState = (*s__0).s
-	gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t5, c__0, v__0)
+	var t8 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = gssa__goml_ffi_method_WithNotStmt_x00__o__r__t_XPos_h2557735a51b98e91d93a279ffab158bf(p__0)
+	var c__0 *Value = gssa_ir_p_reg__recover(s__0, v__0, mask__0, jp1, t8)
+	var t9 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t9, c__0, v__0)
 	if jp1 {
 		var value1 bool = true
 		c__0.OnWasmStack = value1
 		return c__0
 	} else {
 	}
-	var t6 *regAllocState = (*s__0).s
-	var t7 register = register(int(jp2))
-	gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t6, t7, v__0, c__0)
-	var t8 Op = (*c__0).Op
-	var t9 bool = t8 == gssa_ir_p_LiveOpLoadReg
+	var t10 *regAllocState = (*s__0).s
+	gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t10, jp2, v__0, c__0)
+	var t11 Op = (*c__0).Op
+	var t12 bool = t11 == gssa_ir_p_LiveOpLoadReg
 	var jp3 bool
-	if t9 {
-		var t13 int = gssa__goml_ffi_method_GRegister_x00__o_f_m__z_isize_haa801d8b0fd3ecaa1ff3bd9e7dcdb016(s__0)
-		var t14 bool = jp2 == t13
-		jp3 = t14
+	if t12 {
+		var t15 *regAllocState = (*s__0).s
+		var t16 bool = gssa__goml_ffi_method_isGReg_x00__o_ffi___m__z_bool_hcb4164e76e146914165c4e6e0507af64(t15, jp2)
+		jp3 = t16
 	} else {
 		jp3 = false
 	}
@@ -40641,14 +40586,13 @@ func gssa_ir_p_reg__require(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64,
 	if pin__0 {
 		var place_ptr0 *regAllocState = (*s__0).s
 		var compound_old0 regMask = (*place_ptr0).nospill
-		var t10 uint64
+		var value0 regMask
 		var inline0_source int = 1
-		var inline0 uint64 = uint64(int(inline0_source))
-		var inline1 uint64 = inline0 << jp2
-		t10 = inline1
-		var value0 regMask = regMask(uint64(t10))
-		var t11 regMask = compound_old0 | value0
-		place_ptr0.nospill = t11
+		var inline0 regMask = regMask(int(inline0_source))
+		var inline1 regMask = inline0 << jp2
+		value0 = inline1
+		var t13 regMask = compound_old0 | value0
+		place_ptr0.nospill = t13
 	} else {
 	}
 	return c__0
@@ -40658,45 +40602,51 @@ func gssa_ir_p_reg__spill__at(s__0 *GoMLRegAllocator, v__0 *Value, b__0 *Block) 
 	var mtmp0 gssa_Tuple2_5int32_5int32 = gssa__goml_ffi_method_SpillSpan_x00__o_f_2_c_i32_q__h31d7c20e6413638f0629952a75150b53(s__0, b__0)
 	var x0 int32 = mtmp0._0
 	var x1 int32 = mtmp0._1
-	var t0 ID = (*v__0).ID
-	var t1 int = int(ID(t0))
-	var mtmp1 gssa_Tuple3_80_goml_go_pointer_GoPo_hfbba20b7958790499b186b45e4cef188_3_5int32_5int32 = gssa__goml_ffi_method_SpillInfo_x00__o_f_2_c_i32_q__hd0252710ef066941424ab11c6ba42008(s__0, t1)
-	var x2 *Value = mtmp1._0
-	var x3 int32 = mtmp1._1
-	var x4 int32 = mtmp1._2
-	var t2 bool
-	var inline0 bool = x2 == nil
-	t2 = inline0
-	if t2 {
+	var t0 *regAllocState = (*s__0).s
+	var t1 []valState = (*t0).values
+	var t2 ID = (*v__0).ID
+	var info__0 valState = t1[t2]
+	var t3 *Value = info__0.spill
+	var t4 int32 = info__0.restoreMin
+	var t5 int32 = info__0.restoreMax
+	var t6 bool
+	var inline0 bool = t3 == nil
+	t6 = inline0
+	if t6 {
 		var fresh__0 *Value = gssa__goml_ffi_method_SpillNew_x00__o_ff_t_Value_r__hc49b3db2e30c021bcf816b613546f7a6(s__0, v__0)
-		var t5 *regAllocState = (*s__0).s
-		gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t5, fresh__0, v__0)
+		var t9 *regAllocState = (*s__0).s
+		gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t9, fresh__0, v__0)
 		gssa__goml_ffi_method_SpillRange_x00__o____z__o__q__hd721042635b5f7321af7ffe2c748fef3(s__0, v__0, fresh__0, x0, x1)
 		return fresh__0
 	} else {
 	}
-	var t3 bool = x0 < x3
+	var t7 bool = x0 < t4
 	var jp0 int32
-	if t3 {
+	if t7 {
 		jp0 = x0
 	} else {
-		jp0 = x3
+		jp0 = t4
 	}
-	var t4 bool = x1 > x4
+	var t8 bool = x1 > t5
 	var jp1 int32
-	if t4 {
+	if t8 {
 		jp1 = x1
 	} else {
-		jp1 = x4
+		jp1 = t5
 	}
-	gssa__goml_ffi_method_SpillRange_x00__o____z__o__q__hd721042635b5f7321af7ffe2c748fef3(s__0, v__0, x2, jp0, jp1)
-	return x2
+	gssa__goml_ffi_method_SpillRange_x00__o____z__o__q__hd721042635b5f7321af7ffe2c748fef3(s__0, v__0, t3, jp0, jp1)
+	return t3
 }
 
-func gssa__goml_m_std_p_ffi_p_map__new___hf45576254e3223414d98e829441e6444___t_Value_r__r_() map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
-	var t0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = func() map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
-		return make(map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__)
+func gssa__goml_m_std_p_ffi_p_map__new___h3d6cf948c827ab3a88f665b449ea82d6___t_Value_r__r_() map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
+	var t0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = func() map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ {
+		return make(map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__)
 	}()
+	return t0
+}
+
+func gssa__goml_m_inherent_i_Slice_i_Sli_h50a1efa8a2680b0690db4fb346e8d8db_a_r__t_valState(self__0 []valState) int {
+	var t0 int = len(self__0)
 	return t0
 }
 
@@ -40801,9 +40751,9 @@ Loop_loop0:
 	return t0
 }
 
-func gssa_ir_p_spill__emit(b__0 *Block, schedule__0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 int) struct{} {
+func gssa_ir_p_spill__emit(b__0 *Block, schedule__0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 ID) struct{} {
 	var commute_field0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
-	var inline0 gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool = func(p0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 int) gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool {
+	var inline0 gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool = func(p0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 ID) gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool {
 		var item *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
 		var present bool
 		item, present = p0[p1]
@@ -40844,102 +40794,100 @@ func gssa_ir_p_stack__collect(s__0 *GoMLRegAllocator, t__0 *GoMLStack) struct{} 
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t19 bool = for_index0 < for_limit0
-		if t19 {
+		var t23 bool = for_index0 < for_limit0
+		if t23 {
 			var for_item4 *Block = for_source0[for_index0]
-			var t20 int = for_index0 + 1
-			for_index0 = t20
+			var t24 int = for_index0 + 1
+			for_index0 = t24
 			var for_source4 []*Value = (*for_item4).Values
 			var for_limit5 int = len(for_source4)
 			var for_index5 int = 0
 		Loop_loop5:
 			for {
-				var t21 bool = for_index5 < for_limit5
-				if t21 {
+				var t25 bool = for_index5 < for_limit5
+				if t25 {
 					var for_item5 *Value = for_source4[for_index5]
-					var t22 int = for_index5 + 1
-					for_index5 = t22
+					var t26 int = for_index5 + 1
+					for_index5 = t26
 					var ty__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item5).Type
-					var t23 bool = gssa__goml_ffi_method_IsMemory_x00__o_ff__m__z_bool_hded110c1895bb5f30f596325f87da94d(ty__0)
-					var t24 bool = !t23
+					var t27 bool = gssa__goml_ffi_method_IsMemory_x00__o_ff__m__z_bool_hded110c1895bb5f30f596325f87da94d(ty__0)
+					var t28 bool = !t27
 					var jp1 bool
-					if t24 {
-						var t42 bool = gssa__goml_ffi_method_IsVoid_x00__o_ffi___m__z_bool_h27c1b79bad9b94e57aabf3273aa68b60(ty__0)
-						var t43 bool = !t42
-						jp1 = t43
+					if t28 {
+						var t45 bool = gssa__goml_ffi_method_IsVoid_x00__o_ffi___m__z_bool_h27c1b79bad9b94e57aabf3273aa68b60(ty__0)
+						var t46 bool = !t45
+						jp1 = t46
 					} else {
 						jp1 = false
 					}
 					var jp2 bool
 					if jp1 {
-						var t40 bool = gssa__goml_ffi_method_IsFlags_x00__o_ffi__m__z_bool_h8b58d09f534b72455e9ff19632c4aa03(ty__0)
-						var t41 bool = !t40
-						jp2 = t41
+						var t43 bool = gssa__goml_ffi_method_IsFlags_x00__o_ffi__m__z_bool_h8b58d09f534b72455e9ff19632c4aa03(ty__0)
+						var t44 bool = !t43
+						jp2 = t44
 					} else {
 						jp2 = false
 					}
 					var jp3 bool
 					if jp2 {
-						var t38 bool = gssa__goml_ffi_method_StackHasHome_x00____m__z_bool_h5937b669d72d5978937c793da5e2f746(t__0, for_item5)
-						var t39 bool = !t38
-						jp3 = t39
+						var t41 bool = gssa__goml_ffi_method_StackHasHome_x00____m__z_bool_h5937b669d72d5978937c793da5e2f746(t__0, for_item5)
+						var t42 bool = !t41
+						jp3 = t42
 					} else {
 						jp3 = false
 					}
 					var jp4 bool
 					if jp3 {
-						var t36 bool = gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(for_item5)
-						var t37 bool = !t36
-						jp4 = t37
+						var t39 bool = gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(for_item5)
+						var t40 bool = !t39
+						jp4 = t40
 					} else {
 						jp4 = false
 					}
 					var jp5 bool
 					if jp4 {
-						var t34 bool = (*for_item5).OnWasmStack
-						var t35 bool = !t34
-						jp5 = t35
+						var t37 bool = (*for_item5).OnWasmStack
+						var t38 bool = !t37
+						jp5 = t38
 					} else {
 						jp5 = false
 					}
-					var t25 Op = (*for_item5).Op
-					var t26 int = int(Op(t25))
-					var t27 bool
-					var inline7 bool = t26 == gssa_ir_p_OpArg
+					var t29 Op = (*for_item5).Op
+					var t30 int = int(Op(t29))
+					var t31 bool
+					var inline7 bool = t30 == gssa_ir_p_OpArg
 					var inline8 bool
 					if inline7 {
 						inline8 = true
 					} else {
-						var inline10 bool = t26 == gssa_ir_p_OpArgIntReg
+						var inline10 bool = t30 == gssa_ir_p_OpArgIntReg
 						inline8 = inline10
 					}
 					if inline8 {
-						t27 = true
-						gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2b96cf9ec69(t__0, for_item5, jp5, t27)
-						var t28 Op = (*for_item5).Op
-						var t29 bool = t28 == gssa_ir_p_LiveOpStoreReg
-						if t29 {
-							var t30 []*Value = (*for_item5).Args
-							var t31 *Value = t30[0]
-							var t32 ID = (*t31).ID
-							var t33 int = int(ID(t32))
-							gssa__goml_ffi_method_StackStore_x00__o____z__o__q__h082857edaf38cb3a53c895bdb1c5cd95(t__0, t33, for_item5)
+						t31 = true
+						gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2b96cf9ec69(t__0, for_item5, jp5, t31)
+						var t32 Op = (*for_item5).Op
+						var t33 bool = t32 == gssa_ir_p_LiveOpStoreReg
+						if t33 {
+							var t34 []*Value = (*for_item5).Args
+							var t35 *Value = t34[0]
+							var t36 ID = (*t35).ID
+							gssa__goml_ffi_method_StackStore_x00__o____z__o__q__haec6df5f97ac284cdbc63479aaaf4f74(t__0, t36, for_item5)
 							continue
 						} else {
 							continue
 						}
 					} else {
-						var inline9 bool = t26 == gssa_ir_p_OpArgFloatReg
-						t27 = inline9
-						gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2b96cf9ec69(t__0, for_item5, jp5, t27)
-						var t28 Op = (*for_item5).Op
-						var t29 bool = t28 == gssa_ir_p_LiveOpStoreReg
-						if t29 {
-							var t30 []*Value = (*for_item5).Args
-							var t31 *Value = t30[0]
-							var t32 ID = (*t31).ID
-							var t33 int = int(ID(t32))
-							gssa__goml_ffi_method_StackStore_x00__o____z__o__q__h082857edaf38cb3a53c895bdb1c5cd95(t__0, t33, for_item5)
+						var inline9 bool = t30 == gssa_ir_p_OpArgFloatReg
+						t31 = inline9
+						gssa__goml_ffi_method_StackDefine_x00__o___z__o__q__h9df2e917c890e3d20c71e2b96cf9ec69(t__0, for_item5, jp5, t31)
+						var t32 Op = (*for_item5).Op
+						var t33 bool = t32 == gssa_ir_p_LiveOpStoreReg
+						if t33 {
+							var t34 []*Value = (*for_item5).Args
+							var t35 *Value = t34[0]
+							var t36 ID = (*t35).ID
+							gssa__goml_ffi_method_StackStore_x00__o____z__o__q__haec6df5f97ac284cdbc63479aaaf4f74(t__0, t36, for_item5)
 							continue
 						} else {
 							continue
@@ -40965,18 +40913,20 @@ Loop_loop1:
 			var for_item0 *Block = for_source1[for_index1]
 			var t3 int = for_index1 + 1
 			for_index1 = t3
-			var for_source2 []ID = gssa__goml_ffi_method_StackOutgoing_x00__r__t_ID_r__hb4f3c0084f35857e4cb8931e863e66ae(s__0, for_item0)
+			var t4 *regAllocState = (*s__0).s
+			var t5 [][]ID = (*t4).spillLive
+			var t6 ID = (*for_item0).ID
+			var for_source2 []ID = t5[t6]
 			var for_limit2 int = len(for_source2)
 			var for_index2 int = 0
 		Loop_loop2:
 			for {
-				var t16 bool = for_index2 < for_limit2
-				if t16 {
+				var t21 bool = for_index2 < for_limit2
+				if t21 {
 					var for_item3 ID = for_source2[for_index2]
-					var t17 int = for_index2 + 1
-					for_index2 = t17
-					var t18 int = int(ID(for_item3))
-					gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__hd285146ad1fb33415cac435cbe63b920(t__0, t18, for_item0, true)
+					var t22 int = for_index2 + 1
+					for_index2 = t22
+					gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__h9bb9c0202c6c0ebb7c15feb3cc48a338(t__0, for_item3, for_item0, true)
 					continue
 				} else {
 					break Loop_loop2
@@ -40987,28 +40937,27 @@ Loop_loop1:
 			var for_index3 int = 0
 		Loop_loop3:
 			for {
-				var t4 bool = for_index3 < for_limit3
-				if t4 {
+				var t7 bool = for_index3 < for_limit3
+				if t7 {
 					var for_item1 *Value = for_source3[for_index3]
-					var t5 int = for_index3 + 1
-					for_index3 = t5
+					var t8 int = for_index3 + 1
+					for_index3 = t8
 					var args__0 []*Value = (*for_item1).Args
-					var t6 Op = (*for_item1).Op
-					var phi__0 bool = t6 == gssa_ir_p_LiveOpPhi
+					var t9 Op = (*for_item1).Op
+					var phi__0 bool = t9 == gssa_ir_p_LiveOpPhi
 					var for_index4 int = 0
 					var for_limit4 int
 					var inline6 int = len(args__0)
 					for_limit4 = inline6
 				Loop_loop4:
 					for {
-						var t7 bool = for_index4 < for_limit4
-						if t7 {
+						var t10 bool = for_index4 < for_limit4
+						if t10 {
 							var for_item2 int = for_index4
-							var t8 int = for_index4 + 1
-							for_index4 = t8
-							var t9 *Value = args__0[for_item2]
-							var t10 ID = (*t9).ID
-							var id__0 int = int(ID(t10))
+							var t11 int = for_index4 + 1
+							for_index4 = t11
+							var t12 *Value = args__0[for_item2]
+							var id__0 ID = (*t12).ID
 							var jp0 *Block
 							if phi__0 {
 								var inline1 []Edge = (*for_item0).Preds
@@ -41020,24 +40969,27 @@ Loop_loop1:
 									_1: inline4,
 								}
 								var x0 *Block = inline5._0
-								var spill__0 *Value = gssa__goml_ffi_method_StackSpilled_x00___t_Value_r__h3eafcda1dfe5c52707b3f4445c9ae62c(t__0, id__0)
-								var t12 bool
+								var t16 []stackValState = (*t__0).values
+								var t17 stackValState = t16[id__0]
+								var spill__0 *Value = t17.spill
+								var t18 bool
 								var inline0 bool = spill__0 == nil
-								t12 = inline0
-								var t13 bool = !t12
-								if t13 {
-									var t14 ID = (*spill__0).ID
-									var t15 int = int(ID(t14))
-									gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__hd285146ad1fb33415cac435cbe63b920(t__0, t15, x0, true)
+								t18 = inline0
+								var t19 bool = !t18
+								if t19 {
+									var t20 ID = (*spill__0).ID
+									gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__h9bb9c0202c6c0ebb7c15feb3cc48a338(t__0, t20, x0, true)
 								} else {
 								}
 								jp0 = x0
 							} else {
 								jp0 = for_item0
 							}
-							var t11 bool = gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(t__0, id__0)
-							if t11 {
-								gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__hd285146ad1fb33415cac435cbe63b920(t__0, id__0, jp0, phi__0)
+							var t13 []stackValState = (*t__0).values
+							var t14 stackValState = t13[id__0]
+							var t15 bool = t14.needSlot
+							if t15 {
+								gssa__goml_ffi_method_StackUse_x00__o_ff___z__o__q__h9bb9c0202c6c0ebb7c15feb3cc48a338(t__0, id__0, jp0, phi__0)
 								continue
 							} else {
 								continue
@@ -41060,9 +41012,11 @@ Loop_loop1:
 }
 
 func gssa_ir_p_stack__liveness(t__0 *GoMLStack, nv__0 int, nb__0 int) struct{} {
-	var seen__0 *gssa__goml_vec_int = gssa_ir_p_graph__indices(nb__0, -1)
-	var pushed__0 *gssa__goml_vec_int = gssa_ir_p_graph__indices(nb__0, -1)
-	var queue__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__ = gssa__goml_m_inherent_i_Vec_i_Vec_l_h47074db2ec07d03852a0550c52ca639b_a_r__t_Block_r_(nb__0)
+	var seen__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ = gssa_ir_p_reg__stamps(nb__0)
+	var pushed__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ = gssa_ir_p_reg__stamps(nb__0)
+	var queue__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__
+	var inline24 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__ = gssa_vec_with_capacity___goml_m_Vec_h9856b724f5df73e7838390acec8dd552__ssa5Block__0__(nb__0)
+	queue__0 = inline24
 	var for_index0 int = 0
 Loop_loop0:
 	for {
@@ -41071,43 +41025,49 @@ Loop_loop0:
 			var for_item0 int = for_index0
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var t2 bool = gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(t__0, for_item0)
-			var t3 bool = !t2
+			var id__0 ID = ID(int(for_item0))
+			var t2 []stackValState = (*t__0).values
+			var t3 stackValState = t2[id__0]
+			var t4 bool = t3.needSlot
+			var t5 bool = !t4
 		Shared_k0:
 			for {
-				if t3 {
+				if t5 {
 					continue Loop_loop0
 				} else {
 					break Shared_k0
 				}
 			}
-			var def__0 int = gssa__goml_ffi_method_StackDefBlock_x00__m__z_isize_h42c214af2d4162ce4ea4d66e22be48fc(t__0, for_item0)
+			var t6 []stackValState = (*t__0).values
+			var t7 stackValState = t6[id__0]
+			var def__0 ID = t7.defBlock
+			var t8 []stackValState = (*t__0).values
+			var t9 stackValState = t8[id__0]
+			var for_source0 []stackUseBlock = t9.useBlocks
+			var for_limit0 int = len(for_source0)
 			var for_index1 int = 0
-			var for_limit0 int = gssa__goml_ffi_method_StackUseCount_x00__m__z_isize_ha2f8a5ab9c8b40d687e203e52794e32f(t__0, for_item0)
 		Loop_loop1:
 			for {
-				var t15 bool = for_index1 < for_limit0
-				if t15 {
-					var for_item2 int = for_index1
-					var t16 int = for_index1 + 1
-					for_index1 = t16
-					var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool = gssa__goml_ffi_method_StackUseAt_x00__o___c_bool_q__h5acbec2c8398ac63f656e875eda992a1(t__0, for_item0, for_item2)
-					var x1 *Block = mtmp1._0
-					var x2 bool = mtmp1._1
-					if x2 {
-						var inline19 ID = (*x1).ID
-						var inline20 int = int(ID(inline19))
-						var inline21 int = gssa_vec_get__Vec_3int(pushed__0, inline20)
-						var inline22 bool = inline21 != for_item0
-						if inline22 {
-							gssa_vec_get__Vec_3int(pushed__0, inline20)
-							gssa_vec_set__Vec_3int(pushed__0, inline20, for_item0)
-							gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__h54d9164bd7d1804ffe57bdf59bbe3429(t__0, x1, for_item0)
+				var t20 bool = for_index1 < for_limit0
+				if t20 {
+					var for_item2 stackUseBlock = for_source0[for_index1]
+					var t21 int = for_index1 + 1
+					for_index1 = t21
+					var b__1 *Block = for_item2.b
+					var liveout__0 bool = for_item2.liveout
+					if liveout__0 {
+						var inline18 ID = (*b__1).ID
+						var inline19 ID = pushed__0.items[inline18]
+						var inline20 bool = inline19 != id__0
+						if inline20 {
+							_ = pushed__0.items[inline18]
+							pushed__0.items[inline18] = id__0
+							gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__hfb57ce58d46cf88fef0b1023908e7f99(t__0, b__1, id__0)
 						} else {
 						}
 					} else {
 					}
-					gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(queue__0, x1)
+					gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(queue__0, b__1)
 					continue
 				} else {
 					break Loop_loop1
@@ -41115,28 +41075,27 @@ Loop_loop0:
 			}
 		Loop_loop2:
 			for {
-				var t4 bool
-				var inline16 int = gssa_vec_len___goml_m_Vec__50GoPoin_h517a8319df4afae041a456966de31194__ssa5Block__0__(queue__0)
-				var inline17 bool = inline16 == 0
-				t4 = inline17
-				var t5 bool = !t4
-				if t5 {
-					var t6 int
-					var inline15 int = gssa_vec_len___goml_m_Vec__50GoPoin_h517a8319df4afae041a456966de31194__ssa5Block__0__(queue__0)
-					t6 = inline15
-					var last__0 int = t6 - 1
+				var t10 bool
+				var inline15 int = gssa_vec_len___goml_m_Vec__50GoPoin_h517a8319df4afae041a456966de31194__ssa5Block__0__(queue__0)
+				var inline16 bool = inline15 == 0
+				t10 = inline16
+				var t11 bool = !t10
+				if t11 {
+					var t12 int
+					var inline14 int = gssa_vec_len___goml_m_Vec__50GoPoin_h517a8319df4afae041a456966de31194__ssa5Block__0__(queue__0)
+					t12 = inline14
+					var last__0 int = t12 - 1
 					var b__0 *Block = gssa_vec_get___goml_m_Vec__50GoPoin_hbf85b3a2cbf75d1ea17ef227ad0415df__ssa5Block__0__(queue__0, last__0)
 					gssa_vec_truncate___goml_m_Vec__50G_h679de78c9f6b248ecb5c4a642b7c973b__ssa5Block__0__(queue__0, last__0)
-					var t7 ID = (*b__0).ID
-					var k__0 int = int(ID(t7))
-					var t8 int = gssa_vec_get__Vec_3int(seen__0, k__0)
-					var t9 bool = t8 == for_item0
+					var k__0 ID = (*b__0).ID
+					var t13 ID = seen__0.items[k__0]
+					var t14 bool = t13 == id__0
 					var jp0 bool
-					if t9 {
+					if t14 {
 						jp0 = true
 					} else {
-						var t14 bool = k__0 == def__0
-						jp0 = t14
+						var t19 bool = k__0 == def__0
+						jp0 = t19
 					}
 				Shared_k2:
 					for {
@@ -41146,37 +41105,36 @@ Loop_loop0:
 							break Shared_k2
 						}
 					}
-					gssa_vec_get__Vec_3int(seen__0, k__0)
-					gssa_vec_set__Vec_3int(seen__0, k__0, for_item0)
+					_ = seen__0.items[k__0]
+					seen__0.items[k__0] = id__0
 					var for_index2 int = 0
-					var t11 []Edge = (*b__0).Preds
+					var t16 []Edge = (*b__0).Preds
 					var for_limit1 int
-					var inline13 int = len(t11)
-					for_limit1 = inline13
+					var inline12 int = len(t16)
+					for_limit1 = inline12
 				Loop_loop3:
 					for {
-						var t12 bool = for_index2 < for_limit1
-						if t12 {
+						var t17 bool = for_index2 < for_limit1
+						if t17 {
 							var for_item1 int = for_index2
-							var t13 int = for_index2 + 1
-							for_index2 = t13
-							var inline8 []Edge = (*b__0).Preds
-							var inline9 Edge = inline8[for_item1]
-							var inline10 *Block = inline9.b
-							var inline11 int = inline9.i
-							var inline12 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
-								_0: inline10,
-								_1: inline11,
+							var t18 int = for_index2 + 1
+							for_index2 = t18
+							var inline7 []Edge = (*b__0).Preds
+							var inline8 Edge = inline7[for_item1]
+							var inline9 *Block = inline8.b
+							var inline10 int = inline8.i
+							var inline11 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
+								_0: inline9,
+								_1: inline10,
 							}
-							var x0 *Block = inline12._0
+							var x0 *Block = inline11._0
 							var inline1 ID = (*x0).ID
-							var inline2 int = int(ID(inline1))
-							var inline3 int = gssa_vec_get__Vec_3int(pushed__0, inline2)
-							var inline4 bool = inline3 != for_item0
-							if inline4 {
-								gssa_vec_get__Vec_3int(pushed__0, inline2)
-								gssa_vec_set__Vec_3int(pushed__0, inline2, for_item0)
-								gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__h54d9164bd7d1804ffe57bdf59bbe3429(t__0, x0, for_item0)
+							var inline2 ID = pushed__0.items[inline1]
+							var inline3 bool = inline2 != id__0
+							if inline3 {
+								_ = pushed__0.items[inline1]
+								pushed__0.items[inline1] = id__0
+								gssa__goml_ffi_method_StackPush_x00__o_f___z__o__q__hfb57ce58d46cf88fef0b1023908e7f99(t__0, x0, id__0)
 							} else {
 							}
 							gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(queue__0, x0)
@@ -41229,41 +41187,47 @@ Loop_loop0:
 					var t6 int = t5 - 1
 					var t7 int = t6 - for_item1
 					var v__0 *Value = values__0[t7]
-					var t8 ID = (*v__0).ID
-					var id__0 int = int(ID(t8))
-					var need__0 bool = gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(t__0, id__0)
-					var arg__0 bool = gssa__goml_ffi_method_StackArg_x00__o_ff__m__z_bool_ha186ee213bf09b038fcc30775c32ebda(t__0, id__0)
+					var id__0 ID = (*v__0).ID
+					var t8 []stackValState = (*t__0).values
+					var t9 stackValState = t8[id__0]
+					var need__0 bool = t9.needSlot
+					var t10 []stackValState = (*t__0).values
+					var t11 stackValState = t10[id__0]
+					var arg__0 bool = t11.isArg
 				Shared_k0:
 					for {
 						if need__0 {
-							gssa__goml_ffi_method_StackLiveRemove_x0___z__o__q__hbd5d6a7c63545f473b01e5e66ba98ce8(t__0, id__0)
-							var for_source2 []ID = gssa__goml_ffi_method_StackLiveSet_x00___r__t_ID_r__h9a2ca53372da68b8f6fd6381eeb27059(t__0)
+							var t21 *sparseSet = (*t__0).set
+							gssa__goml_ffi_method_remove_x00__o_ffi____z__o__q__h911cc11efb1c65bc2db118d1ac350af8(t21, id__0)
+							var t22 *sparseSet = (*t__0).set
+							var for_source2 []ID = gssa__goml_ffi_method_contents_x00__o_ff_r__t_ID_r__h5da138d0eb67f757e8041dd32de5023e(t22)
 							var for_limit3 int = len(for_source2)
 							var for_index3 int = 0
 						Loop_loop3:
 							for {
-								var t16 bool = for_index3 < for_limit3
-								if t16 {
+								var t23 bool = for_index3 < for_limit3
+								if t23 {
 									var for_item3 ID = for_source2[for_index3]
-									var t17 int = for_index3 + 1
-									for_index3 = t17
-									var other__0 int = int(ID(for_item3))
+									var t24 int = for_index3 + 1
+									for_index3 = t24
 									var jp1 bool
 									if arg__0 {
 										jp1 = true
 									} else {
-										var t19 bool = gssa__goml_ffi_method_StackArg_x00__o_ff__m__z_bool_ha186ee213bf09b038fcc30775c32ebda(t__0, other__0)
-										jp1 = t19
+										var t26 []stackValState = (*t__0).values
+										var t27 stackValState = t26[for_item3]
+										var t28 bool = t27.isArg
+										jp1 = t28
 									}
 									var jp2 bool
 									if jp1 {
 										jp2 = true
 									} else {
-										var t18 bool = gssa__goml_ffi_method_StackSameType_x00___m__z_bool_hbd9d55a9560b4018684aba1db7e30cc4(t__0, id__0, other__0)
-										jp2 = t18
+										var t25 bool = gssa__goml_ffi_method_StackSameType_x00___m__z_bool_h5b4169b56f603223c89ed8e8f81e007a(t__0, id__0, for_item3)
+										jp2 = t25
 									}
 									if jp2 {
-										gssa__goml_ffi_method_StackLink_x00__o_f___z__o__q__h7a8d84c66b412755a65e8652512be233(t__0, id__0, other__0)
+										gssa__goml_ffi_method_StackLink_x00__o_f___z__o__q__h0b42072b2a2a4f2e3620d4d95b447022(t__0, id__0, for_item3)
 										continue Loop_loop3
 									} else {
 										continue Loop_loop3
@@ -41282,18 +41246,19 @@ Loop_loop0:
 					var for_index2 int = 0
 				Loop_loop2:
 					for {
-						var t9 bool = for_index2 < for_limit2
-						if t9 {
+						var t13 bool = for_index2 < for_limit2
+						if t13 {
 							var for_item2 *Value = for_source1[for_index2]
-							var t10 int = for_index2 + 1
-							for_index2 = t10
-							var t11 ID = (*for_item2).ID
-							var t12 int = int(ID(t11))
-							var t13 bool = gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(t__0, t12)
-							if t13 {
-								var t14 ID = (*for_item2).ID
-								var t15 int = int(ID(t14))
-								gssa__goml_ffi_method_StackLiveAdd_x00_____z__o__q__h88efe10fd6ab78626dc27ef4dbeaa804(t__0, t15)
+							var t14 int = for_index2 + 1
+							for_index2 = t14
+							var t15 []stackValState = (*t__0).values
+							var t16 ID = (*for_item2).ID
+							var t17 stackValState = t15[t16]
+							var t18 bool = t17.needSlot
+							if t18 {
+								var t19 *sparseSet = (*t__0).set
+								var t20 ID = (*for_item2).ID
+								gssa__goml_ffi_method_add_x00__o_ffi_p_P___z__o__q__h6a268d38c7bc2e8c824e8f316aca8116(t19, t20)
 								continue
 							} else {
 								continue
@@ -41309,7 +41274,8 @@ Loop_loop0:
 						jp0 = false
 					}
 					if jp0 {
-						gssa__goml_ffi_method_StackLiveAdd_x00_____z__o__q__h88efe10fd6ab78626dc27ef4dbeaa804(t__0, id__0)
+						var t12 *sparseSet = (*t__0).set
+						gssa__goml_ffi_method_add_x00__o_ffi_p_P___z__o__q__h6a268d38c7bc2e8c824e8f316aca8116(t12, id__0)
 						continue
 					} else {
 						continue
@@ -41327,31 +41293,32 @@ Loop_loop0:
 }
 
 func gssa_ir_p_stack__names(t__0 *GoMLStack, debug__0 bool) struct{} {
-	var for_source0 []*LocalSlot = gssa__goml_ffi_method_StackNamedSlots_x0_Slot_r__r__h7e88730bc9deea4dbbc3b9df5f09c96e(t__0)
+	var t0 *Func = (*t__0).f
+	var for_source0 []*LocalSlot = (*t0).Names
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t9 bool = for_index0 < for_limit0
-		if t9 {
+		var t10 bool = for_index0 < for_limit0
+		if t10 {
 			var for_item1 *LocalSlot = for_source0[for_index0]
-			var t10 int = for_index0 + 1
-			for_index0 = t10
+			var t11 int = for_index0 + 1
+			for_index0 = t11
 			var for_source2 []*Value = gssa__goml_ffi_method_StackNamedDefs_x00_alue_r__r__hf34c72360744ff80bd42b9f07e46b3bf(t__0, for_item1)
 			var for_limit2 int = len(for_source2)
 			var for_index2 int = 0
 		Loop_loop2:
 			for {
-				var t11 bool = for_index2 < for_limit2
-				if t11 {
+				var t12 bool = for_index2 < for_limit2
+				if t12 {
 					var for_item2 *Value = for_source2[for_index2]
-					var t12 int = for_index2 + 1
-					for_index2 = t12
-					var t13 Op = (*for_item2).Op
-					var op__0 int = int(Op(t13))
-					var t14 bool = op__0 == gssa_ir_p_OpArgIntReg
+					var t13 int = for_index2 + 1
+					for_index2 = t13
+					var t14 Op = (*for_item2).Op
+					var op__0 int = int(Op(t14))
+					var t15 bool = op__0 == gssa_ir_p_OpArgIntReg
 					var jp0 bool
-					if t14 {
+					if t15 {
 						jp0 = true
 					} else {
 						var t23 bool = op__0 == gssa_ir_p_OpArgFloatReg
@@ -41379,9 +41346,8 @@ Loop_loop0:
 							continue
 						}
 					} else {
-						var t15 ID = (*for_item2).ID
-						var t16 int = int(ID(t15))
-						var t17 bool = gssa__goml_ffi_method_StackHasName_x00____m__z_bool_h63402c520e46799e56eed49091ac3d49(t__0, t16)
+						var t16 ID = (*for_item2).ID
+						var t17 bool = gssa__goml_ffi_method_StackHasName_x00____m__z_bool_h951ffa045f4d156db375ccafe3de9d92(t__0, t16)
 						var t18 bool = !t17
 						if t18 {
 							gssa__goml_ffi_method_StackName_x00__o_f___z__o__q__haf938f551834fc804eac8fbec7b89a1a(t__0, for_item1, for_item2)
@@ -41399,36 +41365,36 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var t0 *Func = (*t__0).f
-	var t1 *Block = (*t0).Entry
-	var for_source1 []*Value = (*t1).Values
+	var t1 *Func = (*t__0).f
+	var t2 *Block = (*t1).Entry
+	var for_source1 []*Value = (*t2).Values
 	var for_limit1 int = len(for_source1)
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t2 bool = for_index1 < for_limit1
-		if t2 {
+		var t3 bool = for_index1 < for_limit1
+		if t3 {
 			var for_item0 *Value = for_source1[for_index1]
-			var t3 int = for_index1 + 1
-			for_index1 = t3
-			var t4 Op = (*for_item0).Op
-			var t5 int = int(Op(t4))
-			var t6 bool
-			var inline0 bool = t5 == gssa_ir_p_OpArg
+			var t4 int = for_index1 + 1
+			for_index1 = t4
+			var t5 Op = (*for_item0).Op
+			var t6 int = int(Op(t5))
+			var t7 bool
+			var inline0 bool = t6 == gssa_ir_p_OpArg
 			var inline1 bool
 			if inline0 {
 				inline1 = true
 			} else {
-				var inline3 bool = t5 == gssa_ir_p_OpArgIntReg
+				var inline3 bool = t6 == gssa_ir_p_OpArgIntReg
 				inline1 = inline3
 			}
 			if inline1 {
-				t6 = true
-				if t6 {
+				t7 = true
+				if t7 {
 					gssa__goml_ffi_method_StackCheckArg_x00____z__o__q__h490777c57ce531fb24baeb199adf6f53(t__0, for_item0)
-					var t7 Op = (*for_item0).Op
-					var t8 bool = t7 == gssa_ir_p_LiveOpArg
-					if t8 {
+					var t8 Op = (*for_item0).Op
+					var t9 bool = t8 == gssa_ir_p_LiveOpArg
+					if t9 {
 						gssa__goml_ffi_method_StackBindArg_x00_____z__o__q__h1b044b12deda610adaedb027ef051ed2(t__0, for_item0)
 						continue
 					} else {
@@ -41438,13 +41404,13 @@ Loop_loop1:
 					continue
 				}
 			} else {
-				var inline2 bool = t5 == gssa_ir_p_OpArgFloatReg
-				t6 = inline2
-				if t6 {
+				var inline2 bool = t6 == gssa_ir_p_OpArgFloatReg
+				t7 = inline2
+				if t7 {
 					gssa__goml_ffi_method_StackCheckArg_x00____z__o__q__h490777c57ce531fb24baeb199adf6f53(t__0, for_item0)
-					var t7 Op = (*for_item0).Op
-					var t8 bool = t7 == gssa_ir_p_LiveOpArg
-					if t8 {
+					var t8 Op = (*for_item0).Op
+					var t9 bool = t8 == gssa_ir_p_LiveOpArg
+					if t9 {
 						gssa__goml_ffi_method_StackBindArg_x00_____z__o__q__h1b044b12deda610adaedb027ef051ed2(t__0, for_item0)
 						continue
 					} else {
@@ -41473,11 +41439,11 @@ func gssa_ir_p_stack__choose(s__0 *GoMLRegAllocator, t__0 *GoMLStack, nv__0 int)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t49 bool = for_index0 < nv__0
-		if t49 {
+		var t51 bool = for_index0 < nv__0
+		if t51 {
 			var for_item4 int = for_index0
-			var t50 int = for_index0 + 1
-			for_index0 = t50
+			var t52 int = for_index0 + 1
+			for_index0 = t52
 			_ = x0[for_item4]
 			var value3 int = -1
 			func(p0 []int, p1 int, p2 int) struct{} {
@@ -41516,63 +41482,65 @@ Loop_loop1:
 					var for_item1 *Value = for_source1[for_index2]
 					var t5 int = for_index2 + 1
 					for_index2 = t5
-					var t6 ID = (*for_item1).ID
-					var id__0 int = int(ID(t6))
-					var t7 bool = gssa__goml_ffi_method_StackNeed_x00__o_f__m__z_bool_h27cd0d2869f6365366bb6016585c2850(t__0, id__0)
-					var t8 bool = !t7
+					var id__0 ID = (*for_item1).ID
+					var t6 []stackValState = (*t__0).values
+					var t7 stackValState = t6[id__0]
+					var t8 bool = t7.needSlot
+					var t9 bool = !t8
 				Shared_k0:
 					for {
-						if t8 {
+						if t9 {
 							var compound_old6 int = skipped__0
 							var compound_value6 int = 1
-							var t47 int = compound_old6 + compound_value6
-							skipped__0 = t47
+							var t49 int = compound_old6 + compound_value6
+							skipped__0 = t49
 							continue Loop_loop2
 						} else {
 							break Shared_k0
 						}
 					}
-					var t9 bool = gssa__goml_ffi_method_StackArg_x00__o_ff__m__z_bool_ha186ee213bf09b038fcc30775c32ebda(t__0, id__0)
+					var t10 []stackValState = (*t__0).values
+					var t11 stackValState = t10[id__0]
+					var t12 bool = t11.isArg
 				Shared_k1:
 					for {
-						if t9 {
+						if t12 {
 							var compound_old5 int = args__0
 							var compound_value5 int = 1
-							var t45 int = compound_old5 + compound_value5
-							args__0 = t45
+							var t47 int = compound_old5 + compound_value5
+							args__0 = t47
 							continue Loop_loop2
 						} else {
 							break Shared_k1
 						}
 					}
-					var t10 Op = (*for_item1).Op
-					var t11 bool = t10 == gssa_ir_p_LiveOpStoreReg
-					var jp0 int
-					if t11 {
-						var t41 []*Value = (*for_item1).Args
-						var t42 *Value = t41[0]
-						var t43 ID = (*t42).ID
-						var t44 int = int(ID(t43))
-						jp0 = t44
+					var t13 Op = (*for_item1).Op
+					var t14 bool = t13 == gssa_ir_p_LiveOpStoreReg
+					var jp0 ID
+					if t14 {
+						var t44 []*Value = (*for_item1).Args
+						var t45 *Value = t44[0]
+						var t46 ID = (*t45).ID
+						jp0 = t46
 					} else {
 						jp0 = id__0
 					}
-					var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_hc2fd49e1b6f3431221b6f7648360770e_a5d780126_4bool = gssa__goml_ffi_method_StackCandidate_x00__c_bool_q__h413f51ed3b9c70508b75633498145e77(t__0, jp0, for_item1)
+					var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_hc2fd49e1b6f3431221b6f7648360770e_a5d780126_4bool = gssa__goml_ffi_method_StackCandidate_x00__c_bool_q__heeede9fae91d1fff56cce8b8efdb4012(t__0, jp0, for_item1)
 					var x2 LocalSlot = mtmp1._0
 					var x3 bool = mtmp1._1
 				Shared_k3:
 					for {
 						if x3 {
-							var t35 bool = gssa_ir_p_stack__conflict(t__0, id__0, x2)
-							var t36 bool = !t35
+							var t38 bool = gssa_ir_p_stack__conflict(t__0, id__0, x2)
+							var t39 bool = !t38
 						Shared_k7:
 							for {
-								if t36 {
+								if t39 {
 									gssa__goml_ffi_method_StackBind_x00__o_f___z__o__q__h33266293e8427a3f2d06d9110561ddd6(t__0, for_item1, x2)
 									var compound_old4 int = named__0
 									var compound_value4 int = 1
-									var t39 int = compound_old4 + compound_value4
-									named__0 = t39
+									var t42 int = compound_old4 + compound_value4
+									named__0 = t42
 									continue Loop_loop2
 								} else {
 									break Shared_k7
@@ -41580,15 +41548,15 @@ Loop_loop1:
 							}
 							var compound_old3 int = conflicts__0
 							var compound_value3 int = 1
-							var t37 int = compound_old3 + compound_value3
-							conflicts__0 = t37
+							var t40 int = compound_old3 + compound_value3
+							conflicts__0 = t40
 							break Shared_k3
 						} else {
 							break Shared_k3
 						}
 					}
-					var t12 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item1).Type
-					var key__0 string = gssa__goml_ffi_method_LinkString_x00__o____z_string_hb9b3f7bd8d011c11d4e056e080bc62fc(t12)
+					var t15 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item1).Type
+					var key__0 string = gssa__goml_ffi_method_LinkString_x00__o____z_string_hb9b3f7bd8d011c11d4e056e080bc62fc(t15)
 					var mtmp2 gssa__goml_m_Option____Vec_l_go_l_cmd_f_compile_f_internal_f_ssa_r__t_LocalSlot_r_
 					var inline6 gssa_Tuple2_80Vec_80_goml_go_type_G_h9f3dc2147b593e79c7418ff4b09bf348_a5d780126_4bool = func(p0 map[string]*gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__, p1 string) gssa_Tuple2_80Vec_80_goml_go_type_G_h9f3dc2147b593e79c7418ff4b09bf348_a5d780126_4bool {
 						var item *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__
@@ -41632,11 +41600,11 @@ Loop_loop1:
 					for_limit2 = inline3
 				Loop_loop3:
 					for {
-						var t32 bool = for_index3 < for_limit2
-						if t32 {
+						var t35 bool = for_index3 < for_limit2
+						if t35 {
 							var for_item3 int = for_index3
-							var t33 int = for_index3 + 1
-							for_index3 = t33
+							var t36 int = for_index3 + 1
+							for_index3 = t36
 							_ = x1[for_item3]
 							var value2 bool = false
 							func(p0 []bool, p1 int, p2 bool) struct{} {
@@ -41648,20 +41616,20 @@ Loop_loop1:
 							break Loop_loop3
 						}
 					}
-					var for_source2 []ID = gssa__goml_ffi_method_StackInterference__r__t_ID_r__hd085bdf98d8a5f3088594ecd4329cf8e(t__0, id__0)
+					var t16 [][]ID = (*t__0).interfere
+					var for_source2 []ID = t16[id__0]
 					var for_limit3 int = len(for_source2)
 					var for_index4 int = 0
 				Loop_loop4:
 					for {
-						var t27 bool = for_index4 < for_limit3
-						if t27 {
+						var t31 bool = for_index4 < for_limit3
+						if t31 {
 							var for_item2 ID = for_source2[for_index4]
-							var t28 int = for_index4 + 1
-							for_index4 = t28
-							var t29 int = int(ID(for_item2))
-							var index__0 int = x0[t29]
-							var t30 bool = index__0 >= 0
-							if t30 {
+							var t32 int = for_index4 + 1
+							for_index4 = t32
+							var index__0 int = x0[for_item2]
+							var t33 bool = index__0 >= 0
+							if t33 {
 								_ = x1[index__0]
 								var value1 bool = true
 								func(p0 []bool, p1 int, p2 bool) struct{} {
@@ -41679,52 +41647,49 @@ Loop_loop1:
 					var choice__0 int = 0
 				Loop_loop5:
 					for {
-						var t22 int
+						var t26 int
 						var inline2 int = gssa_vec_len___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1)
-						t22 = inline2
-						var t23 bool = choice__0 < t22
+						t26 = inline2
+						var t27 bool = choice__0 < t26
 						var jp2 bool
-						if t23 {
-							var t26 bool = x1[choice__0]
-							jp2 = t26
+						if t27 {
+							var t30 bool = x1[choice__0]
+							jp2 = t30
 						} else {
 							jp2 = false
 						}
 						if jp2 {
 							var compound_old2 int = choice__0
 							var compound_value2 int = 1
-							var t24 int = compound_old2 + compound_value2
-							choice__0 = t24
+							var t28 int = compound_old2 + compound_value2
+							choice__0 = t28
 							continue
 						} else {
 							break Loop_loop5
 						}
 					}
-					var t13 int
+					var t17 int
 					var inline1 int = gssa_vec_len___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1)
-					t13 = inline1
-					var t14 bool = choice__0 == t13
-					if t14 {
-						var t17 LocalSlot = gssa__goml_ffi_method_StackNew_x00__o_ff__LocalSlot_h2a922c12f767b183291038d926d15fc9(t__0, for_item1)
-						gssa_vec_push___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1, t17)
+					t17 = inline1
+					var t18 bool = choice__0 == t17
+					if t18 {
+						var t21 LocalSlot = gssa__goml_ffi_method_StackNew_x00__o_ff__LocalSlot_h2a922c12f767b183291038d926d15fc9(t__0, for_item1)
+						gssa_vec_push___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1, t21)
 						var compound_old0 int = autos__0
 						var compound_value0 int = 1
-						var t18 int = compound_old0 + compound_value0
-						autos__0 = t18
+						var t22 int = compound_old0 + compound_value0
+						autos__0 = t22
 					} else {
 						var compound_old1 int = reused__0
 						var compound_value1 int = 1
-						var t20 int = compound_old1 + compound_value1
-						reused__0 = t20
+						var t24 int = compound_old1 + compound_value1
+						reused__0 = t24
 					}
-					var t15 LocalSlot = gssa_vec_get___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1, choice__0)
-					gssa__goml_ffi_method_StackBind_x00__o_f___z__o__q__h33266293e8427a3f2d06d9110561ddd6(t__0, for_item1, t15)
+					var t19 LocalSlot = gssa_vec_get___goml_m_Vec__42Go__24cmd_f_compile_f_internal_f_ssa9LocalSlot__0__(jp1, choice__0)
+					gssa__goml_ffi_method_StackBind_x00__o_f___z__o__q__h33266293e8427a3f2d06d9110561ddd6(t__0, for_item1, t19)
 					_ = x0[id__0]
 					var value0 int = choice__0
-					func(p0 []int, p1 int, p2 int) struct{} {
-						p0[p1] = p2
-						return struct{}{}
-					}(x0, id__0, value0)
+					x0[id__0] = value0
 					continue
 				} else {
 					break Loop_loop2
@@ -41750,16 +41715,16 @@ func gssa_ir_p_edge__prepare(t__0 gssa_ir_p_EdgeTransfer, b__0 *Block, slot__0 i
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t23 bool = for_index0 < x0
-		if t23 {
+		var t22 bool = for_index0 < x0
+		if t22 {
 			var for_item4 int = for_index0
-			var t24 int = for_index0 + 1
-			for_index0 = t24
-			var mtmp4 gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3 = gssa__goml_ffi_method_EdgeEnd_x00__o_ffi_alue_r__q__h10f545c7ae0eba1a24ec55a6093838c7(e__0, for_item4)
+			var t23 int = for_index0 + 1
+			for_index0 = t23
+			var mtmp4 gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3 = gssa__goml_ffi_method_EdgeEnd_x00__o_ffi_alue_r__q__hd0c4a11ee1b562f8da3364aa3eb0d75f(e__0, for_item4)
 			var x12 Location = mtmp4._0
-			var x13 int = mtmp4._1
+			var x13 ID = mtmp4._1
 			var x14 *Value = mtmp4._2
-			gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, x12, x13, x14, false, x3)
+			gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, x12, x13, x14, false, x3)
 			continue
 		} else {
 			break Loop_loop0
@@ -41768,18 +41733,18 @@ Loop_loop0:
 	var for_index1 int = 0
 Loop_loop1:
 	for {
-		var t20 bool = for_index1 < x1
-		if t20 {
+		var t19 bool = for_index1 < x1
+		if t19 {
 			var for_item3 int = for_index1
-			var t21 int = for_index1 + 1
-			for_index1 = t21
-			var mtmp3 gssa_Tuple3_80_goml_go_type_Go__24c_h9396678d06c921ef632442b95f0ad183_914eac8d43071c3 = gssa__goml_ffi_method_EdgeSpill_x00__o_f_alue_r__q__h3789964aad50117a36eebe4dd3b763d1(e__0, for_item3)
+			var t20 int = for_index1 + 1
+			for_index1 = t20
+			var mtmp3 gssa_Tuple3_80_goml_go_type_Go__24c_hb3c909f62c46d0928b6a2fe931788808_914eac8d43071c3 = gssa__goml_ffi_method_EdgeSpill_x00__o_f_alue_r__q__he60affbaa09b795d3cb403f05c406c36(e__0, for_item3)
 			var x9 Location = mtmp3._0
-			var x10 int = mtmp3._1
+			var x10 ID = mtmp3._1
 			var x11 *Value = mtmp3._2
-			var t22 bool = gssa__goml_ffi_method_EdgeDominates_x00___m__z_bool_h7c2128d9dff8aeed4b4a3170aa39e1e5(e__0, x11)
-			if t22 {
-				gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, x9, x10, x11, false, x3)
+			var t21 bool = gssa__goml_ffi_method_EdgeDominates_x00___m__z_bool_h7c2128d9dff8aeed4b4a3170aa39e1e5(e__0, x11)
+			if t21 {
+				gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, x9, x10, x11, false, x3)
 				continue
 			} else {
 				continue
@@ -41793,16 +41758,16 @@ Loop_loop1:
 	var for_index2 int = 0
 Loop_loop2:
 	for {
-		var t17 bool = for_index2 < x2
-		if t17 {
+		var t16 bool = for_index2 < x2
+		if t16 {
 			var for_item2 int = for_index2
-			var t18 int = for_index2 + 1
-			for_index2 = t18
-			var mtmp2 gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7 = gssa__goml_ffi_method_EdgeStart_x00__o_f__t_XPos_q__h1ad0ad860e48bdbd20986221ea105901(e__0, for_item2)
+			var t17 int = for_index2 + 1
+			for_index2 = t17
+			var mtmp2 gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7 = gssa__goml_ffi_method_EdgeStart_x00__o_f__t_XPos_q__h31ab4f1845dce3d472fd66f7e60a9701(e__0, for_item2)
 			var x6 Location = mtmp2._0
-			var x7 int = mtmp2._1
+			var x7 ID = mtmp2._1
 			var x8 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp2._2
-			var t19 gssa_ir_p_EdgeMove = gssa_ir_p_EdgeMove{
+			var t18 gssa_ir_p_EdgeMove = gssa_ir_p_EdgeMove{
 				loc: x6,
 				id:  x7,
 				reference: gssa_ir_p_EdgeReference{
@@ -41810,7 +41775,7 @@ Loop_loop2:
 				},
 				pos: x8,
 			}
-			gssa_vec_push___goml_m_Vec__18gssa_p_ir_p_EdgeMove(pending__0, t19)
+			gssa_vec_push___goml_m_Vec__18gssa_p_ir_p_EdgeMove(pending__0, t18)
 			continue
 		} else {
 			break Loop_loop2
@@ -41843,20 +41808,19 @@ Loop_loop3:
 				var t10 []*Value = (*for_item1).Args
 				var t11 *Value = t10[slot__0]
 				var t12 ID = (*t11).ID
-				var t13 int = int(ID(t12))
-				var t14 gssa_ir_p_EdgeReference = gssa_ir_p_EdgeReference{
+				var t13 gssa_ir_p_EdgeReference = gssa_ir_p_EdgeReference{
 					_p0:  for_item1,
 					_p1:  slot__0,
 					_tag: 1,
 				}
-				var t15 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item1).Pos
-				var t16 gssa_ir_p_EdgeMove = gssa_ir_p_EdgeMove{
+				var t14 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item1).Pos
+				var t15 gssa_ir_p_EdgeMove = gssa_ir_p_EdgeMove{
 					loc:       x4,
-					id:        t13,
-					reference: t14,
-					pos:       t15,
+					id:        t12,
+					reference: t13,
+					pos:       t14,
 				}
-				gssa_vec_push___goml_m_Vec__18gssa_p_ir_p_EdgeMove(pending__0, t16)
+				gssa_vec_push___goml_m_Vec__18gssa_p_ir_p_EdgeMove(pending__0, t15)
 				continue
 			} else {
 				continue
@@ -41878,8 +41842,8 @@ Loop_loop3:
 				var t3 int = for_index4 + 1
 				for_index4 = t3
 				var t4 Location = for_item0.loc
-				var t5 int = for_item0.id
-				gssa__goml_ffi_method_EdgeTraceDestinati___z__o__q__h13bdeecd01e59b534c47cf13d21df8e5(e__0, t4, t5)
+				var t5 ID = for_item0.id
+				gssa__goml_ffi_method_EdgeTraceDestinati___z__o__q__hd4c6f3b0f30970505a08bd355b6519cf(e__0, t4, t5)
 				continue
 			} else {
 				break Loop_loop4
@@ -41953,9 +41917,9 @@ Loop_loop0:
 					var for_item0 int = for_index1
 					var t4 int = for_index1 + 1
 					for_index1 = t4
-					var mtmp0 gssa_Tuple3_80_goml_go_type_Go__24c_h381f5b9a8e0eddbdcf5eef2aeb7a6126_dc3ef4161123af7 = gssa__goml_ffi_method_EdgeExtra_x00__o_f__t_XPos_q__h05deb08941949699734c0e831fae255f(e__0, for_item0)
+					var mtmp0 gssa_Tuple3_80_goml_go_type_Go__24c_h010ee05910ef052d1a6ebbdd159b18cf_dc3ef4161123af7 = gssa__goml_ffi_method_EdgeExtra_x00__o_f__t_XPos_q__h847cd7610ac7830bc2da2e859be6776d(e__0, for_item0)
 					var x0 Location = mtmp0._0
-					var x1 int = mtmp0._1
+					var x1 ID = mtmp0._1
 					var x2 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = mtmp0._2
 					var t5 gssa_ir_p_EdgeMove = gssa_ir_p_EdgeMove{
 						loc: x0,
@@ -42786,7 +42750,7 @@ func gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_len____T___o_isize_c_isize_q_(se
 	return t0
 }
 
-func gssa_ir_p_phi__meet(s__0 *GoMLSCCP, v__0 *Value) gssa_ir_p_Cell {
+func gssa_ir_p_phi__meet(s__0 *worklist, v__0 *Value) gssa_ir_p_Cell {
 	var cell__0 gssa_ir_p_Cell = gssa_ir_p_Cell{
 		_tag: 0,
 	}
@@ -42802,7 +42766,7 @@ Loop_loop0:
 			var for_item0 int = for_index0
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var t2 bool = gssa__goml_ffi_method_Visited_x00__o_ffi__m__z_bool_h7308c97ba7fdd73a8cc540b16c3a4b07(s__0, v__0, for_item0)
+			var t2 bool = gssa__goml_ffi_method_Visited_x00__o_ffi__m__z_bool_h62ae3d41192875cabdb1f7fca1a19ff9(s__0, v__0, for_item0)
 			var t3 bool = !t2
 		Shared_k0:
 			for {
@@ -42814,7 +42778,7 @@ Loop_loop0:
 			}
 			var t4 *Value = args__0[for_item0]
 			var mtmp0 gssa_ir_p_Cell
-			var inline0 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__hddd84ee3917da6232ae5468917bbd36f(s__0, t4)
+			var inline0 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t4)
 			var inline1 int = inline0._0
 			var inline2 *Value = inline0._1
 			switch inline1 {
@@ -43001,15 +42965,31 @@ Loop_loop0:
 	return false
 }
 
-func gssa__goml_m_inherent_i_Vec_i_Vec_l_h47074db2ec07d03852a0550c52ca639b_a_r__t_Block_r_(capacity__0 int) *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__ {
-	var t0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__ = gssa_vec_with_capacity___goml_m_Vec_h9856b724f5df73e7838390acec8dd552__ssa5Block__0__(capacity__0)
-	return t0
+func gssa_ir_p_reg__stamps(n__0 int) *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ {
+	var stamps__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__
+	var inline1 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__ = gssa_vec_with_capacity___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(n__0)
+	stamps__0 = inline1
+	var for_index0 int = 0
+	var t0_source int = -1
+	var t0 ID = ID(int(t0_source))
+Loop_loop0:
+	for {
+		var t1 bool = for_index0 < n__0
+		if t1 {
+			var t2 int = for_index0 + 1
+			for_index0 = t2
+			gssa_vec_push___goml_m_Vec__35Go__24cmd_f_compile_f_internal_f_ssa2ID__0__(stamps__0, t0)
+			continue
+		} else {
+			break Loop_loop0
+		}
+	}
+	return stamps__0
 }
 
-func gssa_ir_p_flow__call__free(p__0 *GoMLRegFlow, l__0 *GoMLFlowLoop, calls__0 *gssa__goml_vec_int, seen__0 *gssa__goml_vec_int, stack__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__) bool {
-	var header__0 *Block = gssa__goml_ffi_method_FlowHeader_x00__o__t_Block_r__h09a8b30147f659fac1a92c93c0045813(l__0)
-	var t0 ID = (*header__0).ID
-	var id__0 int = int(ID(t0))
+func gssa_ir_p_flow__call__free(p__0 *GoMLRegFlow, l__0 *loop, calls__0 *gssa__goml_vec_int, seen__0 *gssa__goml_vec__goml_m_Go__24cmd_f_compile_f_internal_f_ssa2ID__0__, stack__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Block__0__) bool {
+	var header__0 *Block = (*l__0).header
+	var id__0 ID = (*header__0).ID
 	var inline9 int = 0
 	gssa_vec_truncate___goml_m_Vec__50G_h679de78c9f6b248ecb5c4a642b7c973b__ssa5Block__0__(stack__0, inline9)
 	gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(stack__0, header__0)
@@ -43031,13 +43011,12 @@ Loop_loop0:
 				break Shared_commute_arm0
 			}
 		}
-		var t1 ID = (*commute_field0).ID
-		var t2 int = int(ID(t1))
-		var t3 int = gssa_vec_get__Vec_3int(calls__0, t2)
-		var t4 bool = t3 != 0
+		var t0 ID = (*commute_field0).ID
+		var t1 int = calls__0.items[t0]
+		var t2 bool = t1 != 0
 	Shared_k0:
 		for {
-			if t4 {
+			if t2 {
 				continue Loop_loop0
 			} else {
 				break Shared_k0
@@ -43047,44 +43026,46 @@ Loop_loop0:
 		var for_limit0 int = gssa__goml_ffi_method_PassSuccessors_x00_m__z_isize_h45a4da6e98e9687d609abd650707bf32(commute_field0)
 	Loop_loop1:
 		for {
-			var t5 bool = for_index0 < for_limit0
-			if t5 {
+			var t3 bool = for_index0 < for_limit0
+			if t3 {
 				var for_item0 int = for_index0
-				var t6 int = for_index0 + 1
-				for_index0 = t6
+				var t4 int = for_index0 + 1
+				for_index0 = t4
 				var succ__0 *Block = gssa__goml_ffi_method_PassSucc_x00__o_ff_t_Block_r__h13f2ea56505db706d2f467deffda0a9a(commute_field0, for_item0)
-				var t7 ID = (*succ__0).ID
-				var dst__0 int = int(ID(t7))
-				var t8 bool = dst__0 == id__0
-				if t8 {
+				var dst__0 ID = (*succ__0).ID
+				var t5 bool = dst__0 == id__0
+				if t5 {
 					return true
 				} else {
 				}
-				var t9 int = gssa_vec_get__Vec_3int(seen__0, dst__0)
-				var t10 bool = t9 == id__0
+				var t6 ID = seen__0.items[dst__0]
+				var t7 bool = t6 == id__0
 			Shared_k2:
 				for {
-					if t10 {
+					if t7 {
 						continue Loop_loop1
 					} else {
 						break Shared_k2
 					}
 				}
-				var scope__0 *GoMLFlowLoop = gssa__goml_ffi_method_FlowLoop_x00__o_ff_lowLoop_r__h4c1c9e91d69a6a5772a33a61e28f290b(p__0, succ__0)
-				var t11 bool
+				var t8 *regAllocState = (*p__0).s
+				var t9 *loopnest = (*t8).loopnest
+				var t10 []*loop = (*t9).b2l
+				var t11 ID = (*succ__0).ID
+				var scope__0 *loop = t10[t11]
+				var t12 bool
 				var inline1 bool = scope__0 == nil
-				t11 = inline1
+				t12 = inline1
 				var jp0 bool
-				if t11 {
+				if t12 {
 					jp0 = true
 				} else {
-					var t13 int = gssa__goml_ffi_method_FlowDepth_x00__o_f_m__z_isize_hd874f47113fc3b48029abfd66b1a1851(scope__0)
-					var t14 int = gssa__goml_ffi_method_FlowDepth_x00__o_f_m__z_isize_hd874f47113fc3b48029abfd66b1a1851(l__0)
-					var t15 bool = t13 <= t14
-					if t15 {
-						var t16 *Block = gssa__goml_ffi_method_FlowHeader_x00__o__t_Block_r__h09a8b30147f659fac1a92c93c0045813(scope__0)
-						var t17 ID = (*t16).ID
-						var t18 int = int(ID(t17))
+					var t14 int16 = (*scope__0).depth
+					var t15 int16 = (*l__0).depth
+					var t16 bool = t14 <= t15
+					if t16 {
+						var t17 *Block = (*scope__0).header
+						var t18 ID = (*t17).ID
 						var t19 bool = t18 != id__0
 						jp0 = t19
 					} else {
@@ -43100,8 +43081,8 @@ Loop_loop0:
 					}
 				}
 				gssa_vec_push___goml_m_Vec__50GoPoi_h9d602a9de08297e8260b6b2a6300cd11__ssa5Block__0__(stack__0, succ__0)
-				gssa_vec_get__Vec_3int(seen__0, dst__0)
-				gssa_vec_set__Vec_3int(seen__0, dst__0, id__0)
+				_ = seen__0.items[dst__0]
+				seen__0.items[dst__0] = id__0
 				continue
 			} else {
 				break Loop_loop1
@@ -43112,8 +43093,8 @@ Loop_loop0:
 	return false
 }
 
-func gssa_ir_p_flow__shorten(m__0 *GoMLFlowSet, id__0 int, dist__0 int32, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) bool {
-	var mtmp0 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__hfb653e2b042ac302b7bc48b3c2df4804(m__0, id__0)
+func gssa_ir_p_flow__shorten(m__0 *sparseMapPos, id__0 ID, dist__0 int32, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) bool {
+	var mtmp0 gssa_Tuple2_5int32_4bool = gssa__goml_ffi_method_FlowGet_x00__o_ffi__c_bool_q__h51a46741cad99f194962c13c9e643e9f(m__0, id__0)
 	var x0 int32 = mtmp0._0
 	var x1 bool = mtmp0._1
 	var jp0 bool
@@ -43127,7 +43108,7 @@ func gssa_ir_p_flow__shorten(m__0 *GoMLFlowSet, id__0 int, dist__0 int32, pos__0
 		return false
 	} else {
 	}
-	gssa__goml_ffi_method_FlowSet_x00__o_ffi___z__o__q__hf09012332d5704f2ae49b537aa85e9e0(m__0, id__0, dist__0, pos__0)
+	gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__h41e52b70cb1e28a75b271e7a773540cc(m__0, id__0, dist__0, pos__0)
 	return true
 }
 
@@ -43141,116 +43122,112 @@ func gssa__goml_m_inherent_i_Vec_i_Vec_l_h119786fd9edd868db9fb69fcce4cfa75_a_r__
 	return struct{}{}
 }
 
-func gssa_ir_p_reg__dedicated(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 GoMLRegSpec) int {
+func gssa_ir_p_reg__dedicated(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 regInfo) register {
 	var match0 Op = (*v__0).Op
 	var t0 bool = match0 == gssa_ir_p_LiveOpSP
 	if t0 {
-		gssa__goml_ffi_method_NoteSP_x00__o_ffi____z__o__q__h6f260a9a4f6902eb16bb09c8769da307(s__0, v__0)
-		var t1 *regAllocState = (*s__0).s
-		var t2 register = (*t1).SPReg
-		var t3 int = int(register(t2))
+		var place_ptr0 *regAllocState = (*s__0).s
+		var value0 ID = (*v__0).ID
+		place_ptr0.sp = value0
+		var t2 *regAllocState = (*s__0).s
+		var t3 register = (*t2).SPReg
 		return t3
 	} else {
 		var t4 bool = match0 == gssa_ir_p_LiveOpSB
 		if t4 {
-			gssa__goml_ffi_method_NoteSB_x00__o_ffi____z__o__q__h30d72efadd51c0243f40763fa343c22c(s__0, v__0)
-			var t5 *regAllocState = (*s__0).s
-			var t6 register = (*t5).SBReg
-			var t7 int = int(register(t6))
+			var place_ptr1 *regAllocState = (*s__0).s
+			var value1 ID = (*v__0).ID
+			place_ptr1.sb = value1
+			var t6 *regAllocState = (*s__0).s
+			var t7 register = (*t6).SBReg
 			return t7
 		} else {
 			var t8 bool = match0 == gssa_ir_p_LiveOpARM64ZERO
 			if t8 {
 				var t9 *regAllocState = (*s__0).s
 				var t10 register = (*t9).ZeroIntReg
-				var t11 int = int(register(t10))
-				return t11
+				return t10
 			} else {
-				var t12 bool = match0 == gssa_ir_p_LiveOpLOONG64ZERO
-				if t12 {
-					var t13 *regAllocState = (*s__0).s
-					var t14 register = (*t13).ZeroIntReg
-					var t15 int = int(register(t14))
-					return t15
+				var t11 bool = match0 == gssa_ir_p_LiveOpLOONG64ZERO
+				if t11 {
+					var t12 *regAllocState = (*s__0).s
+					var t13 register = (*t12).ZeroIntReg
+					return t13
 				} else {
-					var t16 bool = match0 == gssa_ir_p_LiveOpMIPS64ZERO
-					if t16 {
-						var t17 *regAllocState = (*s__0).s
-						var t18 register = (*t17).ZeroIntReg
-						var t19 int = int(register(t18))
-						return t19
+					var t14 bool = match0 == gssa_ir_p_LiveOpMIPS64ZERO
+					if t14 {
+						var t15 *regAllocState = (*s__0).s
+						var t16 register = (*t15).ZeroIntReg
+						return t16
 					} else {
-						var t20 bool = match0 == gssa_ir_p_LiveOpAMD64Zero128
-						if t20 {
-							var mtmp0 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, 0)
-							var x0 uint64 = mtmp0._1
-							var t21 bool
-							var inline0 bool = x0 != 0
+						var t17 bool = match0 == gssa_ir_p_LiveOpAMD64Zero128
+						if t17 {
+							var t18 []outputInfo = spec__0.outputs
+							var t19 outputInfo = t18[0]
+							var mask__0 regMask = t19.regs
+							var t20 bool
+							var inline0 bool = mask__0 != 0
 							if inline0 {
-								var inline1 uint64 = x0 - 1
-								var inline2 uint64 = x0 & inline1
+								var inline1 regMask = mask__0 - 1
+								var inline2 regMask = mask__0 & inline1
 								var inline3 bool = inline2 == 0
-								t21 = inline3
+								t20 = inline3
 							} else {
-								t21 = false
+								t20 = false
 							}
-							var t22 bool = !t21
-							if t22 {
+							var t21 bool = !t20
+							if t21 {
 								gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "invalid fixed output")
 							} else {
 							}
-							var t23 regMask = regMask(uint64(x0))
-							var t24 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t23)
-							var t25 int = int(register(t24))
-							return t25
+							var t22 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__0)
+							return t22
 						} else {
-							var t26 bool = match0 == gssa_ir_p_LiveOpAMD64Zero256
-							if t26 {
-								var mtmp0 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, 0)
-								var x0 uint64 = mtmp0._1
-								var t27 bool
-								var inline4 bool = x0 != 0
+							var t23 bool = match0 == gssa_ir_p_LiveOpAMD64Zero256
+							if t23 {
+								var t24 []outputInfo = spec__0.outputs
+								var t25 outputInfo = t24[0]
+								var mask__0 regMask = t25.regs
+								var t26 bool
+								var inline4 bool = mask__0 != 0
 								if inline4 {
-									var inline5 uint64 = x0 - 1
-									var inline6 uint64 = x0 & inline5
+									var inline5 regMask = mask__0 - 1
+									var inline6 regMask = mask__0 & inline5
 									var inline7 bool = inline6 == 0
-									t27 = inline7
+									t26 = inline7
 								} else {
-									t27 = false
+									t26 = false
 								}
-								var t28 bool = !t27
-								if t28 {
+								var t27 bool = !t26
+								if t27 {
 									gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "invalid fixed output")
 								} else {
 								}
-								var t29 regMask = regMask(uint64(x0))
-								var t30 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t29)
-								var t31 int = int(register(t30))
-								return t31
+								var t28 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__0)
+								return t28
 							} else {
-								var t32 bool = match0 == gssa_ir_p_LiveOpAMD64Zero512
-								if t32 {
-									var mtmp0 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(spec__0, 0)
-									var x0 uint64 = mtmp0._1
-									var t33 bool
-									var inline8 bool = x0 != 0
+								var t29 bool = match0 == gssa_ir_p_LiveOpAMD64Zero512
+								if t29 {
+									var t30 []outputInfo = spec__0.outputs
+									var t31 outputInfo = t30[0]
+									var mask__0 regMask = t31.regs
+									var t32 bool
+									var inline8 bool = mask__0 != 0
 									if inline8 {
-										var inline9 uint64 = x0 - 1
-										var inline10 uint64 = x0 & inline9
+										var inline9 regMask = mask__0 - 1
+										var inline10 regMask = mask__0 & inline9
 										var inline11 bool = inline10 == 0
-										t33 = inline11
+										t32 = inline11
 									} else {
-										t33 = false
+										t32 = false
 									}
-									var t34 bool = !t33
-									if t34 {
+									var t33 bool = !t32
+									if t33 {
 										gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "invalid fixed output")
 									} else {
 									}
-									var t35 regMask = regMask(uint64(x0))
-									var t36 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t35)
-									var t37 int = int(register(t36))
-									return t37
+									var t34 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(mask__0)
+									return t34
 								} else {
 									gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "unknown fixed-register op")
 									return gssa_ir_p_RegNone
@@ -43264,13 +43241,13 @@ func gssa_ir_p_reg__dedicated(s__0 *GoMLRegAllocator, v__0 *Value, spec__0 GoMLR
 	}
 }
 
-func gssa_ir_p_reg__first(p__0 GoMLRegChoices, mask__0 uint64) uint64 {
+func gssa_ir_p_reg__first(p__0 GoMLRegChoices, mask__0 regMask) regMask {
 	var for_index0 int = 0
 	var for_limit0 int = 4
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
+	var inline0 regMask = regMask(int(inline0_source))
 	var inline1_source int = 1
-	var inline1 uint64 = uint64(int(inline1_source))
+	var inline1 regMask = regMask(int(inline1_source))
 Loop_loop0:
 	for {
 		var t0 bool = for_index0 < for_limit0
@@ -43278,21 +43255,21 @@ Loop_loop0:
 			var for_item0 int = for_index0
 			var t1 int = for_index0 + 1
 			for_index0 = t1
-			var n__0 int = gssa__goml_ffi_method_At_x00__o_go_l_cmd_m__z_isize_hdbf2abe87a80f39babd9dfbcd5e1fdc9(p__0, for_item0)
+			var n__0 register = gssa__goml_ffi_method_At_x00__o_go_l_cmd_t_register_h4a99d69d7a2707394897a16b9735d389(p__0, for_item0)
 			var t2 bool = n__0 != gssa_ir_p_RegNone
 			var jp0 bool
 			if t2 {
-				var t3 uint64
-				var inline3 uint64 = inline1 << n__0
+				var t3 regMask
+				var inline3 regMask = inline1 << n__0
 				t3 = inline3
-				var t4 uint64 = mask__0 & t3
+				var t4 regMask = mask__0 & t3
 				var t5 bool = t4 != 0
 				jp0 = t5
 			} else {
 				jp0 = false
 			}
 			if jp0 {
-				var inline2 uint64 = inline0 << n__0
+				var inline2 regMask = inline0 << n__0
 				return inline2
 			} else {
 				continue
@@ -43304,58 +43281,71 @@ Loop_loop0:
 	return 0
 }
 
-func gssa_ir_p_reg__choose(s__0 *GoMLRegAllocator, requested__0 uint64, v__0 *Value) int {
+func gssa_ir_p_reg__choose(s__0 *GoMLRegAllocator, requested__0 regMask, v__0 *Value) register {
 	var t0 bool = (*v__0).OnWasmStack
 	if t0 {
 		return gssa_ir_p_RegNone
 	} else {
 	}
 	var state__0 *regAllocState = (*s__0).s
-	var t1 regMask = regMask(uint64(requested__0))
-	var t2 regMask = (*state__0).allocatable
-	var t3 regMask = t1 & t2
-	var t4 regMask = (*state__0).nospill
-	var t5 regMask = ^t4
-	var mask__0 regMask = t3 & t5
-	var t6 bool = mask__0 == 0
-	if t6 {
+	var t1 regMask = (*state__0).allocatable
+	var t2 regMask = requested__0 & t1
+	var t3 regMask = (*state__0).nospill
+	var t4 regMask = ^t3
+	var mask__0 regMask = t2 & t4
+	var t5 bool = mask__0 == 0
+	if t5 {
 		gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "no register available")
 	} else {
 	}
-	var t7 regMask = (*state__0).used
-	var t8 regMask = ^t7
-	var free__0 regMask = mask__0 & t8
-	var t9 bool = free__0 != 0
-	if t9 {
+	var t6 regMask = (*state__0).used
+	var t7 regMask = ^t6
+	var free__0 regMask = mask__0 & t7
+	var t8 bool = free__0 != 0
+	if t8 {
 		var r__0 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(free__0)
 		var compound_old2 regMask = (*state__0).usedSinceBlockStart
-		var t47_source int = 1
-		var t47 regMask = regMask(int(t47_source))
-		var t48 int = int(register(r__0))
-		var value2 regMask = t47 << t48
-		var t49 regMask = compound_old2 | value2
-		state__0.usedSinceBlockStart = t49
-		var t51 int = int(register(r__0))
-		return t51
+		var value2 regMask
+		var inline31_source int = 1
+		var inline31 regMask = regMask(int(inline31_source))
+		var inline32 regMask = inline31 << r__0
+		value2 = inline32
+		var t54 regMask = compound_old2 | value2
+		state__0.usedSinceBlockStart = t54
+		return r__0
 	} else {
 	}
-	var remain__0 uint64 = uint64(regMask(mask__0))
-	var n__0 int = gssa_ir_p_RegNone
+	var remain__0 regMask = mask__0
+	var n__0 register = gssa_ir_p_RegNone
 	var farthest__0 int = -1
 Loop_loop0:
 	for {
-		var t40 bool = remain__0 != 0
-		if t40 {
-			var t41 regMask = regMask(uint64(remain__0))
-			var t42 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t41)
-			var t__0 int = int(register(t42))
-			var t43 uint64 = remain__0 - 1
-			var t44 uint64 = remain__0 & t43
-			remain__0 = t44
-			var t45 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, t__0)
-			var d__0 int = gssa__goml_ffi_method_NextUse_x00__o_ffi_m__z_isize_hb786433016d8eff1b25ef057e946f109(s__0, t45)
-			var t46 bool = d__0 > farthest__0
-			if t46 {
+		var t46 bool = remain__0 != 0
+		if t46 {
+			var t__0 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(remain__0)
+			var t47 regMask = remain__0 - 1
+			var t48 regMask = remain__0 & t47
+			remain__0 = t48
+			var t49 *regAllocState = (*s__0).s
+			var t50 []regState = (*t49).regs
+			var t51 regState = t50[t__0]
+			var t52 *Value = t51.v
+			var d__0 int
+			var inline23 *regAllocState = (*s__0).s
+			var inline24 []valState = (*inline23).values
+			var inline25 ID = (*t52).ID
+			var inline26 valState = inline24[inline25]
+			var inline27 *use = inline26.uses
+			var inline28 bool = gssa__goml_m_std_p_ffi_p_is__nil____T__go_l_cmd_f_compile_f_internal_f_ssa_r__t_use(inline27)
+			if inline28 {
+				d__0 = -1
+			} else {
+				var inline29 int32 = (*inline27).dist
+				var inline30 int = int(int32(inline29))
+				d__0 = inline30
+			}
+			var t53 bool = d__0 > farthest__0
+			if t53 {
 				n__0 = t__0
 				farthest__0 = d__0
 				continue
@@ -43366,20 +43356,22 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var t10 bool = n__0 == gssa_ir_p_RegNone
-	if t10 {
+	var t9 bool = n__0 == gssa_ir_p_RegNone
+	if t9 {
 		gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "no spill candidate")
 	} else {
 	}
-	var t11 bool = gssa__goml_ffi_method_Wasm_x00__o_ffi_p___m__z_bool_h027ad57292b1872c6c6d7bab8da383c8(s__0)
-	if t11 {
-		var t39 register = register(int(n__0))
-		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(state__0, t39)
+	var t10 bool = gssa__goml_ffi_method_Wasm_x00__o_ffi_p___m__z_bool_h027ad57292b1872c6c6d7bab8da383c8(s__0)
+	if t10 {
+		gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(state__0, n__0)
 		return n__0
 	} else {
 	}
-	var old__0 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, n__0)
-	var t12 uint64
+	var t11 *regAllocState = (*s__0).s
+	var t12 []regState = (*t11).regs
+	var t13 regState = t12[n__0]
+	var old__0 *Value = t13.v
+	var t14 regMask
 	var inline16 *regAllocState = (*s__0).s
 	var inline17 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*old__0).Type
 	var inline18 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(inline16, inline17)
@@ -43387,36 +43379,42 @@ Loop_loop0:
 	var inline20 regMask = (*inline19).used
 	var inline21 regMask = ^inline20
 	var inline22 regMask = inline18 & inline21
-	var inline23 uint64 = uint64(regMask(inline22))
-	t12 = inline23
-	var t13 regMask = (*state__0).tmpused
-	var t14 uint64 = uint64(regMask(t13))
-	var t15 uint64
+	t14 = inline22
+	var t15 regMask = (*state__0).tmpused
+	var t16 regMask
 	var inline14_source int = 1
-	var inline14 uint64 = uint64(int(inline14_source))
-	var inline15 uint64 = inline14 << n__0
-	t15 = inline15
-	var t16 uint64 = t14 | t15
-	var move__0 uint64
-	var inline12 uint64 = ^t16
-	var inline13 uint64 = t12 & inline12
+	var inline14 regMask = regMask(int(inline14_source))
+	var inline15 regMask = inline14 << n__0
+	t16 = inline15
+	var t17 regMask = t15 | t16
+	var move__0 regMask
+	var inline12 regMask = ^t17
+	var inline13 regMask = t14 & inline12
 	move__0 = inline13
-	var t17 bool = move__0 != 0
+	var t18 bool = move__0 != 0
 	var jp0 bool
-	if t17 {
-		var t37 bool = gssa__goml_ffi_method_Remat_x00__o_ffi_p__m__z_bool_h66f7204acfcee9acd97e84e43f6d26ab(s__0, old__0)
-		var t38 bool = !t37
-		jp0 = t38
+	if t18 {
+		var t40 *regAllocState = (*s__0).s
+		var t41 []valState = (*t40).values
+		var t42 ID = (*old__0).ID
+		var t43 valState = t41[t42]
+		var t44 bool = t43.rematerializeable
+		var t45 bool = !t44
+		jp0 = t45
 	} else {
 		jp0 = false
 	}
 	var jp1 bool
 	if jp0 {
-		var t36 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, old__0)
-		var inline8 bool = t36 != 0
+		var t35 *regAllocState = (*s__0).s
+		var t36 []valState = (*t35).values
+		var t37 ID = (*old__0).ID
+		var t38 valState = t36[t37]
+		var t39 regMask = t38.regs
+		var inline8 bool = t39 != 0
 		if inline8 {
-			var inline9 uint64 = t36 - 1
-			var inline10 uint64 = t36 & inline9
+			var inline9 regMask = t39 - 1
+			var inline10 regMask = t39 & inline9
 			var inline11 bool = inline10 == 0
 			jp1 = inline11
 		} else {
@@ -43427,81 +43425,78 @@ Loop_loop0:
 	}
 	if jp1 {
 		var compound_old1 regMask = (*state__0).usedSinceBlockStart
-		var t28 uint64
+		var value1 regMask
 		var inline6_source int = 1
-		var inline6 uint64 = uint64(int(inline6_source))
-		var inline7 uint64 = inline6 << n__0
-		t28 = inline7
-		var value1 regMask = regMask(uint64(t28))
-		var t29 regMask = compound_old1 | value1
-		state__0.usedSinceBlockStart = t29
-		var t31 regMask = regMask(uint64(move__0))
-		var t32 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t31)
-		var dest__0 int = int(register(t32))
-		var t33 *Value = gssa__goml_ffi_method_Cached_x00__o_ffi__t_Value_r__h6ec7deba61962ff6e95c8dee90b08e0e(s__0, n__0)
-		var t34 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*old__0).Pos
-		var c__0 *Value = gssa__goml_ffi_method_Move_x00__o_ffi_p__t_Value_r__h951a8d4480286859a4a0e9fb76a16257(s__0, old__0, t33, t34)
+		var inline6 regMask = regMask(int(inline6_source))
+		var inline7 regMask = inline6 << n__0
+		value1 = inline7
+		var t27 regMask = compound_old1 | value1
+		state__0.usedSinceBlockStart = t27
+		var dest__0 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(move__0)
+		var t29 *Block = (*state__0).curBlock
+		var t30 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*old__0).Pos
+		var t31 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*old__0).Type
+		var t32 []regState = (*state__0).regs
+		var t33 regState = t32[n__0]
+		var t34 *Value = t33.c
+		var c__0 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t29, t30, gssa_ir_p_LiveOpCopy, t31, t34)
 		gssa__goml_ffi_method_RecordCopy_x00__o____z__o__q__h090f2e61179470427511349cb960f1df(s__0, c__0)
-		gssa__goml_ffi_method_TraceMove_x00__o_f___z__o__q__hff472a2c1f545da75cdbd3eee7af4888(s__0, old__0, c__0, dest__0)
+		gssa__goml_ffi_method_TraceMove_x00__o_f___z__o__q__h706fc0be93f27523811b3cb2df8dc365(s__0, old__0, c__0, dest__0)
 		gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(state__0, c__0, old__0)
-		var t35 register = register(int(dest__0))
-		gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(state__0, t35, old__0, c__0)
+		gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(state__0, dest__0, old__0, c__0)
 	} else {
 	}
-	var mtmp0 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_method_EntryMasks_x00__o__4_c_u64_q__hebcf15d88599efa225c379aaf456dbc0(s__0)
-	var x0 uint64 = mtmp0._0
-	var x1 uint64 = mtmp0._1
-	var t18 uint64
+	var start__0 regMask = (*state__0).startRegsMask
+	var touched__0 regMask = (*state__0).usedSinceBlockStart
+	var t19 regMask
 	var inline4_source int = 1
-	var inline4 uint64 = uint64(int(inline4_source))
-	var inline5 uint64 = inline4 << n__0
-	t18 = inline5
-	var t19 uint64 = x1 & t18
-	var t20 bool = t19 == 0
+	var inline4 regMask = regMask(int(inline4_source))
+	var inline5 regMask = inline4 << n__0
+	t19 = inline5
+	var t20 regMask = touched__0 & t19
+	var t21 bool = t20 == 0
 	var jp2 bool
-	if t20 {
-		var t25 uint64
+	if t21 {
+		var t24 regMask
 		var inline2_source int = 1
-		var inline2 uint64 = uint64(int(inline2_source))
-		var inline3 uint64 = inline2 << n__0
-		t25 = inline3
-		var t26 uint64 = x0 & t25
-		var t27 bool = t26 == 1
-		jp2 = t27
+		var inline2 regMask = regMask(int(inline2_source))
+		var inline3 regMask = inline2 << n__0
+		t24 = inline3
+		var t25 regMask = start__0 & t24
+		var t26 bool = t25 == 1
+		jp2 = t26
 	} else {
 		jp2 = false
 	}
 	if jp2 {
-		gssa__goml_ffi_method_ForgetEntry_x00__o___z__o__q__h35187bb4ae0c5c67a8bb5e39f157c9a1(s__0, n__0)
+		gssa__goml_ffi_method_ForgetEntry_x00__o___z__o__q__h12bf29ea68f03bb9b51c93c7d0debadd(s__0, n__0)
 	} else {
 	}
-	var t21 register = register(int(n__0))
-	gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(state__0, t21)
+	gssa__goml_ffi_method_freeReg_x00__o_ffi___z__o__q__h4b57974189aa57b80c15d36587bf208b(state__0, n__0)
 	var compound_old0 regMask = (*state__0).usedSinceBlockStart
-	var t22 uint64
+	var value0 regMask
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
-	var inline1 uint64 = inline0 << n__0
-	t22 = inline1
-	var value0 regMask = regMask(uint64(t22))
-	var t23 regMask = compound_old0 | value0
-	state__0.usedSinceBlockStart = t23
+	var inline0 regMask = regMask(int(inline0_source))
+	var inline1 regMask = inline0 << n__0
+	value0 = inline1
+	var t22 regMask = compound_old0 | value0
+	state__0.usedSinceBlockStart = t22
 	return n__0
 }
 
-func gssa_ir_p_reg__tie__output(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, args__0 []*Value, mask__0 uint64, commute__0 bool) uint64 {
+func gssa_ir_p_reg__tie__output(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, args__0 []*Value, mask__0 regMask, commute__0 bool) regMask {
 	var t0 *Value = args__0[0]
-	var t1 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t0)
-	var first__0 uint64
+	var t1 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t0)
+	var first__0 regMask
 	var inline12_source int = 1
-	var inline12 uint64 = uint64(int(inline12_source))
-	var inline13 uint64 = inline12 << t1
+	var inline12 regMask = regMask(int(inline12_source))
+	var inline13 regMask = inline12 << t1
 	first__0 = inline13
 	var t2 bool = !commute__0
 	if t2 {
-		var t14 uint64 = first__0 & mask__0
-		var t15 bool = t14 == 0
-		if t15 {
+		var t13 regMask = first__0 & mask__0
+		var t14 bool = t13 == 0
+		if t14 {
 			gssa__goml_ffi_method_BadReg_x00__o_ffi____z__o__q__h0572935fee9c890583999b098dd08302(s__0, v__0, "tied input cannot hold result")
 		} else {
 		}
@@ -43509,30 +43504,29 @@ func gssa_ir_p_reg__tie__output(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, a
 	} else {
 	}
 	var t3 *Value = args__0[1]
-	var t4 int = gssa__goml_ffi_method_RegNumber_x00__o_f_m__z_isize_hfe974e0eefb64d4c381fbc84c0c8affb(t3)
-	var second__0 uint64
+	var t4 register = gssa__goml_ffi_method_RegNumber_x00__o_f_t_register_h10120da183fba99ce7a661e1f6856e1d(t3)
+	var second__0 regMask
 	var inline10_source int = 1
-	var inline10 uint64 = uint64(int(inline10_source))
-	var inline11 uint64 = inline10 << t4
+	var inline10 regMask = regMask(int(inline10_source))
+	var inline11 regMask = inline10 << t4
 	second__0 = inline11
 	var t5 GoMLRegChoices = gssa__goml_ffi_method_OutPrefs_x00__o_ff_RegChoices_h387e1d7ae5cb41cfd511f97f4169f388(s__0, i__0)
-	var t6 uint64 = first__0 | second__0
-	var t7 uint64 = mask__0 & t6
+	var t6 regMask = first__0 | second__0
+	var t7 regMask = mask__0 & t6
 	var t8 *regAllocState = (*s__0).s
 	var t9 regMask = (*t8).used
-	var t10 uint64 = uint64(regMask(t9))
-	var t11 uint64
-	var inline8 uint64 = ^t10
-	var inline9 uint64 = t7 & inline8
-	t11 = inline9
-	var best__0 uint64 = gssa_ir_p_reg__first(t5, t11)
-	var t12 bool = best__0 == 0
-	if t12 {
+	var t10 regMask
+	var inline8 regMask = ^t9
+	var inline9 regMask = t7 & inline8
+	t10 = inline9
+	var best__0 regMask = gssa_ir_p_reg__first(t5, t10)
+	var t11 bool = best__0 == 0
+	if t11 {
 		return first__0
 	} else {
 	}
-	var t13 bool = best__0 == second__0
-	if t13 {
+	var t12 bool = best__0 == second__0
+	if t12 {
 		var inline0 *Value = args__0[0]
 		var inline1 int = 0
 		_ = args__0[inline1]
@@ -43552,13 +43546,19 @@ func gssa_ir_p_reg__tie__output(s__0 *GoMLRegAllocator, v__0 *Value, i__0 int, a
 	return best__0
 }
 
-func gssa_ir_p_reg__read(s__0 *GoMLRegAllocator, v__0 *Value, n__0 int) *Value {
-	var c__0 *Value = gssa__goml_ffi_method_Cached_x00__o_ffi__t_Value_r__h6ec7deba61962ff6e95c8dee90b08e0e(s__0, n__0)
-	var t0 *Value = gssa__goml_ffi_method_Resident_x00__o_ff_t_Value_r__h52247bf5cf3a7359de52463ff2e3bbd7(s__0, n__0)
-	var t1 bool = gssa__goml_ffi_method_RewriteSame_x00__o__m__z_bool_h49405dfcaf258892ca134002b8ade89e(t0, v__0)
-	var t2 bool = !t1
+func gssa_ir_p_reg__read(s__0 *GoMLRegAllocator, v__0 *Value, n__0 register) *Value {
+	var t0 *regAllocState = (*s__0).s
+	var t1 []regState = (*t0).regs
+	var t2 regState = t1[n__0]
+	var c__0 *Value = t2.c
+	var t3 *regAllocState = (*s__0).s
+	var t4 []regState = (*t3).regs
+	var t5 regState = t4[n__0]
+	var t6 *Value = t5.v
+	var t7 bool = gssa__goml_ffi_method_RewriteSame_x00__o__m__z_bool_h49405dfcaf258892ca134002b8ade89e(t6, v__0)
+	var t8 bool = !t7
 	var jp0 bool
-	if t2 {
+	if t8 {
 		jp0 = true
 	} else {
 		var inline2 bool = c__0 == nil
@@ -43570,77 +43570,86 @@ func gssa_ir_p_reg__read(s__0 *GoMLRegAllocator, v__0 *Value, n__0 int) *Value {
 	}
 	var place_ptr0 *regAllocState = (*s__0).s
 	var compound_old0 regMask = (*place_ptr0).usedSinceBlockStart
-	var t3 uint64
+	var value0 regMask
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
-	var inline1 uint64 = inline0 << n__0
-	t3 = inline1
-	var value0 regMask = regMask(uint64(t3))
-	var t4 regMask = compound_old0 | value0
-	place_ptr0.usedSinceBlockStart = t4
+	var inline0 regMask = regMask(int(inline0_source))
+	var inline1 regMask = inline0 << n__0
+	value0 = inline1
+	var t9 regMask = compound_old0 | value0
+	place_ptr0.usedSinceBlockStart = t9
 	return c__0
 }
 
-func gssa_ir_p_reg__recover(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 uint64, stack__0 bool, p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
-	var held__0 uint64 = gssa__goml_ffi_method_Held_x00__o_ffi_p____m__z_u64_he4c51e483c8bf1e2691f789605432ce2(s__0, v__0)
-	var t0 bool = held__0 != 0
-	if t0 {
-		var t14 *regAllocState = (*s__0).s
-		var t15 regMask = (*t14).allocatable
-		var t16 uint64 = uint64(regMask(t15))
-		var t17 uint64
-		var inline0 uint64 = ^t16
-		var inline1 uint64 = held__0 & inline0
-		t17 = inline1
-		var t18 bool = t17 != 0
+func gssa_ir_p_reg__recover(s__0 *GoMLRegAllocator, v__0 *Value, mask__0 regMask, stack__0 bool, p__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
+	var t0 *regAllocState = (*s__0).s
+	var t1 []valState = (*t0).values
+	var t2 ID = (*v__0).ID
+	var t3 valState = t1[t2]
+	var held__0 regMask = t3.regs
+	var t4 bool = held__0 != 0
+	if t4 {
+		var t25 *regAllocState = (*s__0).s
+		var t26 regMask = (*t25).allocatable
+		var t27 regMask
+		var inline0 regMask = ^t26
+		var inline1 regMask = held__0 & inline0
+		t27 = inline1
+		var t28 bool = t27 != 0
 		var jp1 *Value
-		if t18 {
+		if t28 {
 			jp1 = v__0
 		} else {
-			var t20 regMask = regMask(uint64(held__0))
-			var t21 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t20)
-			var t22 int = int(register(t21))
-			var t23 *Value = gssa_ir_p_reg__read(s__0, v__0, t22)
-			jp1 = t23
+			var t33 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(held__0)
+			var t34 *Value = gssa_ir_p_reg__read(s__0, v__0, t33)
+			jp1 = t34
 		}
-		var t19 *Value = gssa__goml_ffi_method_Move_x00__o_ffi_p__t_Value_r__h951a8d4480286859a4a0e9fb76a16257(s__0, v__0, jp1, p__0)
-		return t19
+		var t29 *regAllocState = (*s__0).s
+		var t30 *Block = (*t29).curBlock
+		var t31 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+		var t32 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t30, p__0, gssa_ir_p_LiveOpCopy, t31, jp1)
+		return t32
 	} else {
 	}
-	var t1 bool = gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(v__0)
-	if t1 {
-		var c__0 *Value = gssa__goml_ffi_method_Materialize_x00__o_t_Value_r__h8ff8958a9a2289953a96f4ba5b1ee15a(s__0, v__0, p__0)
-		var t5 GoMLRegSpec = gssa__goml_ffi_method_Spec_x00__o_ffi_p__oMLRegSpec_h025c024fbaa918bbff594372e9124048(s__0, c__0)
-		var mtmp0 gssa_Tuple2_3int_6uint64 = gssa__goml_ffi_method_Output_x00__o_go_l_e_c_u64_q__h7f16e502396b7df492c4ae9e1289802c(t5, 0)
-		var x0 uint64 = mtmp0._1
-		var t6 uint64 = mask__0 & x0
-		var t7 bool = t6 == 0
+	var t5 bool = gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(v__0)
+	if t5 {
+		var t9 *regAllocState = (*s__0).s
+		var t10 *Block = (*t9).curBlock
+		var c__0 *Value = gssa__goml_ffi_method_copyIntoWithXPos_x_t_Value_r__he9f70f096871970c641172197a82cdcd(v__0, t10, p__0)
+		var t11 *regAllocState = (*s__0).s
+		var t12 regInfo = gssa__goml_ffi_method_regspec_x00__o_ffi__t_regInfo_h326702866007d6a4fc8eee2cb34f014d(t11, c__0)
+		var t13 []outputInfo = t12.outputs
+		var t14 outputInfo = t13[0]
+		var source__0 regMask = t14.regs
+		var t15 regMask = mask__0 & source__0
+		var t16 bool = t15 == 0
 		var jp0 bool
-		if t7 {
-			var t13 bool = !stack__0
-			jp0 = t13
+		if t16 {
+			var t24 bool = !stack__0
+			jp0 = t24
 		} else {
 			jp0 = false
 		}
 		if jp0 {
-			var t8 *regAllocState = (*s__0).s
-			gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t8, c__0, v__0)
-			var t9 *regAllocState = (*s__0).s
-			var t10 int = gssa_ir_p_reg__choose(s__0, x0, v__0)
-			var t11 register = register(int(t10))
-			gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t9, t11, v__0, c__0)
-			var t12 *Value = gssa__goml_ffi_method_Move_x00__o_ffi_p__t_Value_r__h951a8d4480286859a4a0e9fb76a16257(s__0, v__0, c__0, p__0)
-			return t12
+			var t17 *regAllocState = (*s__0).s
+			gssa__goml_ffi_method_setOrig_x00__o_ffi___z__o__q__h6c4452af6471616bc355d73ef0054788(t17, c__0, v__0)
+			var t18 *regAllocState = (*s__0).s
+			var t19 register = gssa_ir_p_reg__choose(s__0, source__0, v__0)
+			gssa__goml_ffi_method_assignReg_x00__o_f___z__o__q__h4eaa5d9bad046685a9582ce04a10757f(t18, t19, v__0, c__0)
+			var t20 *regAllocState = (*s__0).s
+			var t21 *Block = (*t20).curBlock
+			var t22 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+			var t23 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t21, p__0, gssa_ir_p_LiveOpCopy, t22, c__0)
+			return t23
 		} else {
 		}
 		return c__0
 	} else {
 	}
-	var t2 *regAllocState = (*s__0).s
-	var t3 *Block = (*t2).curBlock
-	var spill__0 *Value = gssa_ir_p_reg__spill__at(s__0, v__0, t3)
-	var t4 *Value = gssa__goml_ffi_method_Load_x00__o_ffi_p__t_Value_r__h4287ee6b33d98c61fe3a567b60a03c3a(s__0, v__0, spill__0, p__0)
-	return t4
+	var t6 *regAllocState = (*s__0).s
+	var t7 *Block = (*t6).curBlock
+	var spill__0 *Value = gssa_ir_p_reg__spill__at(s__0, v__0, t7)
+	var t8 *Value = gssa__goml_ffi_method_Load_x00__o_ffi_p__t_Value_r__h4287ee6b33d98c61fe3a567b60a03c3a(s__0, v__0, spill__0, p__0)
+	return t8
 }
 
 func gssa_ir_p_spill__input(s__0 *GoMLRegAllocator, b__0 *Block, original__0 *Value) *Value {
@@ -43691,8 +43700,8 @@ Loop_loop0:
 	return inline0
 }
 
-func gssa__goml_m_std_p_ffi_p_map__get___h95de9d99a35d2fbbf799ce2fcf23e0b5___t_Value_r__r_(value__0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 int) gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ {
-	var mtmp0 gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool = func(p0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 int) gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool {
+func gssa__goml_m_std_p_ffi_p_map__get___hdfa865093745b2bb012d4e3b8ca6b841___t_Value_r__r_(value__0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 ID) gssa__goml_m_Option____Vec_l_std_p__h5b103c2eda1a2cf67d789e0f4122da10___t_Value_r__r_ {
+	var mtmp0 gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool = func(p0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 ID) gssa_Tuple2_80Vec_80_goml_go_pointe_h86b6a0d97fe302012b4556140073ef4d_8d43071c3_4bool {
 		var item *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
 		var present bool
 		item, present = p0[p1]
@@ -43713,27 +43722,27 @@ func gssa__goml_m_std_p_ffi_p_map__get___h95de9d99a35d2fbbf799ce2fcf23e0b5___t_V
 	}
 }
 
-func gssa__goml_m_std_p_ffi_p_map__set___hc944799279731bfda4a352785bd02125___t_Value_r__r_(value__0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 int, item__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__) struct{} {
-	func(p0 map[int]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 int, p2 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__) struct{} {
+func gssa__goml_m_std_p_ffi_p_map__set___hc7ca77323f1ba4ad8ef9375609e971b0___t_Value_r__r_(value__0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, key__0 ID, item__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__) struct{} {
+	func(p0 map[ID]*gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 ID, p2 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__) struct{} {
 		p0[p1] = p2
 		return struct{}{}
 	}(value__0, key__0, item__0)
 	return struct{}{}
 }
 
-func gssa_ir_p_stack__conflict(t__0 *GoMLStack, id__0 int, name__0 LocalSlot) bool {
-	var for_source0 []ID = gssa__goml_ffi_method_StackInterference__r__t_ID_r__hd085bdf98d8a5f3088594ecd4329cf8e(t__0, id__0)
+func gssa_ir_p_stack__conflict(t__0 *GoMLStack, id__0 ID, name__0 LocalSlot) bool {
+	var t0 [][]ID = (*t__0).interfere
+	var for_source0 []ID = t0[id__0]
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t0 bool = for_index0 < for_limit0
-		if t0 {
+		var t1 bool = for_index0 < for_limit0
+		if t1 {
 			var for_item0 ID = for_source0[for_index0]
-			var t1 int = for_index0 + 1
-			for_index0 = t1
-			var t2 int = int(ID(for_item0))
-			var t3 bool = gssa__goml_ffi_method_StackOverlaps_x00___m__z_bool_hfdc54e026d007ead7ce4f6fd64c4f4af(t__0, name__0, t2)
+			var t2 int = for_index0 + 1
+			for_index0 = t2
+			var t3 bool = gssa__goml_ffi_method_StackOverlaps_x00___m__z_bool_h8d1adf08f102f8162e66082dbbdf2917(t__0, name__0, for_item0)
 			if t3 {
 				return true
 			} else {
@@ -43751,14 +43760,14 @@ func gssa_ir_p_edge__try__move(t__0 gssa_ir_p_EdgeTransfer, d__0 gssa_ir_p_EdgeM
 	var t0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = d__0.pos
 	var pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = gssa__goml_ffi_method_WithNotStmt_x00__o__r__t_XPos_h2557735a51b98e91d93a279ffab158bf(t0)
 	var t1 Location = d__0.loc
-	var mtmp0 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h53238093de8cf8c850b5d738b9b52c3d(e__0, t1)
-	var x0 int = mtmp0._0
+	var mtmp0 gssa_Tuple2_80_goml_go_type_Go__24c_ha41d4cb96f63ddfab00b02777cb22e25_914eac8d43071c3 = gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h45a0a737877da86d94fe07793b97c54a(e__0, t1)
+	var x0 ID = mtmp0._0
 	var x1 *Value = mtmp0._1
-	var t2 int = d__0.id
+	var t2 ID = d__0.id
 	var t3 bool = x0 == t2
 	if t3 {
-		var t29 Location = d__0.loc
-		gssa__goml_ffi_method_EdgeMark_x00__o_ff___z__o__q__h8c983da1588124782958219ec65054fc(e__0, t29, pos__0)
+		var t40 Location = d__0.loc
+		gssa__goml_ffi_method_EdgeMark_x00__o_ff___z__o__q__h8c983da1588124782958219ec65054fc(e__0, t40, pos__0)
 		var inline6 gssa_ir_p_EdgeReference = d__0.reference
 		switch inline6._tag {
 		case 1:
@@ -43771,21 +43780,25 @@ func gssa_ir_p_edge__try__move(t__0 gssa_ir_p_EdgeTransfer, d__0 gssa_ir_p_EdgeM
 		return true
 	} else {
 	}
-	var t4 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__h6363c71ed1db9c7a54d0b5901fec8972(e__0, x0)
+	var t4 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__hd9c979d1eab2043b383a0931c2a885c1(e__0, x0)
 	var t5 int
 	var inline5 int = len(t4)
 	t5 = inline5
 	var t6 bool = t5 == 1
 	if t6 {
-		var mtmp4 gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool = gssa__goml_ffi_method_EdgeOriginal_x00____c_bool_q__ha07b497a2351da3b018416a2561602e2(e__0, x0)
-		var x8 *Value = mtmp4._0
-		var x9 bool = mtmp4._1
-		var t26 bool = !x9
+		var t32 *regAllocState = (*e__0).s
+		var t33 []*Value = (*t32).orig
+		var occupant__0 *Value = t33[x0]
+		var t34 *regAllocState = (*e__0).s
+		var t35 []valState = (*t34).values
+		var t36 valState = t35[x0]
+		var remat__1 bool = t36.rematerializeable
+		var t37 bool = !remat__1
 		var jp2 bool
-		if t26 {
-			var t27 bool = gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(x8)
-			var t28 bool = !t27
-			jp2 = t28
+		if t37 {
+			var t38 bool = gssa__goml_ffi_method_RegFixed_x00__o_ff__m__z_bool_h9d86231d4fb92bfef66bafac8753611a(occupant__0)
+			var t39 bool = !t38
+			jp2 = t39
 		} else {
 			jp2 = false
 		}
@@ -43795,60 +43808,65 @@ func gssa_ir_p_edge__try__move(t__0 gssa_ir_p_EdgeTransfer, d__0 gssa_ir_p_EdgeM
 		}
 	} else {
 	}
-	var t7 int = d__0.id
-	var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool = gssa__goml_ffi_method_EdgeOriginal_x00____c_bool_q__ha07b497a2351da3b018416a2561602e2(e__0, t7)
+	var t7 *regAllocState = (*e__0).s
+	var t8 []*Value = (*t7).orig
+	var t9 ID = d__0.id
+	var v__0 *Value = t8[t9]
+	var t10 *regAllocState = (*e__0).s
+	var t11 []valState = (*t10).values
+	var t12 ID = d__0.id
+	var t13 valState = t11[t12]
+	var remat__0 bool = t13.rematerializeable
+	var t14 ID = d__0.id
+	var mtmp1 gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool = gssa_ir_p_edge__source(e__0, t14, v__0)
 	var x2 *Value = mtmp1._0
 	var x3 bool = mtmp1._1
-	var t8 int = d__0.id
-	var mtmp2 gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool = gssa_ir_p_edge__source(e__0, t8, x2)
-	var x4 *Value = mtmp2._0
-	var x5 bool = mtmp2._1
-	var t9 bool = t__0.trace
-	if t9 {
-		var t24 Location = d__0.loc
-		var t25 int = d__0.id
-		gssa__goml_ffi_method_EdgeTraceMove_x00____z__o__q__h020fbc308caa3d53916a5d306878fd64(e__0, t24, t25, x4)
+	var t15 bool = t__0.trace
+	if t15 {
+		var t30 Location = d__0.loc
+		var t31 ID = d__0.id
+		gssa__goml_ffi_method_EdgeTraceMove_x00____z__o__q__h413d972e9f091b6af19e2d8b17f30576(e__0, t30, t31, x2)
 	} else {
 	}
-	var t10 Location = d__0.loc
-	var mtmp3 gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(t10)
-	var x6 int = mtmp3._0
-	var x7 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = mtmp3._1
-	var t11 Location = d__0.loc
-	gssa__goml_ffi_method_EdgeErase_x00__o_f___z__o__q__hd7e6d1856168dcc9a7a38b9f6e3f66c5(e__0, t11)
-	var t12 bool
-	var inline4 bool = x4 == nil
-	t12 = inline4
+	var t16 Location = d__0.loc
+	var mtmp2 gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(t16)
+	var x4 register = mtmp2._0
+	var x5 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = mtmp2._1
+	var t17 Location = d__0.loc
+	gssa__goml_ffi_method_erase_x00__o_ffi_p___z__o__q__h9edb623b300d5ee55c1a45174a535dd6(e__0, t17)
+	var t18 bool
+	var inline4 bool = x2 == nil
+	t18 = inline4
 	var jp0 bool
-	if t12 {
-		var t23 bool = !x3
-		jp0 = t23
+	if t18 {
+		var t29 bool = !remat__0
+		jp0 = t29
 	} else {
 		jp0 = false
 	}
 	if jp0 {
-		gssa__goml_ffi_method_EdgeNoSource_x00_____z__o__q__h33fd51a22a1637dcd7c46f338b2d0775(e__0, x2)
+		gssa__goml_ffi_method_EdgeNoSource_x00_____z__o__q__h33fd51a22a1637dcd7c46f338b2d0775(e__0, v__0)
 	} else {
 	}
-	var t13 bool = x6 >= 0
+	var t19 bool = x4 != gssa_ir_p_RegNone
 	var jp1 *Value
-	if t13 {
-		var t19 int = d__0.id
-		var t20 *Value = gssa_ir_p_edge__to__register(t__0, t19, x6, pos__0, x2, x3, x4, x5)
-		jp1 = t20
+	if t19 {
+		var t25 ID = d__0.id
+		var t26 *Value = gssa_ir_p_edge__to__register(t__0, t25, x4, pos__0, v__0, remat__0, x2, x3)
+		jp1 = t26
 	} else {
-		var t21 int = d__0.id
-		var t22 *Value = gssa_ir_p_edge__to__stack(t__0, t21, x7, pos__0, x2, x3, x4, x5)
-		jp1 = t22
+		var t27 ID = d__0.id
+		var t28 *Value = gssa_ir_p_edge__to__stack(t__0, t27, x5, pos__0, v__0, remat__0, x2, x3)
+		jp1 = t28
 	}
-	var t14 Location = d__0.loc
-	var t15 int = d__0.id
-	gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, t14, t15, jp1, true, pos__0)
-	var t16 Op = (*jp1).Op
-	var t17 bool = t16 == gssa_ir_p_LiveOpLoadReg
-	if t17 {
-		var t18 Location = d__0.loc
-		gssa__goml_ffi_method_EdgeCheckLoad_x00____z__o__q__h49d3b6dbda4648e35c6133233cde98f3(e__0, t18, jp1, false)
+	var t20 Location = d__0.loc
+	var t21 ID = d__0.id
+	gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, t20, t21, jp1, true, pos__0)
+	var t22 Op = (*jp1).Op
+	var t23 bool = t22 == gssa_ir_p_LiveOpLoadReg
+	if t23 {
+		var t24 Location = d__0.loc
+		gssa__goml_ffi_method_EdgeCheckLoad_x00____z__o__q__h49d3b6dbda4648e35c6133233cde98f3(e__0, t24, jp1, false)
 	} else {
 	}
 	var inline0 gssa_ir_p_EdgeReference = d__0.reference
@@ -43866,35 +43884,36 @@ func gssa_ir_p_edge__try__move(t__0 gssa_ir_p_EdgeTransfer, d__0 gssa_ir_p_EdgeM
 func gssa_ir_p_edge__break__cycle(t__0 gssa_ir_p_EdgeTransfer, d__0 gssa_ir_p_EdgeMove) struct{} {
 	var e__0 *GoMLRegEdge = t__0.index
 	var t0 Location = d__0.loc
-	var mtmp0 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h53238093de8cf8c850b5d738b9b52c3d(e__0, t0)
-	var x0 int = mtmp0._0
+	var mtmp0 gssa_Tuple2_80_goml_go_type_Go__24c_ha41d4cb96f63ddfab00b02777cb22e25_914eac8d43071c3 = gssa__goml_ffi_method_EdgeContents_x00___alue_r__q__h45a0a737877da86d94fe07793b97c54a(e__0, t0)
+	var x0 ID = mtmp0._0
 	var x1 *Value = mtmp0._1
 	var t1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x1).Type
 	var tmp__0 Location = gssa_ir_p_edge__temp(t__0, t1)
 	var t2 bool = t__0.trace
 	if t2 {
-		var t8 Location = d__0.loc
-		gssa__goml_ffi_method_EdgeTraceCycle_x00___z__o__q__h320a796d70b3c36fc2a51078ec5a4b7d(e__0, t8, x0, x1)
+		var t9 Location = d__0.loc
+		gssa__goml_ffi_method_EdgeTraceCycle_x00___z__o__q__h4858aa79b83b78f5b2447b42f8328e4f(e__0, t9, x0, x1)
 	} else {
 	}
-	gssa__goml_ffi_method_EdgeErase_x00__o_f___z__o__q__hd7e6d1856168dcc9a7a38b9f6e3f66c5(e__0, tmp__0)
+	gssa__goml_ffi_method_erase_x00__o_ffi_p___z__o__q__h9edb623b300d5ee55c1a45174a535dd6(e__0, tmp__0)
 	var t3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = d__0.pos
 	var pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = gssa__goml_ffi_method_WithNotStmt_x00__o__r__t_XPos_h2557735a51b98e91d93a279ffab158bf(t3)
 	var t4 Location = d__0.loc
-	var mtmp1 gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(t4)
-	var x2 int = mtmp1._0
-	var t5 bool = x2 >= 0
-	var jp0 int
+	var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(t4)
+	var x2 register = mtmp1._0
+	var t5 bool = x2 != gssa_ir_p_RegNone
+	var jp0 Op
 	if t5 {
-		jp0 = gssa_ir_p_OpCopy
+		jp0 = gssa_ir_p_LiveOpCopy
 	} else {
-		jp0 = gssa_ir_p_OpLoadReg
+		jp0 = gssa_ir_p_LiveOpLoadReg
 	}
-	var t6 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x1).Type
-	var x__0 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, jp0, t6, x1)
-	gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, tmp__0, x0, x__0, false, pos__0)
-	var t7 bool = jp0 == gssa_ir_p_OpLoadReg
-	if t7 {
+	var t6 *Block = (*e__0).p
+	var t7 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x1).Type
+	var x__0 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t6, pos__0, jp0, t7, x1)
+	gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, tmp__0, x0, x__0, false, pos__0)
+	var t8 bool = jp0 == gssa_ir_p_LiveOpLoadReg
+	if t8 {
 		gssa__goml_ffi_method_EdgeCheckLoad_x00____z__o__q__h49d3b6dbda4648e35c6133233cde98f3(e__0, tmp__0, x__0, true)
 		return struct{}{}
 	} else {
@@ -44061,7 +44080,12 @@ Shared_k0:
 	return fields__0
 }
 
-func gssa_ir_p_edge__source(e__0 *GoMLRegEdge, id__0 int, original__0 *Value) gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool {
+func gssa__goml_m_std_p_ffi_p_is__nil____T__go_l_cmd_f_compile_f_internal_f_ssa_r__t_use(value__0 *use) bool {
+	var t0 bool = value__0 == nil
+	return t0
+}
+
+func gssa_ir_p_edge__source(e__0 *GoMLRegEdge, id__0 ID, original__0 *Value) gssa_Tuple2_80_goml_go_pointer_GoPo_hc9f2e887f16724104f828b867bd46c87_8d43071c3_4bool {
 	var c__0 *Value
 	var inline1 *Value = nil
 	c__0 = inline1
@@ -44072,9 +44096,9 @@ func gssa_ir_p_edge__source(e__0 *GoMLRegEdge, id__0 int, original__0 *Value) gs
 		var x2 Location = mtmp2._0
 		var x3 bool = mtmp2._1
 		if x3 {
-			var mtmp3 gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(x2)
-			var x4 int = mtmp3._0
-			var t8 bool = x4 >= 0
+			var mtmp3 gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(x2)
+			var x4 register = mtmp3._0
+			var t8 bool = x4 != gssa_ir_p_RegNone
 			in_reg__0 = t8
 		} else {
 		}
@@ -44085,7 +44109,7 @@ func gssa_ir_p_edge__source(e__0 *GoMLRegEdge, id__0 int, original__0 *Value) gs
 		return t7
 	} else {
 	}
-	var for_source0 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__h6363c71ed1db9c7a54d0b5901fec8972(e__0, id__0)
+	var for_source0 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__hd9c979d1eab2043b383a0931c2a885c1(e__0, id__0)
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
@@ -44097,8 +44121,8 @@ Loop_loop0:
 			for_index0 = t3
 			var mtmp0 gssa_Tuple2_80_goml_go_type_Go__24c_h1aae8473682751d3cb5ece90bd910acd_e9123f59f_4bool = gssa__goml_ffi_method_EdgeHome_x00__o_ff__c_bool_q__h1bb1b59823baec16fc527552aca2abf0(e__0, for_item0)
 			var x0 Location = mtmp0._0
-			var mtmp1 gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(x0)
-			var x1 int = mtmp1._0
+			var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(x0)
+			var x1 register = mtmp1._0
 			var t4 bool
 			var inline0 bool = c__0 == nil
 			t4 = inline0
@@ -44106,12 +44130,12 @@ Loop_loop0:
 			if t4 {
 				jp0 = true
 			} else {
-				var t6 bool = x1 >= 0
+				var t6 bool = x1 != gssa_ir_p_RegNone
 				jp0 = t6
 			}
 			if jp0 {
 				c__0 = for_item0
-				var t5 bool = x1 >= 0
+				var t5 bool = x1 != gssa_ir_p_RegNone
 				in_reg__0 = t5
 				continue
 			} else {
@@ -44128,172 +44152,180 @@ Loop_loop0:
 	return t1
 }
 
-func gssa_ir_p_edge__to__register(t__0 gssa_ir_p_EdgeTransfer, id__0 int, dst__0 int, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, v__0 *Value, remat__0 bool, c__0 *Value, in_reg__0 bool) *Value {
+func gssa_ir_p_edge__to__register(t__0 gssa_ir_p_EdgeTransfer, id__0 ID, dst__0 register, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, v__0 *Value, remat__0 bool, c__0 *Value, in_reg__0 bool) *Value {
 	var e__0 *GoMLRegEdge = t__0.index
 	var t0 bool = !remat__0
 	if t0 {
-		var jp0 int
+		var jp0 Op
 		if in_reg__0 {
-			jp0 = gssa_ir_p_OpCopy
+			jp0 = gssa_ir_p_LiveOpCopy
 		} else {
-			jp0 = gssa_ir_p_OpLoadReg
+			jp0 = gssa_ir_p_LiveOpLoadReg
 		}
-		var t13 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
-		var t14 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, jp0, t13, c__0)
-		return t14
+		var t19 *Block = (*e__0).p
+		var t20 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
+		var t21 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t19, pos__0, jp0, t20, c__0)
+		return t21
 	} else {
 	}
-	var t1 uint64 = gssa__goml_ffi_method_EdgeOutputs_x00__o___m__z_u64_h5652587657da66e16093d6d7a21d584b(e__0, v__0)
-	var t2 uint64
+	var t1 *regAllocState = (*e__0).s
+	var t2 regInfo = gssa__goml_ffi_method_regspec_x00__o_ffi__t_regInfo_h326702866007d6a4fc8eee2cb34f014d(t1, v__0)
+	var t3 []outputInfo = t2.outputs
+	var t4 outputInfo = t3[0]
+	var t5 regMask = t4.regs
+	var t6 regMask
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
-	var inline1 uint64 = inline0 << dst__0
-	t2 = inline1
-	var t3 uint64 = t1 & t2
-	var t4 bool = t3 != 0
-	if t4 {
-		var t11 *Block = t__0.pred
-		var t12 *Value = gssa__goml_ffi_method_PlaceCopyInto_x00__t_Value_r__h4b1fe34f40cb0078c6923ee460c3ae39(v__0, t11)
-		return t12
+	var inline0 regMask = regMask(int(inline0_source))
+	var inline1 regMask = inline0 << dst__0
+	t6 = inline1
+	var t7 regMask = t5 & t6
+	var t8 bool = t7 != 0
+	if t8 {
+		var t17 *Block = t__0.pred
+		var t18 *Value = gssa__goml_ffi_method_copyInto_x00__o_ff_t_Value_r__h7232f4e3392a0fddef25283a0e682b6a(v__0, t17)
+		return t18
 	} else {
 	}
 	if in_reg__0 {
-		var t9 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
-		var t10 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, gssa_ir_p_OpCopy, t9, c__0)
-		return t10
+		var t14 *Block = (*e__0).p
+		var t15 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
+		var t16 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t14, pos__0, gssa_ir_p_LiveOpCopy, t15, c__0)
+		return t16
 	} else {
 	}
-	var t5 *Block = t__0.pred
-	var x__0 *Value = gssa__goml_ffi_method_PlaceCopyInto_x00__t_Value_r__h4b1fe34f40cb0078c6923ee460c3ae39(v__0, t5)
-	var t6 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x__0).Type
-	var tmp__0 Location = gssa_ir_p_edge__temp(t__0, t6)
-	gssa__goml_ffi_method_EdgeErase_x00__o_f___z__o__q__hd7e6d1856168dcc9a7a38b9f6e3f66c5(e__0, tmp__0)
-	gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, tmp__0, id__0, x__0, false, pos__0)
-	var t7 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x__0).Type
-	var t8 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, gssa_ir_p_OpCopy, t7, x__0)
-	return t8
+	var t9 *Block = t__0.pred
+	var x__0 *Value = gssa__goml_ffi_method_copyInto_x00__o_ff_t_Value_r__h7232f4e3392a0fddef25283a0e682b6a(v__0, t9)
+	var t10 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x__0).Type
+	var tmp__0 Location = gssa_ir_p_edge__temp(t__0, t10)
+	gssa__goml_ffi_method_erase_x00__o_ffi_p___z__o__q__h9edb623b300d5ee55c1a45174a535dd6(e__0, tmp__0)
+	gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, tmp__0, id__0, x__0, false, pos__0)
+	var t11 *Block = (*e__0).p
+	var t12 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*x__0).Type
+	var t13 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t11, pos__0, gssa_ir_p_LiveOpCopy, t12, x__0)
+	return t13
 }
 
-func gssa_ir_p_edge__to__stack(t__0 gssa_ir_p_EdgeTransfer, id__0 int, slot_type__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, v__0 *Value, remat__0 bool, c__0 *Value, in_reg__0 bool) *Value {
+func gssa_ir_p_edge__to__stack(t__0 gssa_ir_p_EdgeTransfer, id__0 ID, slot_type__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, v__0 *Value, remat__0 bool, c__0 *Value, in_reg__0 bool) *Value {
 	var e__0 *GoMLRegEdge = t__0.index
 	var x__0 *Value = c__0
 	var jp0 bool
 	if remat__0 {
 		jp0 = true
 	} else {
-		var t5 bool = !in_reg__0
-		jp0 = t5
+		var t8 bool = !in_reg__0
+		jp0 = t8
 	}
 	if jp0 {
 		var jp1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type
 		if remat__0 {
-			var t3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
-			jp1 = t3
+			var t6 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+			jp1 = t6
 		} else {
-			var t4 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
-			jp1 = t4
+			var t7 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*c__0).Type
+			jp1 = t7
 		}
 		var tmp__0 Location = gssa_ir_p_edge__temp(t__0, jp1)
-		gssa__goml_ffi_method_EdgeErase_x00__o_f___z__o__q__hd7e6d1856168dcc9a7a38b9f6e3f66c5(e__0, tmp__0)
+		gssa__goml_ffi_method_erase_x00__o_ffi_p___z__o__q__h9edb623b300d5ee55c1a45174a535dd6(e__0, tmp__0)
 		var jp2 *Value
 		if remat__0 {
-			var t1 *Value = gssa__goml_ffi_method_EdgeMaterialize_x0_t_Value_r__hd7514413777fbab5b4883d3d56b817fd(e__0, v__0, pos__0)
-			jp2 = t1
+			var t2 *Block = (*e__0).p
+			var t3 *Value = gssa__goml_ffi_method_copyIntoWithXPos_x_t_Value_r__he9f70f096871970c641172197a82cdcd(v__0, t2, pos__0)
+			jp2 = t3
 		} else {
-			var t2 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, gssa_ir_p_OpLoadReg, jp1, c__0)
-			jp2 = t2
+			var t4 *Block = (*e__0).p
+			var t5 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t4, pos__0, gssa_ir_p_LiveOpLoadReg, jp1, c__0)
+			jp2 = t5
 		}
 		x__0 = jp2
-		gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, tmp__0, id__0, x__0, false, pos__0)
+		gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, tmp__0, id__0, x__0, false, pos__0)
 	} else {
 	}
-	var t0 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, gssa_ir_p_OpStoreReg, slot_type__0, x__0)
-	return t0
+	var t0 *Block = (*e__0).p
+	var t1 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t0, pos__0, gssa_ir_p_LiveOpStoreReg, slot_type__0, x__0)
+	return t1
 }
 
 func gssa_ir_p_edge__temp(t__0 gssa_ir_p_EdgeTransfer, ty__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type) Location {
 	var e__0 *GoMLRegEdge = t__0.index
-	var mtmp0 gssa_Tuple5_6uint64_6uint64_6uint64_6uint64_6uint64 = gssa__goml_ffi_method_EdgeMasks_x00__o_f_4_c_u64_q__h341a06f95b61de4968fab8bc3e36dc38(e__0, ty__0)
-	var x0 uint64 = mtmp0._0
-	var x1 uint64 = mtmp0._1
-	var x2 uint64 = mtmp0._2
-	var x3 uint64 = mtmp0._3
-	var x4 uint64 = mtmp0._4
-	var candidates__0 uint64
-	var inline6 uint64 = ^x1
-	var inline7 uint64 = x0 & inline6
+	var t0 *regAllocState = (*e__0).s
+	var mask__0 regMask = gssa__goml_ffi_method_compatRegs_x00__o___t_regMask_hc24ebaddc10265b6721da26bb3e85d30(t0, ty__0)
+	var used__0 regMask = (*e__0).usedRegs
+	var unique__0 regMask = (*e__0).uniqueRegs
+	var final__0 regMask = (*e__0).finalRegs
+	var remat__0 regMask = (*e__0).rematerializeableRegs
+	var candidates__0 regMask
+	var inline6 regMask = ^used__0
+	var inline7 regMask = mask__0 & inline6
 	candidates__0 = inline7
-	var t0 bool = candidates__0 == 0
-	if t0 {
-		var t23 uint64 = x2 | x3
-		var t24 uint64
-		var inline4 uint64 = ^t23
-		var inline5 uint64 = x0 & inline4
+	var t1 bool = candidates__0 == 0
+	if t1 {
+		var t23 regMask = unique__0 | final__0
+		var t24 regMask
+		var inline4 regMask = ^t23
+		var inline5 regMask = mask__0 & inline4
 		t24 = inline5
 		candidates__0 = t24
 	} else {
 	}
-	var t1 bool = candidates__0 == 0
-	if t1 {
-		var t22 uint64
-		var inline2 uint64 = ^x2
-		var inline3 uint64 = x0 & inline2
+	var t2 bool = candidates__0 == 0
+	if t2 {
+		var t22 regMask
+		var inline2 regMask = ^unique__0
+		var inline3 regMask = mask__0 & inline2
 		t22 = inline3
 		candidates__0 = t22
 	} else {
 	}
-	var t2 bool = candidates__0 == 0
-	if t2 {
-		var t21 uint64 = x0 & x4
+	var t3 bool = candidates__0 == 0
+	if t3 {
+		var t21 regMask = mask__0 & remat__0
 		candidates__0 = t21
 	} else {
 	}
-	var t3 bool = candidates__0 != 0
-	if t3 {
-		var t17 regMask = regMask(uint64(candidates__0))
-		var t18 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(t17)
-		var t19 int = int(register(t18))
-		var t20 Location = gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h8b3186efb66b87bcd2414483f1dac7b0(e__0, t19)
+	var t4 bool = candidates__0 != 0
+	if t4 {
+		var t19 register = gssa__goml_ffi_cmd_f_compile_f_interna___t_register_h8fb80edbef11ad0f62faf1779338edbe(candidates__0)
+		var t20 Location = gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h38c365445b0a6aceeea1708c994cebcf(e__0, t19)
 		return t20
 	} else {
 	}
+	var for_source0 []ID = (*e__0).cachedVals
+	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
-	var for_limit0 int = gssa__goml_ffi_method_EdgeCachedCount_x0_m__z_isize_ha3e6efbc25ee63140558602a03247e5c(e__0)
 	var inline0_source int = 1
-	var inline0 uint64 = uint64(int(inline0_source))
+	var inline0 regMask = regMask(int(inline0_source))
 Loop_loop0:
 	for {
-		var t5 bool = for_index0 < for_limit0
-		if t5 {
-			var for_item0 int = for_index0
-			var t6 int = for_index0 + 1
-			for_index0 = t6
-			var id__0 int = gssa__goml_ffi_method_EdgeCachedID_x00___m__z_isize_h99a18deb14e5234b9675a5aaf1cc9748(e__0, for_item0)
-			var for_source0 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__h6363c71ed1db9c7a54d0b5901fec8972(e__0, id__0)
-			var for_limit1 int = len(for_source0)
+		var t6 bool = for_index0 < for_limit0
+		if t6 {
+			var for_item0 ID = for_source0[for_index0]
+			var t7 int = for_index0 + 1
+			for_index0 = t7
+			var for_source1 []*Value = gssa__goml_ffi_method_EdgeAvailable_x00__alue_r__r__hd9c979d1eab2043b383a0931c2a885c1(e__0, for_item0)
+			var for_limit1 int = len(for_source1)
 			var for_index1 int = 0
 		Loop_loop1:
 			for {
-				var t7 bool = for_index1 < for_limit1
-				if t7 {
-					var for_item1 *Value = for_source0[for_index1]
-					var t8 int = for_index1 + 1
-					for_index1 = t8
-					var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_h1aae8473682751d3cb5ece90bd910acd_e9123f59f_4bool = gssa__goml_ffi_method_EdgeHome_x00__o_ff__c_bool_q__h1bb1b59823baec16fc527552aca2abf0(e__0, for_item1)
-					var x5 Location = mtmp1._0
-					var mtmp2 gssa_Tuple2_3int_80_goml_go_pointer_h5c40aa2eb0d10bfa3223d6d1f2e203dd_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc31f233deee85f096d0b5e98e769e0b1(x5)
-					var x6 int = mtmp2._0
-					var t9 bool = x6 < 0
+				var t8 bool = for_index1 < for_limit1
+				if t8 {
+					var for_item1 *Value = for_source1[for_index1]
+					var t9 int = for_index1 + 1
+					for_index1 = t9
+					var mtmp0 gssa_Tuple2_80_goml_go_type_Go__24c_h1aae8473682751d3cb5ece90bd910acd_e9123f59f_4bool = gssa__goml_ffi_method_EdgeHome_x00__o_ff__c_bool_q__h1bb1b59823baec16fc527552aca2abf0(e__0, for_item1)
+					var x0 Location = mtmp0._0
+					var mtmp1 gssa_Tuple2_80_goml_go_type_Go__24c_h3f7a01bdf6fe2a493f1ecc11916b93d6_4581f39d64f4750 = gssa__goml_ffi_cmd_f_compile_f_interna_t_Type_r__q__hc3cf300e42d2237dc3f6241dd7e06ed4(x0)
+					var x1 register = mtmp1._0
+					var t10 bool = x1 == gssa_ir_p_RegNone
 					var jp0 bool
-					if t9 {
+					if t10 {
 						jp0 = true
 					} else {
-						var t14 uint64
-						var inline1 uint64 = inline0 << x6
-						t14 = inline1
-						var t15 uint64 = x0 & t14
-						var t16 bool = t15 == 0
-						jp0 = t16
+						var t16 regMask
+						var inline1 regMask = inline0 << x1
+						t16 = inline1
+						var t17 regMask = mask__0 & t16
+						var t18 bool = t17 == 0
+						jp0 = t18
 					}
 				Shared_k5:
 					for {
@@ -44303,22 +44335,23 @@ Loop_loop0:
 							break Shared_k5
 						}
 					}
-					var t10 bool = gssa__goml_ffi_method_PlaceRematerializa__m__z_bool_h2615d2f698dd577bbd4b06d6684a08b6(for_item1)
-					var t11 bool = !t10
-					if t11 {
+					var t11 bool = gssa__goml_ffi_method_rematerializeable___m__z_bool_hd4eae1ba55ec1707ef393db6ca49e4b1(for_item1)
+					var t12 bool = !t11
+					if t12 {
 						var pos__0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*for_item1).Pos
-						var t12 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item1).Type
-						var saved__0 *Value = gssa__goml_ffi_method_EdgeNew_x00__o_ffi_t_Value_r__h1128f0e5a823044b63dba35008e6b6d5(e__0, pos__0, gssa_ir_p_OpStoreReg, t12, for_item1)
+						var t13 *Block = (*e__0).p
+						var t14 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*for_item1).Type
+						var saved__0 *Value = gssa__goml_ffi_method_NewValue1_x00__o_f_t_Value_r__h68c85a3807e014a2caed60fc606ade35(t13, pos__0, gssa_ir_p_LiveOpStoreReg, t14, for_item1)
 						var slot__0 Location = gssa__goml_ffi_method_EdgeSlot_x00__o_ff_t_Location_h6c4a50c58f521513401121c8071859f2(e__0, for_item1)
-						gssa__goml_ffi_method_EdgeSet_x00__o_ffi___z__o__q__h320ef7cd64537eb95914593ed09b83f6(e__0, slot__0, id__0, saved__0, false, pos__0)
-						var t13 bool = t__0.trace
-						if t13 {
-							gssa__goml_ffi_method_EdgeTraceSpill_x00___z__o__q__h3088b0a9719aebc053373e11e312e44a(e__0, x5, slot__0, saved__0)
+						gssa__goml_ffi_method_set_x00__o_ffi_p_P___z__o__q__heb766a7831c113c7fad4800ed8cbf15f(e__0, slot__0, for_item0, saved__0, false, pos__0)
+						var t15 bool = t__0.trace
+						if t15 {
+							gssa__goml_ffi_method_EdgeTraceSpill_x00___z__o__q__h3088b0a9719aebc053373e11e312e44a(e__0, x0, slot__0, saved__0)
 						} else {
 						}
 					} else {
 					}
-					return x5
+					return x0
 				} else {
 					break Loop_loop1
 				}
@@ -44328,9 +44361,9 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	gssa__goml_ffi_method_EdgeNoRegister_x00___z__o__q__h5b8837834dc8956795db14de34d8219f(e__0, x0)
-	var t4 Location = gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h8b3186efb66b87bcd2414483f1dac7b0(e__0, 0)
-	return t4
+	gssa__goml_ffi_method_EdgeNoRegister_x00___z__o__q__h4f80414204852a6c68ee5e6199b0713b(e__0, mask__0)
+	var t5 Location = gssa__goml_ffi_method_EdgeRegister_x00___t_Location_h38c365445b0a6aceeea1708c994cebcf(e__0, 0)
+	return t5
 }
 
 func gssa__goml_m_inherent_i_closure__en_h8cd019ace4ea0f8c7d098ca9b23ffd07_ions__0_i_apply(env0 gssa_closure_env_gssa_ir_expanded_instructions_0, i__0 int) int {

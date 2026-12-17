@@ -3,15 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("NextPass")]
-extern fn next_pass(h: Host) -> string;
-
-#[go_method("Step")]
-extern fn run_pass(h: Host, generation: isize, name: string) -> isize;
-
-#[go_method("CheckGeneration")]
-extern fn check_generation(h: Host, generation: isize) -> ();
-
 // The host owns the pass list, enabling/disabling and instrumentation.
 // Boundaries are required passes, so skipping optimizations under -N
 // changes neither the signatures below nor the established guarantees.

@@ -65,7 +65,5 @@ func (v *Value) PassPhiBool(op int, x, y *Value) {
 func (v *Value) PassConvert(b *Block, rev int) { convertPhi(b, v, rev) }
 func (b *Block) PassParent(p *Block) bool      { return b.Func.Sdom().Parent(b) == p }
 
-type GoMLPhiLCA = lcaRange
-
-func (h *GoMLHost) PassLCA() *GoMLPhiLCA    { return makeLCArange(h.f) }
+func (h *GoMLHost) PassLCA() *lcaRange      { return makeLCArange(h.f) }
 func (l *lcaRange) Find(a, b *Block) *Block { return l.find(a, b) }

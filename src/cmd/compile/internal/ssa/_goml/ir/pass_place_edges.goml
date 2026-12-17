@@ -3,35 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
-#[go_method("PlaceValue")]
-extern fn place_value(h: Host, id: isize) -> (isize, isize, isize, isize, Ty, isize);
-
-#[go_method("PlaceLink")]
-extern fn place_link(h: Host, p: isize, pi: isize, s: isize, si: isize) -> ();
-
-#[go_method("PlaceNewPlain")]
-extern fn place_new_plain(h: Host, p: isize) -> isize;
-
-#[go_method("PlaceDropPred")]
-extern fn place_drop_pred(h: Host, b: isize, phi: isize, i: isize) -> ();
-
-#[go_method("PlaceStatement")]
-extern fn place_statement(h: Host, b: isize, s: isize) -> ();
-
-#[go_method("PlacePrepend")]
-extern fn place_prepend(h: Host, b: isize, s: isize, values: Slice[isize]) -> ();
-
-#[go_method("PlaceSetArg")]
-extern fn place_set_arg(h: Host, v: isize, i: isize, a: isize) -> ();
-
-#[go_method("PlaceAddArg")]
-extern fn place_add_arg(h: Host, v: isize, a: isize) -> ();
-
-#[go_method("PlaceResetArgs")]
-extern fn place_reset_args(h: Host, v: isize) -> ();
-
 fn place_op(h: Host, v: isize) -> isize {
     let (_, op, _, _, _, _) = place_value(h, v);
     op

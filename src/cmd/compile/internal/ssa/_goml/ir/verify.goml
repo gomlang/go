@@ -3,12 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("CheckDeadInvalid")]
-extern fn check_dead_invalid(h: Host) -> ();
-
-#[go_method("State")]
-extern fn state(h: Host, stage: string) -> (bool, bool, bool);
-
 fn verify_value(h: Host, g: Graph, v: RawValue, facts: isize) -> () {
     let b = v.block.index;
     let id = v.id.index;
@@ -59,21 +53,6 @@ fn verify_value(h: Host, g: Graph, v: RawValue, facts: isize) -> () {
         reject(h, b, id, "flags phi after flag allocation");
     }
 }
-
-#[go_method("IsComplex")]
-extern fn is_complex(t: Ty) -> bool;
-
-#[go_method("IsString")]
-extern fn is_string(t: Ty) -> bool;
-
-#[go_method("IsSlice")]
-extern fn is_slice(t: Ty) -> bool;
-
-#[go_method("IsInterface")]
-extern fn is_interface(t: Ty) -> bool;
-
-#[go_method("ClobbersFlags")]
-extern fn clobbers_flags(h: Host, id: isize) -> bool;
 
 // The allocator can regenerate a flags value without reconnecting the
 // original def-use edges. Check availability of the physical resource,
@@ -152,15 +131,6 @@ fn verify_stage(h: Host, g: Graph, stage: string, facts: isize) -> () {
         verify_flags(h, g);
     }
 }
-
-#[go_method("DumpHeader")]
-extern fn dump_header(h: Host, gen: isize) -> ();
-
-#[go_method("DumpBlock")]
-extern fn dump_block(h: Host, b: isize) -> ();
-
-#[go_method("DumpValue")]
-extern fn dump_value(h: Host, v: isize) -> ();
 
 fn dump_graph(h: Host, g: Graph) -> () {
     dump_header(h, g.generation);

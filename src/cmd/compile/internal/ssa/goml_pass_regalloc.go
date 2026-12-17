@@ -60,7 +60,6 @@ func (r *GoMLRegAllocator) Begin(b *Block) {
 		s.printUseDistances(b)
 	}
 }
-func (r *GoMLRegAllocator) Kill(v *Value) { r.live.remove(v.ID) }
 func (r *GoMLRegAllocator) Call() {
 	r.live.clear()
 	for _, id := range [2]ID{r.s.sp, r.s.sb} {
@@ -82,28 +81,16 @@ func (r *GoMLRegAllocator) NextCall(i, next int) {
 	}
 }
 func (b *Block) PassResize(n int) { b.Values = b.Values[:n] }
-func (r *GoMLRegAllocator) Inherit(p *Block) {
-	s := r.s
-	s.setState(s.endRegs[p.ID])
-}
 func (r *GoMLRegAllocator) PredInfo(b *Block) (int, int, bool) {
 	return int(r.s.blockOrder[b.ID]), len(r.s.spillLive[b.ID]), b.likelyBranch()
 }
-func (r *GoMLRegAllocator) StartMerge(b, p *Block) { r.s.beginMerge(b, p) }
-func (r *GoMLRegAllocator) Needs(v *Value) bool    { return r.s.values[v.ID].needReg }
-func (r *GoMLRegAllocator) Copy(p *Block, v *Value, src, dst int) {
-	r.s.preserveMergeInput(p, v, register(src), register(dst))
-}
-func (r *GoMLRegAllocator) FromEdge(p *Block, v *Value) uint64 {
+func (r *GoMLRegAllocator) FromEdge(p *Block, v *Value) regMask {
 	for _, e := range r.s.endRegs[p.ID] {
 		if e.v == r.s.orig[v.ID] {
 			return 1 << e.r
 		}
 	}
 	return 0
-}
-func (r *GoMLRegAllocator) SaveStart(b *Block, used uint64) {
-	r.s.snapshotMergeRegs(b, regMask(used))
 }
 
 func (r *GoMLRegAllocator) Preferences(b *Block, n int) {

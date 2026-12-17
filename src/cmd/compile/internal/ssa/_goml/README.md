@@ -52,7 +52,7 @@ and native checks. Missing implementations fail closed.
 [TestGoMLPassCoverage](../goml_pass_test.go) covers experimental passes
 even when they are disabled on the test host.
 
-The private [live views](ir/pass_live.goml) support creating and moving
+The private [live views](ir/bindings_generated.goml) support creating and moving
 nodes during a pass. Across passes the typed snapshots retain their
 generation checks. [Rewriting](ir/pass_rewrite.goml) drives generated
 Go matchers to a fixed point. [CSE](ir/pass_cse.goml) refines partitions,
@@ -64,11 +64,16 @@ shared helpers can have bugs common to both paths.
 
 Only the IR package declares the fields it uses on live Go objects.
 `Value.Args` is a read-only slice of pointers. Replace operands through
-`SetArg` to maintain use counts. The [opcode generator](genops.go) emits
-`extern const` declarations for the live comparisons and matches. The
-numeric opcode and block tables serve snapshot encoding and replay.
-The allocator reads the native `regMask` fields and calls `assignReg` and
-`freeReg` on the same `*regAllocState` that the Go backend uses.
+`SetArg` to maintain use counts. The [manifest](goml.toml) selects the
+Go fields, methods, functions and constants for `goml bind-go`.
+[genops.go](genops.go) emits the numeric opcode and block tables used by
+snapshot encoding and replay.
+
+The allocator uses Go's `register`, `regMask` and `ID` types for register
+numbers, masks and SSA indices. `RegNone` binds the Go constant
+`noRegister`. The allocator reads the register file and value state
+directly, then calls `assignReg` and `freeReg` on the same `*regAllocState`
+that the Go backend uses.
 
 ### Register allocation
 
@@ -373,10 +378,12 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 ## Regeneration and tests
 
-Use the checkout's Go toolchain and a GoML build supporting in-package exports. The
-first generator reads opGen.go and the architecture definitions. The
-second command runs `goml export-go --in-package _goml` with the
-[target package](goml.toml). Production roots in [main.goml](main.goml)
+Use the checkout's Go toolchain and a GoML build supporting in-package
+exports and binding generation. The first generator reads opGen.go and
+the architecture definitions. Then `goml bind-go` updates the declarations
+in [bindings_generated.goml](ir/bindings_generated.goml) before
+`goml export-go` builds the host package. Edit the [binding selection](goml.toml)
+when a pass needs more of the Go API. Production roots in [main.goml](main.goml)
 use `go_local`. The interpreter and pass coverage probe use
 `go_local_test` so their private dependencies stay in
 `goml_generated_test.go`. Keep both files and the ownership manifest
@@ -386,6 +393,7 @@ together when regenerating.
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
 go generate -run goml cmd/compile/internal/ssa
+goml bind-go --project src/cmd/compile/internal/ssa/_goml --in-package --check
 (cd src/cmd/compile/internal/ssa/_goml && goml check --verify-go)
 go install cmd/compile
 go test -count=1 -run '^TestGoML' cmd/compile/internal/ssa cmd/compile/internal/test

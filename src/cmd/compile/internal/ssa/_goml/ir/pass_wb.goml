@@ -5,47 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLBarrier")]
-extern type BarrierStateData;
-
-type BarrierState = ffi::Ptr[BarrierStateData];
-
-#[go_method("PassBarrier")]
-extern fn barrier_state(h: Host) -> BarrierState;
-
-#[go_method("Selector")]
-extern fn record_selector(s: BarrierState, v: LiveValue) -> ();
-
-#[go_method("Compute")]
-extern fn compute_zeroes(s: BarrierState) -> ();
-
-#[go_method("PointerWrite")]
-extern fn pointer_write(s: BarrierState, v: LiveValue) -> (bool, i64, i64);
-
-#[go_method("ZeroMask")]
-extern fn zero_mask(s: BarrierState, mem: LiveValue, base: LiveValue) -> u64;
-
-#[go_ffi("cmd/compile/internal/ssa", "IsReadOnlyGlobalAddr")]
-extern fn readonly_address(v: LiveValue) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssa", "IsStackAddr")]
-extern fn stack_address(v: LiveValue) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssa", "IsGlobalAddr")]
-extern fn global_address(v: LiveValue) -> bool;
-
-#[go_method("Mark")]
-extern fn mark_barrier(s: BarrierState, v: LiveValue, op: isize) -> ();
-
-#[go_method("Order")]
-extern fn order_stores(s: BarrierState, b: LiveBlock) -> ();
-
-#[go_method("Emit")]
-extern fn emit_barrier(s: BarrierState, b: LiveBlock, start: isize, end: isize) -> ();
-
-#[go_method("Close")]
-extern fn barrier_close(s: BarrierState) -> ();
-
 // A zero fact covers at most the first 64 pointer-sized words of
 // one object and only applies to the memory version that produced it.
 

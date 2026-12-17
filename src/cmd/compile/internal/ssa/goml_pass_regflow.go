@@ -18,10 +18,6 @@ type GoMLRegFlow struct {
 	headers    map[*loop][]liveInfo
 }
 
-type GoMLFlowSet = sparseMapPos
-type GoMLFlowLoop = loop
-type GoMLFlowEntry = liveInfo
-
 func (r *GoMLRegAllocator) FlowInit() *GoMLRegFlow {
 	s := r.s
 	f := s.f
@@ -39,7 +35,6 @@ func (p *GoMLRegFlow) FlowData() ([]*Block, int, bool, int32, src.XPos) {
 	return p.s.f.postorder(), p.s.f.NumBlocks(), p.s.loopnest.hasIrreducible, unlikelyDistance, src.NoXPos
 }
 
-func (p *GoMLRegFlow) FlowSets() (*GoMLFlowSet, *GoMLFlowSet) { return p.live, p.temp }
 func (p *GoMLRegFlow) FlowEnd() {
 	p.s.f.retSparseMapPos(p.temp)
 	p.s.f.retSparseMapPos(p.live)
@@ -51,49 +46,33 @@ func (p *GoMLRegFlow) FlowDebug(stage string) {
 	}
 }
 
-func (p *GoMLRegFlow) FlowLoops() []*GoMLFlowLoop { return p.s.loopnest.loops }
-func (p *GoMLRegFlow) FlowDepthOrder() []*GoMLFlowLoop {
+func (p *GoMLRegFlow) FlowDepthOrder() []*loop {
 	loops := slices.Clone(p.s.loopnest.loops)
 	slices.SortFunc(loops, func(a, b *loop) int { return cmp.Compare(a.depth, b.depth) })
 	return loops
 }
-func (p *GoMLRegFlow) FlowLoop(b *Block) *GoMLFlowLoop { return p.s.loopnest.b2l[b.ID] }
-func (l *loop) FlowHeader() *Block                     { return l.header }
-func (l *loop) FlowOuter() *GoMLFlowLoop               { return l.outer }
-func (l *loop) FlowDepth() int                         { return int(l.depth) }
-func (l *loop) FlowUnavoidable()                       { l.containsUnavoidableCall = true }
-
-func (b *Block) FlowSucc(i int) (*Block, int)  { e := b.Succs[i]; return e.b, e.i }
-func (b *Block) FlowDistance(dst *Block) int32 { return branchDistance(b, dst) }
-func (p *GoMLRegFlow) FlowRemat(id int) bool   { return p.s.values[id].rematerializeable }
 
 // Snapshot/restore must preserve the dense iteration order. The allocator
 // uses it to break ties between values with equal next-use distances.
-func (p *GoMLRegFlow) FlowLive(b *Block) []GoMLFlowEntry { return p.s.live[b.ID] }
-func (p *GoMLRegFlow) FlowSave(b *Block, m *GoMLFlowSet) {
+func (p *GoMLRegFlow) FlowSave(b *Block, m *sparseMapPos) {
 	p.s.live[b.ID] = updateLive(m, p.s.live[b.ID])
 }
-func (p *GoMLRegFlow) FlowIn(l *GoMLFlowLoop) []GoMLFlowEntry { return p.headers[l] }
-func (p *GoMLRegFlow) FlowSaveIn(l *GoMLFlowLoop, m *GoMLFlowSet) {
+func (p *GoMLRegFlow) FlowIn(l *loop) []liveInfo { return p.headers[l] }
+func (p *GoMLRegFlow) FlowSaveIn(l *loop, m *sparseMapPos) {
 	if p.headers == nil {
 		p.headers = make(map[*loop][]liveInfo)
 	}
 	p.headers[l] = updateLive(m, p.headers[l])
 }
-func (e liveInfo) FlowEntry() (int, int32, src.XPos)          { return int(e.ID), e.dist, e.pos }
-func (m *sparseMapPos) FlowClear()                            { m.clear() }
-func (m *sparseMapPos) FlowSet(id int, d int32, pos src.XPos) { m.set(ID(id), d, pos) }
-func (m *sparseMapPos) FlowGet(id int) (int32, bool)          { return m.get(ID(id)), m.contains(ID(id)) }
-func (m *sparseMapPos) FlowRemove(id int)                     { m.remove(ID(id)) }
-func (m *sparseMapPos) FlowSize() int                         { return m.size() }
-func (m *sparseMapPos) FlowAt(i int) (int, int32, src.XPos) {
+func (m *sparseMapPos) FlowGet(id ID) (int32, bool) { return m.get(id), m.contains(id) }
+func (m *sparseMapPos) FlowAt(i int) (ID, int32, src.XPos) {
 	e := m.contents()[i]
-	return int(e.key), e.val, e.pos
+	return e.key, e.val, e.pos
 }
-func (m *sparseMapPos) FlowAdjust(i int, d int32) int {
+func (m *sparseMapPos) FlowAdjust(i int, d int32) ID {
 	e := &m.contents()[i]
 	e.val += d
-	return int(e.key)
+	return e.key
 }
 
 func (r *GoMLRegAllocator) FlowStartDesired(b *Block) { r.desired.copy(&r.s.desired[b.ID]) }

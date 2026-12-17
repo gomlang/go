@@ -15,7 +15,7 @@ enum EdgeReference {
 
 struct EdgeMove {
     loc: Home,
-    id: isize,
+    id: SSAID,
     reference: EdgeReference,
     pos: Pos,
 }
@@ -31,13 +31,13 @@ fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMov
     let (n_end, n_spill, n_start, no_pos) = edge_reset(e, t.pred, b);
     for i in 0..n_end {
         let (loc, id, c) = edge_end(e, i);
-        edge_set(e, loc, id, c, false, no_pos);
+        e.set(loc, id, c, false, no_pos);
     }
     for i in 0..n_spill {
         let (loc, id, c) = edge_spill(e, i);
         // The spill may dominate all original uses but not this edge.
         if edge_dominates(e, c) {
-            edge_set(e, loc, id, c, false, no_pos);
+            e.set(loc, id, c, false, no_pos);
         }
     }
     pending.truncate(0);
@@ -52,12 +52,7 @@ fn edge_prepare(t: EdgeTransfer, b: LiveBlock, slot: isize, pending: Vec[EdgeMov
         let (loc, allocated) = edge_home(e, v);
         if allocated {
             pending.push(
-                EdgeMove {
-                    loc,
-                    id: (v.Args[slot].ID as isize),
-                    reference: EdgePhi(v, slot),
-                    pos: v.Pos,
-                },
+                EdgeMove { loc, id: v.Args[slot].ID, reference: EdgePhi(v, slot), pos: v.Pos },
             );
         }
     }
@@ -81,7 +76,11 @@ fn edge_splice(d: EdgeMove, c: LiveValue) -> () {
 
 fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
     let e = t.index;
-    let (mask, used, unique, final, remat) = edge_masks(e, ty);
+    let mask = e.s.compatRegs(ty);
+    let used = e.usedRegs;
+    let unique = e.uniqueRegs;
+    let final = e.finalRegs;
+    let remat = e.rematerializeableRegs;
     let mut candidates = reg_except(mask, used);
     if candidates == 0 {
         candidates = reg_except(mask, unique | final);
@@ -93,21 +92,20 @@ fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
         candidates = mask & remat;
     }
     if candidates != 0 {
-        return edge_register(e, (pick_reg(candidates as RegisterMask) as isize))
+        return edge_register(e, pick_reg(candidates))
     }
-    for i in 0..edge_cached_count(e) {
-        let id = edge_cached_id(e, i);
+    for id in e.cachedVals {
         for c in edge_available(e, id) {
             let (loc, _) = edge_home(e, c);
             let (r, _) = edge_location(loc);
-            if r < 0 || (mask & reg_bit(r)) == 0 {
+            if r == RegNone || (mask & reg_bit(r)) == 0 {
                 continue
             }
             if !place_rematerializable(c) {
                 let pos = c.Pos;
-                let saved = edge_new(e, pos, OpStoreReg, c.Type, c);
+                let saved = e.p.NewValue1(pos, LiveOpStoreReg, c.Type, c);
                 let slot = edge_slot(e, c);
-                edge_set(e, slot, id, saved, false, pos);
+                e.set(slot, id, saved, false, pos);
                 if t.trace {
                     edge_trace_spill(e, loc, slot, saved);
                 }
@@ -122,23 +120,23 @@ fn edge_temp(t: EdgeTransfer, ty: Ty) -> Home {
 // Fixed registers retain their original definition. Otherwise prefer the
 // last cached register over the first available stack representative.
 
-fn edge_source(e: EdgeIndex, id: isize, original: LiveValue) -> (LiveValue, bool) {
+fn edge_source(e: EdgeIndex, id: SSAID, original: LiveValue) -> (LiveValue, bool) {
     let mut c: LiveValue = ffi::null();
     let mut in_reg = false;
     if reg_fixed(original) {
         let (loc, allocated) = edge_home(e, original);
         if allocated {
             let (r, _) = edge_location(loc);
-            in_reg = r >= 0;
+            in_reg = r != RegNone;
         }
         return (original, in_reg)
     }
     for copy in edge_available(e, id) {
         let (loc, _) = edge_home(e, copy);
         let (r, _) = edge_location(loc);
-        if ffi::is_nil(c) || r >= 0 {
+        if ffi::is_nil(c) || r != RegNone {
             c = copy;
-            in_reg = r >= 0;
+            in_reg = r != RegNone;
         }
     }
     return (c, in_reg)
@@ -146,8 +144,8 @@ fn edge_source(e: EdgeIndex, id: isize, original: LiveValue) -> (LiveValue, bool
 
 fn edge_to_register(
     t: EdgeTransfer,
-    id: isize,
-    dst: isize,
+    id: SSAID,
+    dst: Register,
     pos: Pos,
     v: LiveValue,
     remat: bool,
@@ -157,30 +155,30 @@ fn edge_to_register(
     let e = t.index;
     if !remat {
         let op = if in_reg {
-            OpCopy
+            LiveOpCopy
         } else {
-            OpLoadReg
+            LiveOpLoadReg
         };
-        return edge_new(e, pos, op, c.Type, c)
+        return e.p.NewValue1(pos, op, c.Type, c)
     }
     // The instruction may not be able to write directly to this register.
     // Reuse an existing register or materialize into a temporary first.
-    if (edge_outputs(e, v) & reg_bit(dst)) != 0 {
+    if (e.s.regspec(v).outputs[0].regs & reg_bit(dst)) != 0 {
         return place_copy_into(v, t.pred)
     }
     if in_reg {
-        return edge_new(e, pos, OpCopy, c.Type, c)
+        return e.p.NewValue1(pos, LiveOpCopy, c.Type, c)
     }
     let x = place_copy_into(v, t.pred);
     let tmp = edge_temp(t, x.Type);
-    edge_erase(e, tmp);
-    edge_set(e, tmp, id, x, false, pos);
-    edge_new(e, pos, OpCopy, x.Type, x)
+    e.erase(tmp);
+    e.set(tmp, id, x, false, pos);
+    e.p.NewValue1(pos, LiveOpCopy, x.Type, x)
 }
 
 fn edge_to_stack(
     t: EdgeTransfer,
-    id: isize,
+    id: SSAID,
     slot_type: Ty,
     pos: Pos,
     v: LiveValue,
@@ -197,16 +195,16 @@ fn edge_to_stack(
             c.Type
         };
         let tmp = edge_temp(t, ty);
-        edge_erase(e, tmp);
+        e.erase(tmp);
         x = if remat {
-            edge_materialize(e, v, pos)
+            v.copyIntoWithXPos(e.p, pos)
         } else {
-            edge_new(e, pos, OpLoadReg, ty, c)
+            e.p.NewValue1(pos, LiveOpLoadReg, ty, c)
         };
-        edge_set(e, tmp, id, x, false, pos);
+        e.set(tmp, id, x, false, pos);
     }
     // A removed narrowing conversion can make x wider than the slot.
-    edge_new(e, pos, OpStoreReg, slot_type, x)
+    e.p.NewValue1(pos, LiveOpStoreReg, slot_type, x)
 }
 
 fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
@@ -220,12 +218,14 @@ fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
         return true
     }
     if edge_available(e, old).len() == 1 {
-        let (occupant, remat) = edge_original(e, old);
+        let occupant = e.s.orig[old];
+        let remat = e.s.values[old].rematerializeable;
         if !remat && !reg_fixed(occupant) {
             return false
         }
     }
-    let (v, remat) = edge_original(e, d.id);
+    let v = e.s.orig[d.id];
+    let remat = e.s.values[d.id].rematerializeable;
     let (c, in_reg) = edge_source(e, d.id, v);
     if t.trace {
         edge_trace_move(e, d.loc, d.id, c);
@@ -233,16 +233,16 @@ fn edge_try_move(t: EdgeTransfer, d: EdgeMove) -> bool {
     let (dst, slot_type) = edge_location(d.loc);
     // Erase the destination before picking any temporary. If a stack slot
     // and a register held the last two copies, that register is now unique.
-    edge_erase(e, d.loc);
+    e.erase(d.loc);
     if ffi::is_nil(c) && !remat {
         edge_no_source(e, v);
     }
-    let x = if dst >= 0 {
+    let x = if dst != RegNone {
         edge_to_register(t, d.id, dst, pos, v, remat, c, in_reg)
     } else {
         edge_to_stack(t, d.id, slot_type, pos, v, remat, c, in_reg)
     };
-    edge_set(e, d.loc, d.id, x, true, pos);
+    e.set(d.loc, d.id, x, true, pos);
     if x.Op == LiveOpLoadReg {
         edge_check_load(e, d.loc, x, false);
     }
@@ -260,17 +260,17 @@ fn edge_break_cycle(t: EdgeTransfer, d: EdgeMove) -> () {
     if t.trace {
         edge_trace_cycle(e, d.loc, id, c);
     }
-    edge_erase(e, tmp);
+    e.erase(tmp);
     let pos = edge_position(d.pos);
     let (r, _) = edge_location(d.loc);
-    let op = if r >= 0 {
-        OpCopy
+    let op = if r != RegNone {
+        LiveOpCopy
     } else {
-        OpLoadReg
+        LiveOpLoadReg
     };
-    let x = edge_new(e, pos, op, c.Type, c);
-    edge_set(e, tmp, id, x, false, pos);
-    if op == OpLoadReg {
+    let x = e.p.NewValue1(pos, op, c.Type, c);
+    e.set(tmp, id, x, false, pos);
+    if op == LiveOpLoadReg {
         edge_check_load(e, tmp, x, true);
     }
 }

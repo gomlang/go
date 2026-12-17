@@ -3,33 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("RewriteTernConfig")]
-extern fn tern_config(h: Host) -> (bool, bool, isize, isize, isize, isize, isize, isize);
-
-#[go_method("RewriteTernNode")]
-extern fn tern_node(h: Host, id: isize) -> LiveValue;
-
-#[go_method("RewriteLogical")]
-extern fn tern_classify(v: LiveValue) -> isize;
-
-#[go_method("RewriteCanTern")]
-extern fn tern_available(v: LiveValue) -> bool;
-
-#[go_method("RewriteTruthTable")]
-extern fn tern_replace(v: LiveValue, vars: Slice[LiveValue], table: u8) -> ();
-
-#[go_method("RewriteTraceTern")]
-extern fn tern_trace(v: LiveValue, tag: isize, root: bool) -> ();
-
-#[go_method("RewriteTraceCombine")]
-extern fn tern_trace_combine(
-    v: LiveValue,
-    a: Slice[LiveValue],
-    b: Slice[LiveValue],
-    result: Slice[LiveValue],
-    ok: bool,
-) -> ();
-
 struct LogicTree {
     tags: Vec[isize],
     interior: isize,

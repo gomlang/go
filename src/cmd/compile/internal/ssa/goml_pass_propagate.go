@@ -4,9 +4,7 @@
 
 package ssa
 
-type GoMLSCCP = worklist
-
-func (h *GoMLHost) PassPropagation() *GoMLSCCP {
+func (h *GoMLHost) PassPropagation() *worklist {
 	f := h.f
 	t := &worklist{
 		f:            f,

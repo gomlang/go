@@ -3,30 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
-#[go_type("cmd/compile/internal/ssa", "GoMLHost")]
-pub extern struct GoHost {
-    f: LiveFunc,
-    mode: isize,
-}
-
-pub type Host = ffi::Ptr[GoHost];
-
-#[go_type("cmd/compile/internal/types", "Type")]
-extern type GoType;
-
-type Ty = ffi::Ptr[GoType];
-
-#[go_type("cmd/internal/src", "XPos")]
-extern type Pos;
-
-#[go_type("cmd/compile/internal/ssa", "Aux")]
-extern type Aux;
-
-#[go_type("cmd/compile/internal/ssa", "Location")]
-extern type Home;
-
 struct ValueId {
     index: isize,
 }
@@ -162,6 +138,3 @@ pub struct FinalFunction {
     instructions: Vec[Option[AllocatedInstruction]],
     allocation: Allocation,
 }
-
-#[go_method("Reject")]
-extern fn reject(h: Host, block: isize, value: isize, rule: string) -> ();

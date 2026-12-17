@@ -5,18 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("SchedClobber")]
-extern fn sched_clobber(v: LiveValue) -> bool;
-
-#[go_method("SchedSplit")]
-extern fn sched_split(v: LiveValue) -> bool;
-
-#[go_method("SchedCopyFlags")]
-extern fn sched_copy_flags(v: LiveValue, b: LiveBlock) -> LiveValue;
-
-#[go_method("SchedLiveOut")]
-extern fn sched_live_out(b: LiveBlock, live: bool) -> ();
-
 // The single flags register is a physical resource. Keep the identity
 // of the original definition even after inserting a recomputation.
 

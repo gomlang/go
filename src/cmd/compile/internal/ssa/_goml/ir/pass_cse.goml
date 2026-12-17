@@ -5,20 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLZeroTable")]
-extern type ZeroTableData;
-
-type ZeroTable = ffi::Ptr[ZeroTableData];
-
-#[go_method("PassZeroTable")]
-extern fn zero_table(h: Host) -> ZeroTable;
-
-#[go_method("Find")]
-extern fn find_zero(s: ZeroTable, v: LiveValue, create: bool) -> LiveValue;
-
-#[go_method("PassMoveToEntry")]
-extern fn move_to_entry(b: LiveBlock, i: isize) -> ();
-
 fn pass_zcse(h: Host) -> () {
     let table = zero_table(h);
     let entry = (h.f.Entry.ID as isize);
@@ -48,50 +34,6 @@ fn pass_zcse(h: Host) -> () {
         }
     }
 }
-
-#[go_type("cmd/compile/internal/ssa", "GoMLClasses")]
-extern type ClassesData;
-
-type Classes = ffi::Ptr[ClassesData];
-
-#[go_method("PassClasses")]
-extern fn classes_new(h: Host) -> Classes;
-
-#[go_method("Include")]
-extern fn class_include(s: Classes, v: LiveValue) -> ();
-
-#[go_method("Partition")]
-extern fn class_partition(s: Classes) -> isize;
-
-#[go_method("Group")]
-extern fn class_group(s: Classes, i: isize) -> Slice[LiveValue];
-
-#[go_method("Reorder")]
-extern fn class_reorder(s: Classes, i: isize, ids: Slice[isize]) -> ();
-
-#[go_method("Remove")]
-extern fn class_remove(s: Classes, i: isize) -> ();
-
-#[go_method("Append")]
-extern fn class_append(s: Classes, e: Slice[LiveValue], first: isize, limit: isize) -> ();
-
-#[go_method("DomOrder")]
-extern fn class_dom_order(s: Classes, i: isize) -> ();
-
-#[go_method("PassAncestor")]
-extern fn ancestor(a: LiveBlock, b: LiveBlock) -> bool;
-
-#[go_method("PassSwap")]
-extern fn swap_binary(v: LiveValue) -> ();
-
-#[go_method("PassRelink")]
-extern fn relink(v: LiveValue, i: isize, x: LiveValue) -> ();
-
-#[go_method("ReplaceControl")]
-extern fn replace_control(b: LiveBlock, i: isize, x: LiveValue) -> ();
-
-#[go_method("Finish")]
-extern fn class_finish(s: Classes, rewrites: i64) -> ();
 
 fn equal_inputs(ids: Vec[isize], v: LiveValue, w: LiveValue) -> bool {
     let a = v.Args;
@@ -209,7 +151,7 @@ fn pass_cse(h: Host) -> () {
         for i in 0..cs.len() {
             let x = subst[cs[i].ID as isize];
             if !ffi::is_nil(x) && cs[i].Op != LiveOpNilCheck {
-                replace_control(b, i, x);
+                rw_replace_control(b, i, x);
             }
         }
     }

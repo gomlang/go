@@ -3,91 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
-#[go_type("cmd/compile/internal/ssa", "GoMLRegAllocator")]
-extern struct RegAllocatorData {
-    s: RegState,
-}
-
-#[go_local_type("cmd/compile/internal/ssa", "register")]
-extern type Register: u8;
-
-#[go_local_type("cmd/compile/internal/ssa", "regMask")]
-extern type RegisterMask: u64;
-
-#[go_local_type("cmd/compile/internal/ssa", "regAllocState")]
-extern struct RegStateData {
-    f: LiveFunc,
-    SPReg: Register,
-    SBReg: Register,
-    ZeroIntReg: Register,
-    allocatable: RegisterMask,
-    used: RegisterMask,
-    mut nospill: RegisterMask,
-    mut tmpused: RegisterMask,
-    mut usedSinceBlockStart: RegisterMask,
-    curBlock: LiveBlock,
-    visitOrder: Slice[LiveBlock],
-}
-
-type RegState = ffi::Ptr[RegStateData];
-
-extern impl RegState {
-    fn initBlocks(self) -> ();
-
-    fn freeReg(self, r: Register) -> ();
-
-    fn freeRegs(self, mask: RegisterMask) -> ();
-
-    fn assignReg(self, r: Register, value: LiveValue, copy: LiveValue) -> ();
-
-    fn setOrig(self, copy: LiveValue, value: LiveValue) -> ();
-
-    fn compatRegs(self, ty: Ty) -> RegisterMask;
-}
-
-#[go_local_ffi("cmd/compile/internal/ssa", "pickReg")]
-extern fn pick_reg(mask: RegisterMask) -> Register;
-
-type RegAllocator = ffi::Ptr[RegAllocatorData];
-
-#[go_method("PassRegisters")]
-extern fn reg_new(h: Host) -> RegAllocator;
-
-#[go_method("Begin")]
-extern fn reg_begin(s: RegAllocator, b: LiveBlock) -> ();
-
-#[go_method("Kill")]
-extern fn reg_kill(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("Call")]
-extern fn reg_call(s: RegAllocator) -> ();
-
-#[go_method("Use")]
-extern fn reg_use(s: RegAllocator, v: LiveValue, index: isize, pos: Pos) -> ();
-
-#[go_method("NextCall")]
-extern fn reg_next(s: RegAllocator, i: isize, next: isize) -> ();
-
-#[go_method("PassResize")]
-extern fn reg_resize(b: LiveBlock, n: isize) -> ();
-
-#[go_method("Inherit")]
-extern fn reg_inherit(s: RegAllocator, p: LiveBlock) -> ();
-
-#[go_method("Preferences")]
-extern fn reg_preferences(s: RegAllocator, b: LiveBlock, n: isize) -> ();
-
-#[go_method("Copies")]
-extern fn reg_copies(s: RegAllocator) -> Slice[LiveValue];
-
-#[go_method("Erase")]
-extern fn reg_erase(s: RegAllocator, v: LiveValue) -> ();
-
-#[go_method("Close")]
-extern fn reg_close(s: RegAllocator) -> ();
-
 // Uses after the block and the controls are pseudo-uses. Walking backwards
 // puts the nearest use at the front of each list. A call kills all
 // register candidates except the dedicated base and stack pointers.
@@ -102,7 +17,7 @@ fn reg_liveness(s: RegAllocator, b: LiveBlock) -> () {
     for k in 0..vs.len() {
         let i = vs.len() - 1 - k;
         let v = vs[i];
-        reg_kill(s, v);
+        s.live.remove(v.ID);
         if v.Op != LiveOpPhi {
             let (_, call, _, _) = op_effects((v.Op as isize));
             if call {
@@ -124,12 +39,12 @@ fn pass_regalloc(h: Host) -> () {
     if reg_wasm(s) {
         reg_wasm_stack(h, s);
     }
-    let entry = (h.f.Entry.ID as isize);
-    if entry != (h.f.Blocks[0].ID as isize) {
-        reject(h, entry, -1, "entry block must be first");
+    let entry = h.f.Entry.ID;
+    if entry != h.f.Blocks[0].ID {
+        reject(h, entry as isize, -1, "entry block must be first");
     }
     let phis: Vec[LiveValue] = Vec::new();
-    let regs: Vec[isize] = Vec::new();
+    let regs: Vec[Register] = Vec::new();
     let body: Vec[LiveValue] = Vec::new();
     let saved: Vec[LiveValue] = Vec::new();
     for b in s.s.visitOrder {
@@ -147,13 +62,13 @@ fn pass_regalloc(h: Host) -> () {
             }
         }
         reg_resize(b, 0);
-        if (b.ID as isize) == entry || b.Preds.len() == 1 {
+        if b.ID == entry || b.Preds.len() == 1 {
             if phis.len() != 0 {
                 reject(h, (b.ID as isize), -1, "phi without a merge");
             }
-            if (b.ID as isize) != entry {
+            if b.ID != entry {
                 let (p, _) = pred_at(b, 0);
-                reg_inherit(s, p);
+                s.s.setState(s.s.endRegs[p.ID]);
                 reg_prune(s, 0);
             }
         } else {

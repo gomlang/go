@@ -14,7 +14,6 @@ import (
 func (h *GoMLHost) RewriteNames() []*LocalSlot         { return h.f.Names }
 func (h *GoMLHost) RewriteNamed(s *LocalSlot) []*Value { return h.f.NamedValues[*s] }
 func (b *Block) RewriteValues() []*Value               { return b.Values }
-func (v *Value) RewriteRemovable() bool                { return v.removeable() }
 func (v *Value) RewriteSame(w *Value) bool             { return v == w }
 func (v *Value) RewriteReset(op int)                   { v.reset(Op(op)) }
 func (v *Value) RewritePhiCopy(w *Value) {

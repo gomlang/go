@@ -3,40 +3,20 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
 // Merge registers are chosen in predecessor order. Reuse an incoming
 // register before considering a free register, preferring a match on a
 // different edge when the primary predecessor cannot supply one.
 
-#[go_method("PredInfo")]
-extern fn reg_pred_info(s: RegAllocator, b: LiveBlock) -> (isize, isize, bool);
-
-#[go_method("StartMerge")]
-extern fn reg_start_merge(s: RegAllocator, b: LiveBlock, p: LiveBlock) -> ();
-
-#[go_method("Needs")]
-extern fn reg_needs(s: RegAllocator, v: LiveValue) -> bool;
-
-#[go_method("Copy")]
-extern fn reg_copy(s: RegAllocator, p: LiveBlock, v: LiveValue, src: isize, dst: isize) -> ();
-
-#[go_method("FromEdge")]
-extern fn reg_edge_mask(s: RegAllocator, p: LiveBlock, v: LiveValue) -> u64;
-
-#[go_method("SaveStart")]
-extern fn reg_save_start(s: RegAllocator, b: LiveBlock, used: u64) -> ();
-
-fn reg_available(s: RegAllocator, v: LiveValue) -> u64 {
-    (s.s.compatRegs(v.Type) & ~s.s.used) as u64
+fn reg_available(s: RegAllocator, v: LiveValue) -> RegisterMask {
+    (s.s.compatRegs(v.Type) & ~s.s.used)
 }
 
-fn reg_prune(s: RegAllocator, keep: u64) -> () {
-    let mut mask = reg_except((s.s.used as u64), keep);
+fn reg_prune(s: RegAllocator, keep: RegisterMask) -> () {
+    let mut mask = reg_except(s.s.used, keep);
     while mask != 0 {
-        let n = (pick_reg(mask as RegisterMask) as isize);
-        if !reg_live(s, reg_resident(s, n)) {
-            s.s.freeReg(n as Register);
+        let n = pick_reg(mask);
+        if !s.live.contains(s.s.regs[n].v.ID) {
+            s.s.freeReg(n);
         }
         mask = mask & (mask - 1);
     }
@@ -68,18 +48,18 @@ fn reg_primary(h: Host, s: RegAllocator, b: LiveBlock) -> isize {
     best
 }
 
-fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs: Vec[isize]) -> () {
+fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs: Vec[Register]) -> () {
     let idx = reg_primary(h, s, b);
     let (primary, _) = pred_at(b, idx);
-    reg_start_merge(s, b, primary);
+    s.s.beginMerge(b, primary);
     regs.truncate(0);
-    let mut used: u64 = 0;
+    let mut used: RegisterMask = 0;
     for v in phis {
-        let mut r = -1;
-        if reg_needs(s, v) {
-            let mask = reg_except(reg_held(s, v.Args[idx]) & (s.s.allocatable as u64), used);
+        let mut r = RegNone;
+        if s.s.values[v.ID].needReg {
+            let mask = reg_except(s.s.values[v.Args[idx].ID].regs & s.s.allocatable, used);
             if mask != 0 {
-                r = (pick_reg(mask as RegisterMask) as isize);
+                r = pick_reg(mask);
                 used = used | reg_bit(r);
             }
         }
@@ -87,23 +67,24 @@ fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs:
     }
     for i in 0..phis.len() {
         let r = regs[i];
-        if r < 0 {
+        if r == RegNone {
             continue
         }
         let a = phis[i].Args[idx];
         // If this is the only copy and the input remains live after
         // the merge, save it before the phi takes its register.
-        if reg_live(s, a) && !reg_remat(s, a) && reg_single(reg_held(s, a)) {
+        if s.live.contains(a.ID) && !s.s.values[a.ID].rematerializeable
+            && reg_single(s.s.values[a.ID].regs) {
             let mask = reg_except(reg_available(s, a), used);
             if mask != 0 {
-                reg_copy(s, primary, a, r, (pick_reg(mask as RegisterMask) as isize));
+                s.s.preserveMergeInput(primary, a, r, pick_reg(mask));
             }
         }
-        s.s.freeReg(r as Register);
+        s.s.freeReg(r);
     }
     for i in 0..phis.len() {
         let v = phis[i];
-        if regs[i] >= 0 || !reg_needs(s, v) {
+        if regs[i] != RegNone || !s.s.values[v.ID].needReg {
             continue
         }
         let mut mask = reg_except(reg_available(s, v), used);
@@ -119,7 +100,7 @@ fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs:
             }
         }
         if mask != 0 {
-            let r = (pick_reg(mask as RegisterMask) as isize);
+            let r = pick_reg(mask);
             regs[i] = r;
             used = used | reg_bit(r);
         }
@@ -127,14 +108,14 @@ fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs:
     for i in 0..phis.len() {
         let v = phis[i];
         sched_emit(b, v);
-        if reg_needs(s, v) {
-            if regs[i] < 0 {
+        if s.s.values[v.ID].needReg {
+            if regs[i] == RegNone {
                 reg_stack_arg(s, v);
             } else {
-                s.s.assignReg(regs[i] as Register, v, v);
+                s.s.assignReg(regs[i], v, v);
             }
         }
     }
     reg_prune(s, used);
-    reg_save_start(s, b, used);
+    s.s.snapshotMergeRegs(b, used);
 }

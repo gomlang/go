@@ -3,17 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-use std::ffi;
-
-#[go_method("PassWidenLoads")]
-extern fn widen_loads(v: LiveValue, width: i64) -> bool;
-
-#[go_method("PassWidenStores")]
-extern fn widen_stores(v: LiveValue) -> ();
-
-#[go_method("PassStoreSize")]
-extern fn store_size(v: LiveValue) -> i64;
-
 fn or_width(op: isize, reg: i64) -> i64 {
     match op {
         OpOr16 => 2,

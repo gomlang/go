@@ -5,47 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLLines")]
-extern type LineTableData;
-
-type LineTable = ffi::Ptr[LineTableData];
-
-#[go_method("PassLines")]
-extern fn new_lines(h: Host) -> LineTable;
-
-#[go_method("SameFileAndLine")]
-extern fn same_line(a: Pos, b: Pos) -> bool;
-
-#[go_method("Note")]
-extern fn note_position(s: LineTable, p: Pos) -> bool;
-
-#[go_method("End")]
-extern fn end_line(s: LineTable, b: LiveBlock) -> Pos;
-
-#[go_method("Save")]
-extern fn record_end(s: LineTable, b: LiveBlock, p: Pos, inherit: bool) -> ();
-
-#[go_method("MarkBlock")]
-extern fn mark_block(s: LineTable, b: LiveBlock, previous: Pos, empty: bool) -> Pos;
-
-#[go_method("MarkValue")]
-extern fn mark_value(s: LineTable, v: LiveValue, previous: Pos, pred: LiveBlock, first: bool) -> ();
-
-#[go_method("PassDefault")]
-extern fn default_stmt(v: LiveValue) -> ();
-
-#[go_method("PassNext")]
-extern fn next_statement(b: LiveBlock, i: isize) -> isize;
-
-#[go_method("NoPos")]
-extern fn no_position(s: LineTable) -> Pos;
-
-#[go_method("Missing")]
-extern fn missing_pos(s: LineTable, p: Pos) -> bool;
-
-#[go_method("Finish")]
-extern fn lines_finish(s: LineTable) -> ();
-
 fn pass_lines(h: Host) -> () {
     let s = new_lines(h);
     let order = h.f.postorder();

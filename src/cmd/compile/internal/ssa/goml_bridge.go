@@ -13,6 +13,7 @@ import (
 )
 
 //go:generate go run _goml/genops.go
+//go:generate goml bind-go --project _goml --in-package
 //go:generate goml export-go --in-package _goml
 
 // GoMLHost is owned by one invocation of Compile. The graph contains IDs,

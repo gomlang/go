@@ -48,7 +48,6 @@ func (r *GoMLRegAllocator) StackBegin() (*GoMLStack, int, int, bool) {
 	s.live = make([][]ID, nb)
 	return &GoMLStack{stackAllocState: s, set: f.newSparseSet(n)}, n, nb, debug
 }
-func (s *GoMLStack) StackNamedSlots() []*LocalSlot           { return s.f.Names }
 func (s *GoMLStack) StackNamedDefs(name *LocalSlot) []*Value { return s.f.NamedValues[*name] }
 func (s *GoMLStack) StackHasHome(v *Value) bool              { return s.f.getHome(v.ID) != nil }
 func (s *GoMLStack) StackDefine(v *Value, need, arg bool) {
@@ -58,36 +57,22 @@ func (s *GoMLStack) StackDefine(v *Value, need, arg bool) {
 		fmt.Printf("%s needs a stack slot\n", v)
 	}
 }
-func (s *GoMLStack) StackStore(id int, v *Value)         { s.values[id].spill = v }
-func (s *GoMLStack) StackSpilled(id int) *Value          { return s.values[id].spill }
-func (s *GoMLStack) StackNeed(id int) bool               { return s.values[id].needSlot }
-func (s *GoMLStack) StackArg(id int) bool                { return s.values[id].isArg }
-func (s *GoMLStack) StackDefBlock(id int) int            { return int(s.values[id].defBlock) }
-func (r *GoMLRegAllocator) StackOutgoing(b *Block) []ID  { return r.s.spillLive[b.ID] }
-func (s *GoMLStack) StackUse(id int, b *Block, out bool) { s.values[id].addUseBlock(b, out) }
-func (s *GoMLStack) StackUseCount(id int) int            { return len(s.values[id].useBlocks) }
-func (s *GoMLStack) StackUseAt(id, i int) (*Block, bool) {
-	use := s.values[id].useBlocks[i]
-	return use.b, use.liveout
-}
-func (s *GoMLStack) StackPush(b *Block, id int) { s.live[b.ID] = append(s.live[b.ID], ID(id)) }
+func (s *GoMLStack) StackStore(id ID, v *Value)         { s.values[id].spill = v }
+func (s *GoMLStack) StackUse(id ID, b *Block, out bool) { s.values[id].addUseBlock(b, out) }
+func (s *GoMLStack) StackPush(b *Block, id ID)          { s.live[b.ID] = append(s.live[b.ID], id) }
 func (s *GoMLStack) StackLiveStart(b *Block) {
 	s.set.clear()
 	s.set.addAll(s.live[b.ID])
 }
-func (s *GoMLStack) StackLiveAdd(id int)    { s.set.add(ID(id)) }
-func (s *GoMLStack) StackLiveRemove(id int) { s.set.remove(ID(id)) }
-func (s *GoMLStack) StackLiveSet() []ID     { return s.set.contents() }
-func (s *GoMLStack) StackSameType(a, b int) bool {
+func (s *GoMLStack) StackSameType(a, b ID) bool {
 	return s.values[a].typ.Compare(s.values[b].typ) == types.CMPeq
 }
-func (s *GoMLStack) StackLink(a, b int) {
-	s.interfere[a] = append(s.interfere[a], ID(b))
-	s.interfere[b] = append(s.interfere[b], ID(a))
+func (s *GoMLStack) StackLink(a, b ID) {
+	s.interfere[a] = append(s.interfere[a], b)
+	s.interfere[b] = append(s.interfere[b], a)
 }
-func (s *GoMLStack) StackInterference(id int) []ID { return s.interfere[id] }
-func (s *GoMLStack) StackTraceLive(b *Block)       { fmt.Printf("stacklive %s %v\n", b, s.live[b.ID]) }
-func (s *GoMLStack) StackTraceEdges(id int) {
+func (s *GoMLStack) StackTraceLive(b *Block) { fmt.Printf("stacklive %s %v\n", b, s.live[b.ID]) }
+func (s *GoMLStack) StackTraceEdges(id ID) {
 	fmt.Printf("v%d interferes with", id)
 	for _, i := range s.interfere[id] {
 		fmt.Printf(" v%d", i)
@@ -107,7 +92,7 @@ func (s *GoMLStack) StackSkipName(n *LocalSlot, v *Value, reg bool) {
 		fmt.Printf("stackalloc PPARAM name %s skipping non-Arg %s\n", n, v)
 	}
 }
-func (s *GoMLStack) StackHasName(id int) bool { return s.names[id] != (LocalSlot{}) }
+func (s *GoMLStack) StackHasName(id ID) bool { return s.names[id] != (LocalSlot{}) }
 func (s *GoMLStack) StackName(n *LocalSlot, v *Value) {
 	if s.f.pass.debug > stackDebug {
 		fmt.Printf("stackalloc value %s to name %s\n", v, *n)
@@ -126,12 +111,12 @@ func (s *GoMLStack) StackBindArg(v *Value) {
 	}
 	s.f.setHome(v, loc)
 }
-func (s *GoMLStack) StackCandidate(id int, v *Value) (LocalSlot, bool) {
+func (s *GoMLStack) StackCandidate(id ID, v *Value) (LocalSlot, bool) {
 	loc := s.names[id]
 	return loc, loc.N != nil && v.Type.Compare(loc.Type) == types.CMPeq
 }
-func (s *GoMLStack) StackOverlaps(n LocalSlot, id int) bool {
-	h := s.f.getHome(ID(id))
+func (s *GoMLStack) StackOverlaps(n LocalSlot, id ID) bool {
+	h := s.f.getHome(id)
 	return h != nil && h.(LocalSlot).N == n.N && h.(LocalSlot).Off == n.Off
 }
 func (s *GoMLStack) StackScratch() ([]int, []bool) {

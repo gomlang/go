@@ -42,18 +42,9 @@ pub enum Write {
     WriteBool(Mem, PtrBool, Boolean, Mem),
 }
 
-#[go_method("IsPtr")]
-extern fn is_pointer(t: Ty) -> bool;
-
-#[go_method("Elem")]
-extern fn element_type(t: Ty) -> Ty;
-
-#[go_ffi("cmd/compile/internal/ssa","GoMLSameType")]
-extern fn same_type(a: Ty, b: Ty) -> bool;
-
 fn address(g: Graph, id: ValueId, ty: Ty) -> Option[Handle] {
     let base = g.values[id.index].ty;
-    if !is_pointer(base) || !same_type(element_type(base), ty) {
+    if !live_ptr(base) || !same_type(element_type(base), ty) {
         return None
     }
     handle_at(g, id.index)

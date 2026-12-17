@@ -5,59 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLNilOrder")]
-extern type NilOrderData;
-
-type NilOrder = ffi::Ptr[NilOrderData];
-
-#[go_method("SchedNilStart")]
-extern fn nil_order_start(h: Host) -> NilOrder;
-
-#[go_method("SchedNilFinish")]
-extern fn nil_order_finish(h: Host, order: NilOrder) -> ();
-
-#[go_method("SchedOrder")]
-extern fn nil_order(order: NilOrder, b: LiveBlock) -> ();
-
-#[go_method("SchedChild")]
-extern fn nil_child(order: NilOrder, b: LiveBlock) -> LiveBlock;
-
-#[go_method("SchedSibling")]
-extern fn nil_sibling(order: NilOrder, b: LiveBlock) -> LiveBlock;
-
-#[go_method("SchedTrue")]
-extern fn nil_true(v: LiveValue) -> ();
-
-#[go_method("SchedCopyCheck")]
-extern fn nil_copy(v: LiveValue, source: LiveValue) -> ();
-
-#[go_method("SchedWarn")]
-extern fn nil_warn(v: LiveValue) -> ();
-
-#[go_method("SchedSaveLine")]
-extern fn nil_save(v: LiveValue, clear: bool) -> ();
-
-#[go_method("SchedRestore")]
-extern fn nil_restore(v: LiveValue, late: bool) -> ();
-
-#[go_method("SchedEndLine")]
-extern fn nil_end_line(b: LiveBlock, remove: bool) -> ();
-
-#[go_method("SchedSameLine")]
-extern fn nil_same_line(v: LiveValue, u: LiveValue) -> bool;
-
-#[go_method("SchedTakePos")]
-extern fn nil_take_pos(v: LiveValue, u: LiveValue) -> ();
-
-#[go_method("SchedHasPointers")]
-extern fn nil_has_pointers(v: LiveValue) -> bool;
-
-#[go_method("SchedFaults")]
-extern fn nil_faults(v: LiveValue) -> (bool, bool, bool);
-
-#[go_method("SchedOffset")]
-extern fn nil_offset(v: LiveValue) -> (bool, i64, i64);
-
 fn nil_known(h: Host) -> Vec[isize] {
     let known = graph_indices(h.f.NumValues(), -1);
     let phis: Vec[LiveValue] = Vec::new();

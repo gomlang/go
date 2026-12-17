@@ -5,38 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssa", "GoMLExpansion")]
-extern type ExpansionData;
-
-type Expansion = ffi::Ptr[ExpansionData];
-
-#[go_method("PassExpansion")]
-extern fn expansion(h: Host) -> Expansion;
-
-#[go_method("Wide")]
-extern fn remember_wide(s: Expansion, v: LiveValue) -> ();
-
-#[go_method("MemResult")]
-extern fn memory_result(s: Expansion, v: LiveValue) -> ();
-
-#[go_method("ResultAddress")]
-extern fn expand_address(s: Expansion, v: LiveValue) -> ();
-
-#[go_method("PassMultiExit")]
-extern fn multi_exit(b: LiveBlock) -> bool;
-
-#[go_method("Argument")]
-extern fn expand_argument(s: Expansion, v: LiveValue, mem: LiveValue) -> ();
-
-#[go_method("Result")]
-extern fn expand_result(s: Expansion, v: LiveValue) -> ();
-
-#[go_method("Call")]
-extern fn expand_call(s: Expansion, v: LiveValue, op: isize, first: isize) -> ();
-
-#[go_method("Exit")]
-extern fn expand_exit(s: Expansion, b: LiveBlock) -> ();
-
 // Materialize selectors only after seeing all stores and memory results.
 // Rewriting a call changes its type, so consume the old result ABI first.
 

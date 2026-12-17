@@ -3,24 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("RewriteUncache")]
-extern fn rw_uncache(v: LiveValue) -> ();
-
-#[go_method("RewriteRetag")]
-extern fn rw_retag(v: LiveValue, op: isize, t: Ty) -> ();
-
-#[go_method("RewriteFloatBits")]
-extern fn rw_float_bits(v: LiveValue) -> ();
-
-#[go_method("RewriteConstant")]
-extern fn rw_constant(v: LiveValue, op: isize, t: Ty, bits: i64) -> LiveValue;
-
-#[go_method("RewriteAuxType")]
-extern fn rw_aux_type(v: LiveValue) -> Ty;
-
-#[go_method("RewriteSetAuxType")]
-extern fn rw_set_aux_type(v: LiveValue, t: Ty) -> ();
-
 fn rw_softfloat(h: Host) -> () {
     if !h.f.Config.SoftFloat {
         return ()

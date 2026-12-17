@@ -56,15 +56,6 @@ pub enum Value {
     FlagValue(Flags),
 }
 
-#[go_method("IsInteger")]
-extern fn int_result(t: Ty) -> bool;
-
-#[go_method("Size")]
-extern fn int_byte_size(t: Ty) -> i64;
-
-#[go_method("CheckValueOwner")]
-extern fn check_value_owner(h: Host, owner: Host, generation: isize, id: isize) -> ();
-
 fn handle_at(g: Graph, index: isize) -> Option[Handle] {
     check_generation(g.owner, g.generation);
     if !graph_value_exists(g, index) || g.values[index].opcode == OpInvalid {

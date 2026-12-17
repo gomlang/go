@@ -3,24 +3,6 @@
 // license that can be found in the LICENSE file.
 package ir;
 
-#[go_method("RewriteCPUConfig")]
-extern fn cpu_config(h: Host) -> (bool, isize, isize, u32, u32);
-
-#[go_method("RewriteSignature")]
-extern fn cpu_signature(h: Host) -> Slice[Ty];
-
-#[go_method("RewriteBranchFeatures")]
-extern fn cpu_branch(b: LiveBlock) -> (u32, isize);
-
-#[go_method("RewriteSetFeatures")]
-extern fn cpu_write(b: LiveBlock, bits: u32, initial: bool) -> ();
-
-#[go_method("RewriteFeatureChange")]
-extern fn cpu_change(b: LiveBlock) -> ();
-
-#[go_method("RewriteFeatureSummary")]
-extern fn cpu_summary(b: LiveBlock) -> ();
-
 struct CPUFlow {
     seen: bool,
     incoming: u32,

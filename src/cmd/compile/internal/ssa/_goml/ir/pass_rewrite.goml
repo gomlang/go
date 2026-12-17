@@ -9,38 +9,6 @@ use std::ffi;
 // Borrow the current slices at loop entry, as in Go's range. A borrow
 // never survives this pass or a call to freeValue on the same object.
 
-#[go_type("cmd/compile/internal/ssa", "LocalSlot")]
-extern type RewriteSlot;
-
-type RWSlot = ffi::Ptr[RewriteSlot];
-
-#[go_method("RewriteValues")]
-extern fn rw_values(b: LiveBlock) -> MutSlice[LiveValue];
-
-#[go_method("ReplaceControl")]
-extern fn rw_replace_control(b: LiveBlock, i: isize, v: LiveValue) -> ();
-
-#[go_method("AddArg")]
-extern fn rw_add_arg(v: LiveValue, a: LiveValue) -> ();
-
-#[go_method("RewriteRemovable")]
-extern fn rw_removable(v: LiveValue) -> bool;
-
-#[go_method("RewriteSame")]
-extern fn rw_same(v: LiveValue, w: LiveValue) -> bool;
-
-#[go_method("RewriteReset")]
-extern fn rw_reset(v: LiveValue, op: isize) -> ();
-
-#[go_method("RewritePhiCopy")]
-extern fn rw_phi_copy(v: LiveValue, w: LiveValue) -> ();
-
-#[go_method("RewriteNames")]
-extern fn rw_names(h: Host) -> MutSlice[RWSlot];
-
-#[go_method("RewriteNamed")]
-extern fn rw_named(h: Host, slot: RWSlot) -> MutSlice[LiveValue];
-
 // Unreachable blocks can contain cycles of copies. Detect them with a
 // half-speed cursor, then compress the whole path, updating use counts.
 
@@ -109,7 +77,7 @@ fn rewrite_copyelim(h: Host) -> () {
         for b in h.f.Blocks {
             for v in rw_values(b) {
                 let t = v.Type;
-                if (rw_struct(t) || rw_array(t)) && int_byte_size(t) == 0 {
+                if (mem_struct(t) || mem_array(t)) && int_byte_size(t) == 0 {
                     rw_reset(v, OpEmpty);
                 }
                 let args = v.Args;
@@ -141,56 +109,6 @@ fn rewrite_copyelim(h: Host) -> () {
         }
     }
 }
-
-#[go_type("cmd/compile/internal/ssa", "GoMLRewrite")]
-extern type RewriteRules;
-
-type Rules = ffi::Ptr[RewriteRules];
-
-#[go_method("RewriteStart")]
-extern fn rw_start(h: Host, rules: string) -> (Rules, isize, isize);
-
-#[go_method("RewriteBlock")]
-extern fn rw_match_block(r: Rules, b: LiveBlock) -> bool;
-
-#[go_method("RewriteValue")]
-extern fn rw_match_value(r: Rules, v: LiveValue) -> bool;
-
-#[go_method("RewriteIteration")]
-extern fn rw_iteration(r: Rules, i: isize) -> ();
-
-#[go_method("RewriteTraceBlock")]
-extern fn rw_trace_block(r: Rules, b: LiveBlock, before: bool) -> ();
-
-#[go_method("RewriteTraceValue")]
-extern fn rw_trace_value(r: Rules, v: LiveValue, before: bool) -> ();
-
-#[go_method("RewriteHash")]
-extern fn rw_hash(r: Rules) -> string;
-
-#[go_method("RewriteCycle")]
-extern fn rw_cycle(r: Rules) -> ();
-
-#[go_method("RewriteIsStmt")]
-extern fn rw_statement(v: LiveValue) -> bool;
-
-#[go_method("RewriteTakeStmt")]
-extern fn rw_take(v: LiveValue, from: LiveValue) -> bool;
-
-#[go_method("RewriteDeferStmt")]
-extern fn rw_defer(v: LiveValue) -> ();
-
-#[go_method("RewriteNextStmt")]
-extern fn rw_next_stmt(v: LiveValue, index: isize, b: LiveBlock) -> ();
-
-#[go_method("RewriteFree")]
-extern fn rw_free(b: LiveBlock, v: LiveValue) -> ();
-
-#[go_method("RewriteRestoreStmt")]
-extern fn rw_restore(b: LiveBlock, v: LiveValue) -> ();
-
-#[go_method("RewriteTruncate")]
-extern fn rw_truncate(b: LiveBlock, n: isize) -> ();
 
 fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool {
     let mut changed = rw_eliminate_phi(v);
@@ -323,9 +241,6 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
     }
     rw_compact(h)
 }
-
-#[go_method("RewriteNotLowered")]
-extern fn rw_not_lowered(v: LiveValue) -> ();
 
 fn rw_check_lower(h: Host) -> () {
     for b in h.f.Blocks {

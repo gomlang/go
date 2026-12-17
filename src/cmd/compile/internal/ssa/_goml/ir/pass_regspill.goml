@@ -5,48 +5,13 @@ package ir;
 
 use std::ffi;
 
-#[go_method("SpillCount")]
-extern fn spill_count(s: RegAllocator) -> isize;
-
-#[go_method("SpillInfo")]
-extern fn spill_info(s: RegAllocator, id: isize) -> (LiveValue, i32, i32);
-
-#[go_method("SpillOriginal")]
-extern fn spill_original(s: RegAllocator, id: isize) -> LiveValue;
-
-#[go_method("SpillLoopDepth")]
-extern fn spill_loop_depth(s: RegAllocator, b: LiveBlock) -> isize;
-
-#[go_method("SpillChild")]
-extern fn spill_child(s: RegAllocator, b: LiveBlock) -> LiveBlock;
-
-#[go_method("SpillSibling")]
-extern fn spill_sibling(s: RegAllocator, b: LiveBlock) -> LiveBlock;
-
-#[go_method("SpillSpan")]
-extern fn spill_span(s: RegAllocator, b: LiveBlock) -> (i32, i32);
-
-#[go_method("SpillRegCount")]
-extern fn spill_reg_count(s: RegAllocator, b: LiveBlock, end: bool) -> isize;
-
-#[go_method("SpillRegAt")]
-extern fn spill_reg_at(s: RegAllocator, b: LiveBlock, end: bool, i: isize) -> (LiveValue, LiveValue);
-
-#[go_method("SpillMove")]
-extern fn spill_move(spill: LiveValue, b: LiveBlock) -> ();
-
-#[go_method("SpillNew")]
-extern fn spill_new(s: RegAllocator, v: LiveValue) -> LiveValue;
-
-#[go_method("SpillRange")]
-extern fn spill_range(s: RegAllocator, v: LiveValue, spill: LiveValue, lo: i32, hi: i32) -> ();
-
 // Create a blockless StoreReg on demand. Its eventual block must dominate
 // every restore, including those requested on outgoing edges.
 
 fn reg_spill_at(s: RegAllocator, v: LiveValue, b: LiveBlock) -> LiveValue {
     let (entry, exit) = spill_span(s, b);
-    let (spill, lo, hi) = spill_info(s, (v.ID as isize));
+    let info = s.s.values[v.ID];
+    let (spill, lo, hi) = (info.spill, info.restoreMin, info.restoreMax);
     if ffi::is_nil(spill) {
         let fresh = spill_new(s, v);
         s.s.setOrig(fresh, v);
@@ -136,16 +101,16 @@ fn spill_position(s: RegAllocator, original: LiveValue, lo: i32, hi: i32) -> (Li
     return (best, source)
 }
 
-type SpillSchedule = ffi::RawMap[isize, Vec[LiveValue]];
+type SpillSchedule = ffi::RawMap[SSAID, Vec[LiveValue]];
 
-fn spill_record(schedule: SpillSchedule, key: isize, spill: LiveValue) -> () {
+fn spill_record(schedule: SpillSchedule, key: SSAID, spill: LiveValue) -> () {
     match ffi::map_get(schedule, key) {
         Some(vs) => vs.push(spill),
         None => ffi::map_set(schedule, key, Vec::from_array([spill])),
     }
 }
 
-fn spill_emit(b: LiveBlock, schedule: SpillSchedule, key: isize) -> () {
+fn spill_emit(b: LiveBlock, schedule: SpillSchedule, key: SSAID) -> () {
     if let Some(vs) = ffi::map_get(schedule, key) {
         for v in vs {
             sched_emit(b, v);
@@ -156,8 +121,10 @@ fn spill_emit(b: LiveBlock, schedule: SpillSchedule, key: isize) -> () {
 fn reg_place_spills(s: RegAllocator) -> () {
     let start: SpillSchedule = ffi::map_new();
     let after: SpillSchedule = ffi::map_new();
-    for id in 0..spill_count(s) {
-        let (spill, lo, hi) = spill_info(s, id);
+    for index in 0..s.s.values.len() {
+        let id = index as SSAID;
+        let info = s.s.values[id];
+        let (spill, lo, hi) = (info.spill, info.restoreMin, info.restoreMax);
         if ffi::is_nil(spill) || !ffi::is_nil(spill.Block) {
             continue
         }
@@ -166,9 +133,9 @@ fn reg_place_spills(s: RegAllocator) -> () {
         spill_move(spill, b);
         rw_add_arg(spill, src);
         if b.ID == original.Block.ID && !spill_first(original) {
-            spill_record(after, (original.ID as isize), spill);
+            spill_record(after, original.ID, spill);
         } else {
-            spill_record(start, (b.ID as isize), spill);
+            spill_record(start, b.ID, spill);
         }
     }
     // Snapshot the old suffix before appending to the block's backing
@@ -185,10 +152,10 @@ fn reg_place_spills(s: RegAllocator) -> () {
             old.push(vs[i]);
         }
         reg_resize(b, first);
-        spill_emit(b, start, (b.ID as isize));
+        spill_emit(b, start, b.ID);
         for v in old {
             sched_emit(b, v);
-            spill_emit(b, after, (v.ID as isize));
+            spill_emit(b, after, v.ID);
         }
     }
 }

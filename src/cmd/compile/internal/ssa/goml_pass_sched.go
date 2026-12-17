@@ -59,7 +59,6 @@ func (s *GoMLSchedule) SchedPop() *Value {
 func (h *GoMLHost) SchedValue(id int) *Value    { return h.value(id) }
 func (v *Value) SchedFlags() (bool, bool)       { return v.hasFlagInput(), v.isFlagOp() }
 func (v *Value) SchedVoid()                     { v.Type = types.TypeVoid }
-func (v *Value) SchedClobber() bool             { return v.clobbersFlags() }
 func (v *Value) SchedSplit() bool               { return v.Block.Func.Config.splitLoad(v) }
 func (v *Value) SchedCopyFlags(b *Block) *Value { return copyFlags(v, b) }
 func (b *Block) SchedEmit(v *Value)             { b.Values = append(b.Values, v) }

@@ -154,9 +154,6 @@ pub fn integer_expr(f: GenericFunction, result: IntValue) -> IntExpr {
     }
 }
 
-#[go_method("CanForwardInteger")]
-extern fn can_forward_integer(h: Host, dst: isize, src: isize) -> bool;
-
 // The first operand is the destination, the second is the new definition.
 
 pub fn replace(f: GenericFunction, change: IntPair) -> () {

@@ -5,44 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("IndexGraph")]
-extern fn index_graph(h: Host) -> (isize, isize, isize, isize, isize);
-
-#[go_method("BlockAt")]
-extern fn block_at(h: Host, i: isize) -> isize;
-
-#[go_method("BlockInfo")]
-extern fn block_info(h: Host, id: isize) -> (bool, isize, Pos, Aux, i64, isize, bool, isize, u32);
-
-#[go_method("BlockSize")]
-extern fn block_size(h: Host, id: isize) -> (isize, isize, isize, isize);
-
-#[go_method("EdgeAt")]
-extern fn edge_at(h: Host, id: isize, pred: bool, i: isize) -> (isize, isize);
-
-#[go_method("MemberAt")]
-extern fn member_at(h: Host, id: isize, control: bool, i: isize) -> isize;
-
-#[go_method("ValueInfo")]
-extern fn value_info(h: Host, id: isize) -> (
-    bool,
-    isize,
-    isize,
-    Ty,
-    Aux,
-    i64,
-    Pos,
-    isize,
-    bool,
-    bool,
-    bool,
-    Home,
-    isize,
-);
-
-#[go_method("ArgAt")]
-extern fn arg_at(h: Host, id: isize, i: isize) -> isize;
-
 fn empty_graph() -> Graph {
     Graph {
         owner: ffi::null(),

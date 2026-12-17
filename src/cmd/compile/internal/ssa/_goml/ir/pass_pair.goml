@@ -5,37 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("PairInfo")]
-extern fn pair_info(v: LiveValue, load: bool) -> (i64, isize, bool);
-
-#[go_method("PairAux")]
-extern fn pair_aux(v: LiveValue) -> (Aux, bool);
-
-#[go_method("PairSameAux")]
-extern fn pair_same_aux(a: LiveValue, b: LiveValue) -> bool;
-
-#[go_method("PairSort")]
-extern fn pair_sort(h: Host, loads: MutSlice[LiveValue]) -> ();
-
-#[go_method("PairLoad")]
-extern fn pair_load(x: LiveValue, y: LiveValue, op: isize) -> LiveValue;
-
-#[go_method("PairSelect")]
-extern fn pair_select(v: LiveValue, op: isize, a: LiveValue) -> ();
-
-#[go_method("PairStoreWidth")]
-extern fn pair_store_width(v: LiveValue) -> i64;
-
-#[go_method("PairStore")]
-extern fn pair_store(
-    v: LiveValue,
-    op: isize,
-    offset: i64,
-    low: LiveValue,
-    high: LiveValue,
-    earlier: LiveValue,
-) -> ();
-
 fn pair_loads(h: Host) -> () {
     let loads: Vec[LiveValue] = Vec::new();
     for b in h.f.Blocks {
@@ -78,7 +47,7 @@ fn pair_prev(v: LiveValue) -> LiveValue {
     if v.Op == LiveOpPhi || v.Op == LiveOpInitMem {
         return ffi::null()
     }
-    let m = place_memory_arg(v);
+    let m = sched_memory(v);
     if ffi::is_nil(m) || m.Block.ID != v.Block.ID {
         return ffi::null()
     }
@@ -139,12 +108,12 @@ fn pair_try_store(v: LiveValue, width: i64, op: isize) -> () {
         if w.Op == v.Op {
             if lower_ok && off == low {
                 pair_store(v, op, low, w.Args[1], val, w);
-                pair_select(w, OpCopy, place_memory_arg(w));
+                pair_select(w, OpCopy, sched_memory(w));
                 return ()
             }
             if higher_ok && off == high {
                 pair_store(v, op, v.AuxInt, val, w.Args[1], w);
-                pair_select(w, OpCopy, place_memory_arg(w));
+                pair_select(w, OpCopy, sched_memory(w));
                 return ()
             }
         }
@@ -177,28 +146,6 @@ fn pass_pair(h: Host) -> () {
         }
     }
 }
-
-#[go_method("PairPointerIndex")]
-extern fn address_pointer_index(v: LiveValue) -> isize;
-
-#[go_method("PairCombinedOp")]
-extern fn address_combined_op(v: LiveValue, ptr: LiveValue) -> (isize, bool, bool);
-
-#[go_method("PairOffset")]
-extern fn address_value_offset(v: LiveValue, delta: i64) -> (i64, bool);
-
-#[go_method("PairRecode")]
-extern fn address_recode(
-    v: LiveValue,
-    op: isize,
-    bits: i64,
-    from_ptr: bool,
-    ptr: LiveValue,
-    args: Slice[LiveValue],
-) -> ();
-
-#[go_method("PairSplit")]
-extern fn address_split(v: LiveValue) -> ();
 
 // Merge the two auxiliary payloads. Packed stores must retain the value in
 // the upper half of ValAndOff while adjusting only its signed offset.

@@ -190,12 +190,8 @@ func (h *GoMLHost) PlaceSetArg(v, i, a int) { h.value(v).SetArg(i, h.value(a)) }
 func (h *GoMLHost) PlaceAddArg(v, a int)    { h.value(v).AddArg(h.value(a)) }
 func (h *GoMLHost) PlaceResetArgs(v int)    { h.value(v).resetArgs() }
 
-func (v *Value) PlaceRematerializable() bool            { return v.rematerializeable() }
-func (v *Value) PlaceCopyInto(b *Block) *Value          { return v.copyInto(b) }
-func (v *Value) PlaceCopyOf(a *Value)                   { v.copyOf(a) }
 func (v *Value) PlaceChecksNil() bool                   { return opcodeTable[v.Op].nilCheck }
 func (v *Value) PlaceClosurePtr() bool                  { return v.Op.isLoweredGetClosurePtr() }
-func (v *Value) PlaceNeedsRegister() bool               { return v.needRegister() }
 func (h *GoMLHost) PlaceNoOpt() bool                    { return base.Flag.N != 0 }
 func (h *GoMLHost) PlaceReducible() bool                { return !h.f.loopnest().hasIrreducible }
 func (h *GoMLHost) PlaceDominatingBlock(header int) int { return int(h.f.Idom()[header].ID) }

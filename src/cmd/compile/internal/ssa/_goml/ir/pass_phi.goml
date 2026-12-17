@@ -5,35 +5,6 @@ package ir;
 
 use std::ffi;
 
-#[go_method("PassSuccessors")]
-extern fn successors_count(b: LiveBlock) -> isize;
-
-#[go_method("PassSucc")]
-extern fn succ_at(b: LiveBlock, i: isize) -> LiveBlock;
-
-#[go_method("PassPhiInt")]
-extern fn phi_integer(v: LiveValue, b: LiveBlock, reverse: isize) -> ();
-
-#[go_method("PassPhiBool")]
-extern fn phi_boolean(v: LiveValue, op: isize, x: LiveValue, y: LiveValue) -> ();
-
-#[go_method("PassConvert")]
-extern fn convert_phi(v: LiveValue, b: LiveBlock, reverse: isize) -> ();
-
-#[go_method("PassParent")]
-extern fn is_parent(b: LiveBlock, p: LiveBlock) -> bool;
-
-#[go_type("cmd/compile/internal/ssa", "GoMLPhiLCA")]
-extern type PhiLCAData;
-
-type PhiLCA = ffi::Ptr[PhiLCAData];
-
-#[go_method("PassLCA")]
-extern fn phi_lca(h: Host) -> PhiLCA;
-
-#[go_method("Find")]
-extern fn common_dom(tree: PhiLCA, a: LiveBlock, b: LiveBlock) -> LiveBlock;
-
 fn phi_arm(b: LiveBlock, i: isize) -> (LiveBlock, LiveBlock) {
     let (start, _) = pred_at(b, i);
     let mut p = start;
