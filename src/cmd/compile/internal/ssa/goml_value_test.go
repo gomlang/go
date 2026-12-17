@@ -264,6 +264,7 @@ pub fn bad(f:ir::ScheduledFunction) -> () {
     let _ = ir::reg_alloc(f);
 }`, "Type mismatch"},
 		{"private handle", `pub fn bad(m:Mem) -> I32 {I32(m.0)}`, "has private fields"},
+		{"private host view", `pub fn bad(h:ir::Host) -> isize {h.mode}`, "Cannot access field mode"},
 		{"private graph", `pub fn bad(f:GenericFunction) -> isize {f.graph.generation}`, "has no field graph"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
