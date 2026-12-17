@@ -21,6 +21,14 @@ fn pipeline(h: ir::Host) -> () {
     let _ = ir::finish(allocated);
 }
 
+fn run_pass(h: ir::Host, name: string) -> () {
+    ir::dispatch(h, name)
+}
+
+fn has_pass(name: string) -> bool {
+    ir::has_implementation(name)
+}
+
 fn optimize_only(h: ir::Host) -> () {
     ir::optimize_only(h, optimize_generic)
 }
@@ -38,6 +46,8 @@ fn interpret(h: ir::Host, run: ir::Execution, budget: isize) -> () {
 
 fn main() {
     pipeline(ffi::null());
+    run_pass(ffi::null(), "");
+    let _ = has_pass("");
     optimize_only(ffi::null());
     audit_only(ffi::null(), "generic");
     interpret(ffi::null(), ffi::null(), 0);

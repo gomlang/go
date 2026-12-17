@@ -18,8 +18,8 @@ SSA 编译流程，完成各阶段的处理后，将同一个原生 Go SSA 函�
 ```sh
 ./bin/go install cmd/compile
 example=src/cmd/compile/internal/test/testdata/typedir_opt.go
-./bin/go run -gcflags='-d=typedir=1,gomlssa=7,ssa/check/on' "$example"
-./bin/go tool compile -p main -l -c=1 -d=gomlssa=15 -o /dev/null "$example" |
+./bin/go run -gcflags='-d=typedir=1,gomlssa=23,ssa/check/on' "$example"
+./bin/go tool compile -p main -l -c=1 -d=gomlssa=31 -o /dev/null "$example" |
     grep '^GoML SSA for foldChain '
 ```
 
@@ -28,22 +28,45 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 
 ### `-d=gomlssa` 选项
 
-默认值 `0` 使用原生 Go SSA 驱动器。非零值启用 GoML 驱动器，并在每个类型化阶段的边界校验图。
+默认值 `0` 和单独使用 `32` 都走原生 Go SSA 驱动器。其余组合会启用 GoML 驱动器，并在每个类型化阶段的边界校验图。
 该选项使用位掩码，可以将所需功能对应的数值相加。
 
 | 数值 | 功能 |
 | --- | --- |
 | `1` | 在通用 SSA 上执行稀疏整数传播。只有启用早期拷贝消除时才执行。 |
-| `2` | 每个已启用的原生 pass 结束后，都导入并校验 SSA 图。 |
+| `2` | 每个已启用的 pass 结束后，都导入并校验 SSA 图。 |
 | `4` | 将每份通过校验的快照写回原生函数，重建 SSA 图。 |
 | `8` | 打印每份通过校验的快照及其阶段、pass、图版本号和累计改写次数。 |
+| `16` | 用 GoML 实现执行所有已启用的 SSA pass。 |
+| `32` | 每个 pass 后向标准错误输出一行 `SSA-PASS` 指纹，供跨编译比较。 |
+
+用 `16` 运行 GoML pass，用 `22` 额外逐 pass 校验和回写。用 `23` 再启用通用 SSA 上的稀疏整数传播。
+用 `32` 与 `54` 比较原生和 GoML 的逐 pass 结果，双方都关闭额外整数传播。
 
 常用组合有 `6`、`7` 和 `15`。用 `6` 逐 pass 验证往返转换，期间不执行 GoML 优化。
 用 `7` 在相同的校验和回写流程中启用优化。用 `15` 还可以查看完整的图快照。
 
 `-d=ssa/check/on` 独立启用 Go 原生校验，并在调度前随机打乱块内值的顺序。
 `-N` 和禁用单个 pass 的选项仍然生效。逐 pass 校验的开销随检查的图的总规模增加。
-可以用 `-gcflags` 的包匹配模式限制检查范围，例如 `-gcflags='mypkg/...=-d=gomlssa=7'`。
+可以用 `-gcflags` 的包匹配模式限制检查范围，例如 `-gcflags='mypkg/...=-d=gomlssa=22'`。
+
+## 执行 SSA pass
+
+[passes.goml](ir/passes.goml) 覆盖 [compile.go](../compile.go) 中的 57 个入口。重复出现的
+死代码消除、通用重写等共用算法。启用位 `16` 后，[GoMLHost.Step](../goml_bridge.go) 仅替换本次调用的
+`pass.fn`，沿用编译器原有的选择、计时、调试和检查逻辑。查不到实现会报错。
+[TestGoMLPassCoverage](../goml_pass_test.go) 也检查本机默认关闭的实验性 pass。
+
+| 算法 | GoML 实现 | 复用的 Go 能力 |
+| --- | --- | --- |
+| 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理。 | 由 `.rules` 生成的单块和单值匹配器。 |
+| 值与控制流优化 | [CSE](ir/pass_cse.goml) 细分等价类，[SCCP](ir/pass_propagate.goml) 合并可达输入的常量，[prove](ir/pass_prove.goml) 按支配树维护条件。 | 排序、常量求值、事实表和局部改写。 |
+| 调用和写屏障 | [调用展开](ir/pass_expand.goml) 安排参数、结果及调用的改写顺序。[写屏障](ir/pass_wb.goml) 判断指针写入、检查已清零区域并划分写入序列。 | ABI 拆分、清零区域分析和运行时屏障序列生成。 |
+| 后端 | [布局](ir/pass_place.goml)、[调度](ir/pass_schedule.goml)、[标志寄存器](ir/pass_sched_flags.goml)、[寄存器分配](ir/pass_regalloc.goml) 和 [Phi 合流](ir/pass_merge.goml)。 | 目标约束、单指令寄存器分配、溢出位置、栈槽和合流边搬移。 |
+
+这些 pass 会在一次遍历中增加和移动节点。[pass_live.goml](ir/pass_live.goml) 在 IR 包内提供仅限当前 pass 的
+可变视图，迭代时保留切片边界。跨 pass 传递的阶段类型仍通过版本号校验。两条路径共享上表中的辅助逻辑，
+逐阶段差分无法单独检出共享实现中的相同错误。下方的整程序执行和解释器测试分别提供可观测结果和通用指令语义的检查。
 
 ## 编写类型化的优化 pass
 
@@ -183,7 +206,7 @@ Go 端提供按执行顺序排列的原生 pass 列表，负责启用和禁用 p
 | `FinalFunction` | 所有已启用的 pass 执行完毕 | 物理位置仍然有效。可选的 `trim` 可能重新引入关键边。 |
 
 阶段函数的类型签名约束执行顺序。依赖具体函数和目标架构的条件由运行时校验器检查。
-Go 编译器持有可变的 SSA 图。每执行一个原生 pass 或成功提交一批改写，图版本号就会递增。
+Go 编译器持有可变的 SSA 图。每执行一个 pass 或成功提交一批改写，图版本号就会递增。
 过期的引用不能用于推进阶段或提交改写。由于相邻阶段会复用向量的底层存储，跨阶段保留快照时需要单独分配存储空间。
 
 ## 图的表示、校验与回写
@@ -204,7 +227,7 @@ Go 编译器持有可变的 SSA 图。每执行一个原生 pass 或成功提交
   快照仅在当前编译器调用期间有效。
 - [optimize.goml](optimize.goml) 用工作队列传播整数信息，处理拷贝链、Phi 输入和循环回边。
   [goml_write.go](../goml_write.go) 在修改图之前校验整批改写，再调用原生的重置和拷贝操作维护使用计数和缓存。
-  当前改写接口支持整数常量和拷贝。控制流图改写与指令选择仍由 Go 原生 pass 执行。
+  该批量改写接口支持整数常量和拷贝。控制流图改写与指令选择使用 pass 内的可变视图。
 
 ## 在优化前后执行同一张图
 
@@ -242,8 +265,17 @@ Go 编译器持有可变的 SSA 图。每执行一个原生 pass 或成功提交
 
 ## 通过真实后端执行整程序
 
-[ssadiff](ssadiff/main.go) 用同一工具链分别以 `gomlssa=0`、`6` 和 `7` 构建程序，每次都启用
-`ssa/check/on`。降级后的机器指令、寄存器分配、调用约定和运行时行为由目标平台及 Go 后端处理。
+[ssadiff](ssadiff/main.go) 默认用同一工具链构建三次，均启用 `-c=1` 和 `ssa/check/on`。
+
+1. `gomlssa=32` 记录原生基准。
+2. `gomlssa=54` 运行 GoML pass，逐次校验、回写，并与基准比较每个函数的每个 pass。首个不同的记录包含包名、函数名、pass 和两侧的摘要。
+3. `gomlssa=23` 额外开启稀疏整数传播，允许中间图发生变化，比较程序行为。
+
+[指纹](../goml_trace.go) 保留块和值的顺序、边槽号、操作码、类型、辅助信息、使用计数、源码位置、
+命名值及物理位置。[集成测试](../../test/gomlssa_pass_test.go) 使用 `go tool compile` 直接对比指纹和目标文件字节，
+覆盖默认模式、`-N`、单独禁用优化和 Typed IR 前端。用 `-passes=false` 可切换到原来的 `0/6/7` 往返验证。
+同一发布版本的编译器重新安装后，`go build` 可能复用上次结果。需要强制重编时可设置 `GOFLAGS=-a`。
+
 三次执行都必须成功，标准输出和标准错误分别逐字节比较。选择输出稳定、可重复执行的程序。
 文件、网络等外部副作用也会发生三次。若要对比 panic，请在程序内恢复并输出稳定的结果。
 
@@ -281,9 +313,10 @@ go generate cmd/compile/internal/ssa
 (cd src/cmd/compile/internal/ssa/_goml && goml check)
 go install cmd/compile
 go test -count=1 -run '^TestGoML' cmd/compile/internal/ssa cmd/compile/internal/test
+go test cmd/compile/internal/ssa/_goml/ssadiff
 ```
 
-添加 pass 时，在 [ir/pipeline.goml](ir/pipeline.goml) 中声明它的契约。如果它建立了新的阶段边界，
+添加 pass 时，在 [ir/pipeline.goml](ir/pipeline.goml) 中声明它的契约，并在 [passes.goml](ir/passes.goml) 注册实现。如果它建立了新的阶段边界，
 还需要增加阶段类型、转换函数和校验逻辑。可选 pass 可能被跳过，因此必经的阶段边界应由必需的 pass 建立。
 
 当 `PATH` 中可以找到 `goml` 时，[TestGoMLTypeErrors](../goml_value_test.go) 会分别编译正确和错误的

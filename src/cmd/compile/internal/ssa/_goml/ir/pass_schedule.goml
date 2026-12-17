@@ -1,0 +1,289 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLSchedule")]
+extern type ScheduleData;
+
+type Schedule = ffi::Ptr[ScheduleData];
+
+#[go_method("SchedNew")]
+extern fn sched_new(h: Host) -> (Schedule, bool);
+
+#[go_method("SchedFinish")]
+extern fn sched_finish(h: Host, q: Schedule) -> ();
+
+#[go_method("SchedLocal")]
+extern fn sched_local(q: Schedule, id: isize) -> ();
+
+#[go_method("SchedPriority")]
+extern fn sched_priority(q: Schedule, id: isize) -> isize;
+
+#[go_method("SchedSetPriority")]
+extern fn sched_set_priority(q: Schedule, id: isize, score: isize) -> ();
+
+#[go_method("SchedClear")]
+extern fn sched_clear(q: Schedule) -> ();
+
+#[go_method("SchedEdge")]
+extern fn sched_edge(q: Schedule, from: isize, to: isize) -> ();
+
+#[go_method("SchedSort")]
+extern fn sched_sort(q: Schedule) -> ();
+
+#[go_method("SchedRange")]
+extern fn sched_range(q: Schedule, id: isize) -> (isize, isize);
+
+#[go_method("SchedTarget")]
+extern fn sched_target(q: Schedule, i: isize) -> isize;
+
+#[go_method("SchedPush")]
+extern fn sched_push(q: Schedule, v: LiveValue) -> ();
+
+#[go_method("SchedPop")]
+extern fn sched_pop(q: Schedule) -> LiveValue;
+
+#[go_method("SchedValue")]
+extern fn sched_value(h: Host, id: isize) -> LiveValue;
+
+#[go_method("SchedFlags")]
+extern fn sched_flags(v: LiveValue) -> (bool, bool);
+
+#[go_method("SchedVoid")]
+extern fn sched_void(v: LiveValue) -> ();
+
+#[go_method("SchedSet")]
+extern fn sched_set(b: LiveBlock, i: isize, v: LiveValue) -> ();
+
+#[go_method("SchedStart")]
+extern fn sched_start(b: LiveBlock) -> ();
+
+#[go_method("SchedEmit")]
+extern fn sched_emit(b: LiveBlock, v: LiveValue) -> ();
+
+#[go_method("MemoryArg")]
+extern fn sched_memory(v: LiveValue) -> LiveValue;
+
+// Ordered like the Score constants in schedule.go. ValHeap supplies the
+// native tie breakers, including statement positions and type ordering.
+
+const SCHED_PHI: isize = 0;
+
+const SCHED_ARG: isize = 1;
+
+const SCHED_INIT: isize = 2;
+
+const SCHED_TUPLE: isize = 3;
+
+const SCHED_NIL: isize = 4;
+
+const SCHED_MEMORY: isize = 5;
+
+const SCHED_READ_FLAGS: isize = 6;
+
+const SCHED_DEFAULT: isize = 7;
+
+const SCHED_INCREMENT: isize = 8;
+
+const SCHED_FLAGS: isize = 9;
+
+const SCHED_CONTROL: isize = 10;
+
+fn sched_score(h: Host, b: LiveBlock, v: LiveValue) -> isize {
+    let op = code_of(v);
+    if place_closure_ptr(v) || op == OpArgIntReg || op == OpArgFloatReg {
+        if bid(b) != bid(live_entry(h)) {
+            reject(h, bid(b), vid(v), "register argument or closure pointer outside entry");
+        }
+        return SCHED_PHI
+    }
+    if place_checks_nil(v) {
+        return SCHED_NIL
+    }
+    if op == OpPhi {
+        return SCHED_PHI
+    }
+    if op == OpArg || op == OpSP || op == OpSB {
+        return SCHED_ARG
+    }
+    if op == OpInitMem {
+        return SCHED_INIT
+    }
+    if graph_memory(ty_of(v)) {
+        return SCHED_MEMORY
+    }
+    if op == OpSelect0 || op == OpSelect1 || op == OpSelectN {
+        return SCHED_TUPLE
+    }
+    let (reads, produces) = sched_flags(v);
+    if reads {
+        return SCHED_READ_FLAGS
+    }
+    if produces {
+        return SCHED_FLAGS
+    }
+    // Delay loop increments until after other uses of the induction phi.
+    let args = live_args(v);
+    if args.len() == 1 && code_of(args[0]) == OpPhi && uses_of(args[0]) > 1 {
+        let (_, ns, _, _) = block_size(h, bid(b));
+        if ns == 1 {
+            let (target, slot) = edge_at(h, bid(b), false, 0);
+            if target == bid(def_block(args[0])) && vid(live_args(args[0])[slot]) == vid(v) {
+                return SCHED_INCREMENT
+            }
+        }
+    }
+    SCHED_DEFAULT
+}
+
+fn sched_priorities(h: Host, q: Schedule, optimize: bool) -> () {
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if optimize {
+                for a in live_args(v) {
+                    if bid(def_block(a)) == bid(b) {
+                        sched_local(q, vid(a));
+                    }
+                }
+            }
+            sched_set_priority(q, vid(v), sched_score(h, b, v));
+        }
+        for c in controls(b) {
+            let score = sched_priority(q, vid(c));
+            if bid(def_block(c)) != bid(b) || score < SCHED_TUPLE {
+                continue
+            }
+            let last = if score == SCHED_TUPLE {
+                live_args(c)[0]
+            } else {
+                c
+            };
+            sched_set_priority(q, vid(last), SCHED_CONTROL);
+        }
+    }
+}
+
+fn sched_before(q: Schedule, degree: Vec[isize], from: isize, to: isize) -> () {
+    sched_edge(q, from, to);
+    degree[to] = degree[to] + 1;
+}
+
+fn sched_block(h: Host, q: Schedule, b: LiveBlock, degree: Vec[isize], next_mem: Vec[isize]) -> () {
+    sched_clear(q);
+    for v in members(b) {
+        if code_of(v) == OpPhi {
+            continue
+        }
+        for a in live_args(v) {
+            if bid(def_block(a)) == bid(b) {
+                sched_before(q, degree, vid(a), vid(v));
+            }
+        }
+        if code_of(v) != OpInitMem && graph_memory(ty_of(v)) {
+            next_mem[vid(sched_memory(v))] = vid(v);
+        }
+    }
+    // Order reads before the next local write to the same memory chain.
+    for v in members(b) {
+        if code_of(v) == OpPhi || graph_memory(ty_of(v)) {
+            continue
+        }
+        let mem = sched_memory(v);
+        if ffi::is_nil(mem) {
+            continue
+        }
+        let next = next_mem[vid(mem)];
+        if next >= 0 && dead_owner(h, next) == bid(b) {
+            sched_before(q, degree, vid(v), next);
+        }
+    }
+    sched_sort(q);
+    for v in members(b) {
+        if degree[vid(v)] == 0 {
+            sched_push(q, v);
+        }
+    }
+    let n = members(b).len();
+    sched_start(b);
+    loop {
+        let v = sched_pop(q);
+        if ffi::is_nil(v) {
+            break
+        }
+        sched_emit(b, v);
+        let (first, limit) = sched_range(q, vid(v));
+        for i in first..limit {
+            let next = sched_target(q, i);
+            degree[next] = degree[next] - 1;
+            if degree[next] == 0 {
+                sched_push(q, sched_value(h, next));
+            }
+        }
+    }
+    if members(b).len() != n {
+        reject(h, bid(b), -1, "schedule does not include all values");
+    }
+}
+
+// Ordering is now explicit. Unlink the temporary SP and nil-check
+// dependencies before reclaiming any anchors.
+
+fn sched_unlink(h: Host) -> () {
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let args = live_args(v);
+            for i in 0..args.len() {
+                let mut a = args[i];
+                while code_of(a) == OpSPanchored || place_checks_nil(a) {
+                    a = live_args(a)[0];
+                    set_arg(v, i, a);
+                }
+            }
+        }
+        let cs = controls(b);
+        for i in 0..cs.len() {
+            let mut c = cs[i];
+            while code_of(c) == OpSPanchored || place_checks_nil(c) {
+                c = live_args(c)[0];
+                rw_replace_control(b, i, c);
+            }
+        }
+    }
+    for b in live_blocks(h) {
+        let mut keep = 0;
+        for v in members(b) {
+            let anchor = code_of(v) == OpSPanchored;
+            let check = place_checks_nil(v);
+            if (anchor || check) && uses_of(v) != 0 {
+                reject(h, bid(b), vid(v), "anchor or nil check still has uses");
+            }
+            if anchor {
+                dead_reset_args(h, vid(v));
+                dead_place_value(h, bid(b), -1, vid(v));
+                continue
+            }
+            if check {
+                sched_void(v);
+            }
+            sched_set(b, keep, v);
+            keep += 1;
+        }
+        dead_end_values(h, bid(b), keep);
+    }
+}
+
+fn pass_schedule(h: Host) -> () {
+    let (q, optimize) = sched_new(h);
+    sched_priorities(h, q, optimize);
+    let n = live_count(h);
+    let degree = graph_indices(n, 0);
+    let next_mem = graph_indices(n, -1);
+    for b in live_blocks(h) {
+        sched_block(h, q, b, degree, next_mem);
+    }
+    sched_unlink(h);
+    sched_finish(h, q);
+}

@@ -79,6 +79,14 @@ func (h *GoMLHost) Step(generation int, name string) int {
 	p := passes[h.cursor]
 	h.cursor++
 	h.step = name
+	if h.mode&goMLPasses != 0 {
+		// Compile may randomize the value order immediately before p.fn.
+		// Build the live index inside that callback, never before it.
+		p.fn = func(f *Func) {
+			h.IndexGraph()
+			goMLRunPass(h, name)
+		}
+	}
 	h.run(p)
 	h.generation++
 	return h.generation

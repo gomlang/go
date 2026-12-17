@@ -52,18 +52,6 @@ func gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h621435c10f819298c74d7a
 	return GoMLVectorType(arg0)
 }
 
-func gssa__goml_ffi_method_IsStruct_x00__o_ff__m__z_bool_h66cdac3f47ca5d5bc6cb54a757a87ae3(arg0 *types.Type) bool {
-	return (*types.Type).IsStruct(arg0)
-}
-
-func gssa__goml_ffi_method_IsArray_x00__o_ffi__m__z_bool_h98b9b04972cfac0e53f97e42451af4f4(arg0 *types.Type) bool {
-	return (*types.Type).IsArray(arg0)
-}
-
-func gssa__goml_ffi_method_NumElem_x00__o_ffi___m__z_i64_h7d1b5b90f98d751dfea74a71a6cba6d5(arg0 *types.Type) int64 {
-	return (*types.Type).NumElem(arg0)
-}
-
 func gssa__goml_ffi_method_FieldOff_x00__o_ff___m__z_i64_h95a6ac0743e5ccf033681450a1a88499(arg0 *types.Type, arg1 int) int64 {
 	return (*types.Type).FieldOff(arg0, arg1)
 }
@@ -7656,6 +7644,18 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 				}
 			}
 		}
+	}
+}
+
+func goMLHasPass(name__0 string) bool {
+	var inline0 gssa__goml_m_Option_____o_std_p_ffi_hb37c8d5a91ba549bae9b2227f32753d4__q__m__z__o__q_ = gssa_ir_p_implementation(name__0)
+	switch inline0._tag {
+	case 0:
+		return false
+	case 1:
+		return true
+	default:
+		panic("non-exhaustive match")
 	}
 }
 

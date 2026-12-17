@@ -1,0 +1,223 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+#[go_method("RewriteTernConfig")]
+extern fn tern_config(h: Host) -> (bool, bool, isize, isize, isize, isize, isize, isize);
+
+#[go_method("RewriteTernNode")]
+extern fn tern_node(h: Host, id: isize) -> LiveValue;
+
+#[go_method("RewriteLogical")]
+extern fn tern_classify(v: LiveValue) -> isize;
+
+#[go_method("RewriteCanTern")]
+extern fn tern_available(v: LiveValue) -> bool;
+
+#[go_method("RewriteTruthTable")]
+extern fn tern_replace(v: LiveValue, vars: Slice[LiveValue], table: u8) -> ();
+
+#[go_method("RewriteTraceTern")]
+extern fn tern_trace(v: LiveValue, tag: isize, root: bool) -> ();
+
+#[go_method("RewriteTraceCombine")]
+extern fn tern_trace_combine(
+    v: LiveValue,
+    a: Slice[LiveValue],
+    b: Slice[LiveValue],
+    result: Slice[LiveValue],
+    ok: bool,
+) -> ();
+
+struct LogicTree {
+    tags: Vec[isize],
+    interior: isize,
+    conjunction: isize,
+    disjunction: isize,
+    and_not: isize,
+    exclusive: isize,
+    negative: isize,
+    debug: bool,
+}
+
+// Enumerate all eight assignments in parallel. Inputs vary from the
+// slowest to fastest bit, giving the operand order used by VPTERNLOG.
+
+fn tern_table(tree: LogicTree, v: LiveValue, vars: Vec[LiveValue]) -> u8 {
+    if rw_same(v, vars[0]) {
+        return 0xf0
+    }
+    if rw_same(v, vars[1]) {
+        return 0xcc
+    }
+    if rw_same(v, vars[2]) {
+        return 0xaa
+    }
+    let op = tree.tags[vid(v)] & (-1 ^ tree.interior);
+    let args = live_args(v);
+    let a = tern_table(tree, args[0], vars);
+    if op == tree.negative {
+        return a ^ 255
+    }
+    let b = tern_table(tree, args[1], vars);
+    if op == tree.conjunction {
+        return a & b
+    }
+    if op == tree.disjunction {
+        return a | b
+    }
+    if op == tree.exclusive {
+        return a ^ b
+    }
+    a & (b ^ 255)
+}
+
+fn tern_emit(tree: LogicTree, v: LiveValue, vars: Vec[LiveValue]) -> () {
+    tern_replace(v, vars.as_slice(), tern_table(tree, v, vars))
+}
+
+fn tern_contains(vars: Vec[LiveValue], v: LiveValue) -> bool {
+    for u in vars {
+        if rw_same(u, v) {
+            return true
+        }
+    }
+    false
+}
+
+fn tern_add(vars: Vec[LiveValue], v: LiveValue) -> Vec[LiveValue] {
+    if !tern_contains(vars, v) {
+        vars.push(v);
+    }
+    vars
+}
+
+fn tern_combine(a: Vec[LiveValue], b: Vec[LiveValue]) -> (Vec[LiveValue], bool) {
+    let result = a.copy();
+    for v in b {
+        if tern_contains(a, v) {
+            continue
+        }
+        if result.len() == 3 {
+            return (Vec::new(), false)
+        }
+        result.push(v);
+    }
+    return (result, true)
+}
+
+// Return the ordered variables exposed to the parent. When a parent
+// cannot absorb both expressions, materialize eligible children first.
+
+fn tern_visit(tree: LogicTree, v: LiveValue) -> Vec[LiveValue] {
+    let tag = tree.tags[vid(v)];
+    if tag == tree.interior {
+        return Vec::from_array([v])
+    }
+    let available = tern_available(v);
+    let args = live_args(v);
+    let left = args[0];
+    let mut vars = tern_visit(tree, left);
+    if (tag & tree.negative) == tree.negative {
+        if !available {
+            if vars.len() == 3 {
+                tern_emit(tree, left, vars);
+                return Vec::from_array([v])
+            }
+            return vars
+        }
+    } else {
+        let right = args[1];
+        let a = vars;
+        let b = tern_visit(tree, right);
+        let (merged, ok) = tern_combine(a, b);
+        if tree.debug {
+            tern_trace_combine(left, a.as_slice(), b.as_slice(), merged.as_slice(), ok);
+        }
+        vars = merged;
+        if !ok || !available {
+            if a.len() == 3 && tern_available(left) {
+                tern_emit(tree, left, a);
+            }
+            if b.len() == 3 && tern_available(right) {
+                tern_emit(tree, right, b);
+            }
+            if a.len() < 3 {
+                if b.len() < 3 {
+                    return Vec::from_array([left, right])
+                }
+                vars = tern_add(a, right);
+            } else if b.len() < 3 {
+                vars = tern_add(b, left);
+            } else if !ok {
+                return Vec::from_array([left, right])
+            }
+        }
+    }
+    if tag & tree.interior == 0 && vars.len() == 3 && available {
+        tern_emit(tree, v, vars);
+        return Vec::from_array([v])
+    }
+    vars
+}
+
+fn pass_tern(h: Host) -> () {
+    let (enabled, debug, interior, conjunction, disjunction, and_not, exclusive, negative) = tern_config(
+        h,
+    );
+    if !enabled {
+        return ()
+    }
+    let n = live_count(h);
+    let tags: Vec[isize] = Vec::with_capacity(n);
+    for _ in 0..n {
+        tags.push(0);
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let tag = tern_classify(v);
+            let args = live_args(v);
+            if tag == conjunction || tag == disjunction || tag == and_not || tag == exclusive {
+                let right = vid(args[1]);
+                tags[right] = tags[right] | interior;
+            } else if tag != negative {
+                continue
+            }
+            let left = vid(args[0]);
+            tags[left] = tags[left] | interior;
+            tags[vid(v)] = tags[vid(v)] | tag;
+        }
+    }
+    let tree = LogicTree {
+        tags,
+        interior,
+        conjunction,
+        disjunction,
+        and_not,
+        exclusive,
+        negative,
+        debug,
+    };
+    // Dense ID order is the canonical sort of the root set.
+    let roots: Vec[LiveValue] = Vec::new();
+    for id in 0..n {
+        let tag = tags[id];
+        if tag == 0 {
+            continue
+        }
+        let v = tern_node(h, id);
+        if debug {
+            tern_trace(v, tag, false);
+        }
+        if tag & interior == 0 && tern_available(v) {
+            roots.push(v);
+        }
+    }
+    for root in roots {
+        if debug {
+            tern_trace(root, tags[vid(root)], true);
+        }
+        let _ = tern_visit(tree, root);
+    }
+}

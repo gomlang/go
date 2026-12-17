@@ -1,0 +1,377 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("IsStruct")]
+extern fn rw_struct(t: Ty) -> bool;
+
+#[go_method("IsArray")]
+extern fn rw_array(t: Ty) -> bool;
+
+#[go_method("IsSIMD")]
+extern fn rw_simd(t: Ty) -> bool;
+
+#[go_method("IsSigned")]
+extern fn rw_signed(t: Ty) -> bool;
+
+#[go_method("NumElem")]
+extern fn rw_elements(t: Ty) -> i64;
+
+#[go_method("PtrTo")]
+extern fn rw_ptr_to(t: Ty) -> Ty;
+
+#[go_method("RewriteTypes")]
+extern fn rw_types(h: Host) -> (Ty, Ty, Ty, Ty, Ty, Ty, Ty, Ty);
+
+#[go_method("RewriteBadType")]
+extern fn rw_bad_type(v: LiveValue, message: string) -> ();
+
+#[go_method("RewriteNewPhi")]
+extern fn rw_new_phi(v: LiveValue, t: Ty) -> LiveValue;
+
+#[go_method("RewriteProject")]
+extern fn rw_project(v: LiveValue, a: LiveValue, op: isize, t: Ty, aux: i64) -> LiveValue;
+
+struct RWField {
+    op: isize,
+    ty: Ty,
+    aux: i64,
+}
+
+fn rw_user_kind(t: Ty) -> isize {
+    if rw_struct(t) && !rw_simd(t) {
+        return OpStructMake
+    }
+    if rw_array(t) {
+        return OpArrayMake1
+    }
+    OpInvalid
+}
+
+// The same constructor determines how to split a phi and how to
+// distribute debug names. Float values remain whole even on 32-bit targets.
+
+fn rw_builtin_kind(h: Host, t: Ty) -> isize {
+    if int_result(t) && int_byte_size(t) > register_size(h) {
+        return OpInt64Make
+    }
+    if is_complex(t) {
+        return OpComplexMake
+    }
+    if is_string(t) {
+        return OpStringMake
+    }
+    if is_slice(t) {
+        return OpSliceMake
+    }
+    if is_interface(t) {
+        return OpIMake
+    }
+    OpInvalid
+}
+
+fn rw_oversized(h: Host, t: Ty) -> bool {
+    !graph_float(t) && int_byte_size(t) > register_size(h) && !rw_simd(t)
+}
+
+fn rw_fields(h: Host, v: LiveValue, kind: isize) -> Vec[RWField] {
+    let t = ty_of(v);
+    let fields: Vec[RWField] = Vec::new();
+    let (u32t, _, i32t, f32t, f64t, word, ptr, uintptr) = rw_types(h);
+    match kind {
+        OpStructMake => {
+            for i in 0..result_count(t) {
+                fields.push(RWField { op: OpStructSelect, ty: graph_field(t, i), aux: i.to_i64() });
+            }
+        },
+        OpArrayMake1 => {
+            if rw_elements(t) != 1 {
+                rw_bad_type(v, "SSAable array must have no more than 1 element");
+            }
+            fields.push(RWField { op: OpArraySelect, ty: element_type(t), aux: 0 });
+        },
+        OpInt64Make => {
+            let hi = if rw_signed(t) {
+                i32t
+            } else {
+                u32t
+            };
+            fields.push(RWField { op: OpInt64Hi, ty: hi, aux: 0 });
+            fields.push(RWField { op: OpInt64Lo, ty: u32t, aux: 0 });
+        },
+        OpComplexMake => {
+            let ty = match int_byte_size(t) {
+                8 => f32t,
+                16 => f64t,
+                _ => {
+                    rw_bad_type(v, "complex");
+                    return fields
+                },
+            };
+            fields.push(RWField { op: OpComplexReal, ty, aux: 0 });
+            fields.push(RWField { op: OpComplexImag, ty, aux: 0 });
+        },
+        OpStringMake => {
+            fields.push(RWField { op: OpStringPtr, ty: ptr, aux: 0 });
+            fields.push(RWField { op: OpStringLen, ty: word, aux: 0 });
+        },
+        OpSliceMake => {
+            fields.push(RWField { op: OpSlicePtr, ty: rw_ptr_to(element_type(t)), aux: 0 });
+            fields.push(RWField { op: OpSliceLen, ty: word, aux: 0 });
+            fields.push(RWField { op: OpSliceCap, ty: word, aux: 0 });
+        },
+        OpIMake => {
+            fields.push(RWField { op: OpITab, ty: uintptr, aux: 0 });
+            fields.push(RWField { op: OpIData, ty: ptr, aux: 0 });
+        },
+        _ => rw_bad_type(v, "undecomposed"),
+    }
+    fields
+}
+
+// Allocate all component phis before creating any projections. In a loop
+// a projection may refer back to the constructor that replaces v.
+
+fn rw_split_phi(h: Host, v: LiveValue, user: bool) -> () {
+    let t = ty_of(v);
+    let kind = if user {
+        rw_user_kind(t)
+    } else {
+        rw_builtin_kind(h, t)
+    };
+    if kind == OpInvalid {
+        if !user && rw_oversized(h, t) {
+            rw_bad_type(v, "undecomposed");
+        }
+        return ()
+    }
+    if user && int_byte_size(t) == 0 {
+        rw_reset(v, OpEmpty);
+        return ()
+    }
+    let fields = rw_fields(h, v, kind);
+    let phis: Vec[LiveValue] = Vec::with_capacity(fields.len());
+    for field in fields {
+        phis.push(rw_new_phi(v, field.ty));
+    }
+    for a in live_args(v) {
+        for i in 0..fields.len() {
+            let f = fields[i];
+            rw_add_arg(phis[i], rw_project(v, a, f.op, f.ty, f.aux));
+        }
+    }
+    rw_reset(v, kind);
+    for p in phis {
+        rw_add_arg(v, p);
+    }
+    if user {
+        for p in phis {
+            rw_split_phi(h, p, true);
+        }
+    }
+}
+
+fn rw_split_phis(h: Host, user: bool) -> () {
+    for b in live_blocks(h) {
+        for v in rw_values(b) {
+            if code_of(v) == OpPhi {
+                rw_split_phi(h, v, user);
+            }
+        }
+    }
+}
+
+#[go_method("RewriteSlotType")]
+extern fn rw_slot_type(s: RWSlot) -> Ty;
+
+#[go_method("RewriteSplitField")]
+extern fn rw_field_slot(h: Host, slot: RWSlot, field: isize) -> RWSlot;
+
+#[go_method("RewriteSplitArray")]
+extern fn rw_array_slot(h: Host, slot: RWSlot) -> RWSlot;
+
+#[go_method("RewriteSplitBuiltin")]
+extern fn rw_builtin_slots(h: Host, slot: RWSlot, op: isize) -> Slice[RWSlot];
+
+#[go_method("RewriteEnsureSlot")]
+extern fn rw_ensure_slot(h: Host, s: RWSlot) -> bool;
+
+#[go_method("RewriteAppendNamed")]
+extern fn rw_append_named(h: Host, s: RWSlot, v: LiveValue) -> ();
+
+#[go_method("RewriteSetNamed")]
+extern fn rw_set_named(h: Host, s: RWSlot, vs: Slice[LiveValue]) -> ();
+
+#[go_method("RewriteDropName")]
+extern fn rw_drop_name(h: Host, s: RWSlot) -> ();
+
+#[go_method("RewriteKeepNamed")]
+extern fn rw_keep_named(h: Host, s: RWSlot, n: isize) -> ();
+
+#[go_method("RewriteFinishNames")]
+extern fn rw_finish_names(h: Host, n: isize, extra: Slice[RWSlot]) -> ();
+
+#[go_method("RewriteBadSlot")]
+extern fn rw_bad_slot(h: Host, slot: RWSlot, array: bool) -> ();
+
+// For structs, create all immediate slots before descending into nested
+// fields. Arrays have exactly one live element when representable in SSA.
+
+fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
+    let t = rw_slot_type(slot);
+    let children: Vec[RWSlot] = Vec::new();
+    if kind == OpArrayMake1 {
+        if int_byte_size(t) == 0 {
+            return ()
+        }
+        if rw_elements(t) != 1 {
+            rw_bad_slot(h, slot, true);
+        }
+        children.push(rw_array_slot(h, slot));
+    } else {
+        for i in 0..result_count(t) {
+            let field = rw_field_slot(h, slot, i);
+            children.push(field);
+            if rw_user_kind(rw_slot_type(field)) == OpInvalid && rw_ensure_slot(h, field) {
+                extra.push(field);
+            }
+        }
+    }
+    let keep: Vec[LiveValue] = Vec::new();
+    for v in rw_named(h, slot) {
+        let args = live_args(v);
+        if code_of(v) != kind || (kind == OpStructMake && args.len() != children.len()) {
+            keep.push(v);
+            continue
+        }
+        for i in 0..children.len() {
+            rw_append_named(h, children[i], args[i]);
+        }
+    }
+    if keep.is_empty() {
+        rw_drop_name(h, slot);
+    } else {
+        rw_set_named(h, slot, keep.as_slice());
+    }
+    for child in children {
+        let next = rw_user_kind(rw_slot_type(child));
+        if next != OpInvalid {
+            rw_user_slot(h, child, next, extra);
+            if kind == OpStructMake {
+                rw_drop_name(h, child);
+            }
+        } else if kind == OpArrayMake1 {
+            extra.push(child);
+        }
+    }
+}
+
+fn rw_decompose_user(h: Host) -> () {
+    rw_split_phis(h, true);
+    let names = rw_names(h);
+    let extra: Vec[RWSlot] = Vec::new();
+    let mut n = 0;
+    for slot in names {
+        let kind = rw_user_kind(rw_slot_type(slot));
+        if kind == OpInvalid {
+            names[n] = slot;
+            n += 1;
+        } else {
+            rw_user_slot(h, slot, kind, extra);
+        }
+    }
+    rw_finish_names(h, n, extra.as_slice())
+}
+
+// Collected in increasing (name, value) order. Swap with the tail in
+// reverse order so that a pending index always denotes its original value.
+
+fn rw_delete_named(h: Host, removed: Vec[(isize, isize)]) -> isize {
+    let names = rw_names(h);
+    let mut i = removed.len();
+    while i > 0 {
+        i -= 1;
+        let (name, index) = removed[i];
+        let slot = names[name];
+        let vs = rw_named(h, slot);
+        let last = vs.len() - 1;
+        if last > 0 {
+            vs[index] = vs[last];
+        }
+        vs[last] = ffi::null();
+        rw_keep_named(h, slot, last);
+    }
+    let mut n = names.len();
+    let mut j = n;
+    while j > 0 {
+        j -= 1;
+        let slot = names[j];
+        let vs = rw_named(h, slot);
+        let mut last = vs.len();
+        let mut k = last;
+        while k > 0 {
+            k -= 1;
+            if code_of(vs[k]) == OpInvalid {
+                last -= 1;
+                vs[k] = vs[last];
+                vs[last] = ffi::null();
+            }
+        }
+        if last < vs.len() {
+            rw_keep_named(h, slot, last);
+        }
+        // Preserve the native distinction between a slot already empty
+        // and a slot that just lost its last invalid definition.
+        if vs.len() == 0 {
+            rw_drop_name(h, slot);
+            n -= 1;
+            names[j] = names[n];
+            names[n] = ffi::null();
+        }
+    }
+    n
+}
+
+fn rw_decompose_builtin(h: Host) -> () {
+    rw_split_phis(h, false);
+    // Name resolution below still needs the original dead values.
+    apply_rewrite(h, "dec", false);
+    if register_size(h) == 4 {
+        apply_rewrite(h, "dec64", false);
+    }
+    let extra: Vec[RWSlot] = Vec::new();
+    let removed: Vec[(isize, isize)] = Vec::new();
+    let names = rw_names(h);
+    for i in 0..names.len() {
+        let slot = names[i];
+        let ty = rw_slot_type(slot);
+        let kind = rw_builtin_kind(h, ty);
+        if kind == OpInvalid {
+            if rw_oversized(h, ty) {
+                rw_bad_slot(h, slot, false);
+            }
+            continue
+        }
+        let parts = rw_builtin_slots(h, slot, kind);
+        for p in parts {
+            if rw_ensure_slot(h, p) {
+                extra.push(p);
+            }
+        }
+        let vs = rw_named(h, slot);
+        for j in 0..vs.len() {
+            let v = vs[j];
+            if code_of(v) == kind {
+                let args = live_args(v);
+                for k in 0..parts.len() {
+                    rw_append_named(h, parts[k], args[k]);
+                }
+                removed.push((i, j));
+            }
+        }
+    }
+    rw_finish_names(h, rw_delete_named(h, removed), extra.as_slice())
+}

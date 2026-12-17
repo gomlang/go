@@ -1,0 +1,215 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("PlaceValue")]
+extern fn place_value(h: Host, id: isize) -> (isize, isize, isize, isize, Ty, isize);
+
+#[go_method("PlaceLink")]
+extern fn place_link(h: Host, p: isize, pi: isize, s: isize, si: isize) -> ();
+
+#[go_method("PlaceNewPlain")]
+extern fn place_new_plain(h: Host, p: isize) -> isize;
+
+#[go_method("PlaceDropPred")]
+extern fn place_drop_pred(h: Host, b: isize, phi: isize, i: isize) -> ();
+
+#[go_method("PlaceStatement")]
+extern fn place_statement(h: Host, b: isize, s: isize) -> ();
+
+#[go_method("PlacePrepend")]
+extern fn place_prepend(h: Host, b: isize, s: isize, values: Slice[isize]) -> ();
+
+#[go_method("PlaceSetArg")]
+extern fn place_set_arg(h: Host, v: isize, i: isize, a: isize) -> ();
+
+#[go_method("PlaceAddArg")]
+extern fn place_add_arg(h: Host, v: isize, a: isize) -> ();
+
+#[go_method("PlaceResetArgs")]
+extern fn place_reset_args(h: Host, v: isize) -> ();
+
+fn place_op(h: Host, v: isize) -> isize {
+    let (_, op, _, _, _, _) = place_value(h, v);
+    op
+}
+
+fn place_unique_phi(h: Host, b: isize, nv: isize) -> isize {
+    let mut phi = -1;
+    for i in 0..nv {
+        let v = member_at(h, b, false, i);
+        if place_op(h, v) == OpPhi {
+            if phi >= 0 {
+                return -1
+            }
+            phi = v;
+        }
+    }
+    phi
+}
+
+// Split critical edges. A single phi lets all edges carrying the same
+// value share a new predecessor. New blocks themselves need processing,
+// since a shared predecessor may again have critical incoming edges.
+
+fn pass_critical(h: Host) -> () {
+    let (_, count, _, nv) = place_bounds(h);
+    let blocks = graph_indices(nv, -1);
+    let mut n = count;
+    let mut j = 0;
+    while j < n {
+        let b = block_at(h, j);
+        j += 1;
+        let (np, _, _, size) = block_size(h, b);
+        if np <= 1 {
+            continue
+        }
+        let phi = place_unique_phi(h, b, size);
+        if phi >= 0 {
+            for k in 0..np {
+                blocks[arg_at(h, phi, k)] = -1;
+            }
+        }
+        let mut remaining = np;
+        let mut i = 0;
+        while i < remaining {
+            let (p, pi) = edge_at(h, b, true, i);
+            if place_kind(h, p) == BlockPlain {
+                i += 1;
+                continue
+            }
+            let arg = if phi >= 0 {
+                arg_at(h, phi, i)
+            } else {
+                -1
+            };
+            if arg >= 0 && blocks[arg] >= 0 {
+                place_link(h, p, pi, blocks[arg], -1);
+                place_drop_pred(h, b, phi, i);
+                remaining -= 1;
+            } else {
+                let d = place_new_plain(h, p);
+                n += 1;
+                if arg >= 0 {
+                    blocks[arg] = d;
+                }
+                place_link(h, p, pi, d, -1);
+                place_link(h, d, -1, b, i);
+                i += 1;
+            }
+        }
+    }
+}
+
+fn place_only_phis(h: Host, b: isize, nv: isize) -> bool {
+    for i in 0..nv {
+        if place_op(h, member_at(h, b, false, i)) != OpPhi {
+            return false
+        }
+    }
+    true
+}
+
+// Before eliminating b, expand the argument of each successor phi that
+// used to come from b. An inner phi contributes a different argument for
+// each incoming edge, while a value from outside b must be replicated.
+
+fn place_merge_phi(h: Host, v: isize, j: isize, b: isize, np: isize) -> () {
+    let u = arg_at(h, v, j);
+    let (owner, op, n, _, _, _) = place_value(h, u);
+    if owner == b {
+        if op != OpPhi {
+            reject(h, b, u, "mergePhi requires a phi");
+        }
+        place_set_arg(h, v, j, arg_at(h, u, 0));
+        for i in 1..n {
+            place_add_arg(h, v, arg_at(h, u, i));
+        }
+    } else {
+        for _ in 1..np {
+            place_add_arg(h, v, u);
+        }
+    }
+}
+
+// A live phi moved into the successor must refer to itself on the other
+// old incoming edges. Its first argument occupies the replaced edge slot.
+
+fn place_extend_phi(h: Host, v: isize, n: isize, ns: isize, j: isize) -> () {
+    let args: Vec[isize] = Vec::with_capacity(n);
+    for i in 0..n {
+        args.push(arg_at(h, v, i));
+    }
+    place_reset_args(h, v);
+    for i in 0..ns {
+        let a = if i == j {
+            args[0]
+        } else {
+            v
+        };
+        place_add_arg(h, v, a);
+    }
+    for i in 1..n {
+        place_add_arg(h, v, args[i]);
+    }
+}
+
+fn pass_trim(h: Host) -> () {
+    let (entry, n, _, _) = place_bounds(h);
+    let order: Vec[isize] = Vec::with_capacity(n);
+    let keep: Vec[isize] = Vec::new();
+    for k in 0..n {
+        let b = block_at(h, k);
+        if b == entry || place_kind(h, b) != BlockPlain {
+            order.push(b);
+            continue
+        }
+        let (np, _, _, nv) = block_size(h, b);
+        let (s, j) = edge_at(h, b, false, 0);
+        let (ns, _, _, nsv) = block_size(h, s);
+        if s == b || (ns != 1 && !place_only_phis(h, b, nv)) {
+            order.push(b);
+            continue
+        }
+        for i in 0..np {
+            let (p, pi) = edge_at(h, b, true, i);
+            let slot = if i == 0 {
+                j
+            } else {
+                -1
+            };
+            place_link(h, p, pi, s, slot);
+        }
+        place_statement(h, b, s);
+        if ns > 1 {
+            for i in 0..nsv {
+                let v = member_at(h, s, false, i);
+                if place_op(h, v) == OpPhi {
+                    place_merge_phi(h, v, j, b, np);
+                }
+            }
+        }
+        keep.truncate(0);
+        for i in 0..nv {
+            let v = member_at(h, b, false, i);
+            if ns > 1 {
+                let (_, op, arity, uses, _, _) = place_value(h, v);
+                if op == OpPhi {
+                    if uses == 0 {
+                        place_reset_args(h, v);
+                        continue
+                    }
+                    place_extend_phi(h, v, arity, ns, j);
+                }
+            }
+            keep.push(v);
+        }
+        place_prepend(h, b, s, keep.as_slice());
+    }
+    if order.len() < n {
+        place_order(h, order.as_slice(), false);
+    }
+}

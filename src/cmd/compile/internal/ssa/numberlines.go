@@ -228,6 +228,10 @@ func numberLines(f *Func) {
 		}
 		endlines[b.ID] = firstPos
 	}
+	finishNumberLines(f, ranges)
+}
+
+func finishNumberLines(f *Func, ranges map[int]lineRange) {
 	if f.pass.stats&1 != 0 {
 		// Report summary statistics on the shape of the sparse map about to be constructed
 		// TODO use this information to make sparse maps faster.

@@ -1,0 +1,144 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLProof")]
+extern type ProofData;
+
+type Proof = ffi::Ptr[ProofData];
+
+#[go_method("PassFacts")]
+extern fn new_proof(h: Host) -> Proof;
+
+#[go_method("Induction")]
+extern fn induction_info(s: Proof, i: isize) -> (LiveValue, LiveValue);
+
+#[go_method("Bind")]
+extern fn bind_induction(s: Proof, i: isize) -> ();
+
+#[go_method("SliceFact")]
+extern fn record_slice(s: Proof, v: LiveValue, cap: bool) -> ();
+
+#[go_method("Checkpoint")]
+extern fn proof_checkpoint(s: Proof) -> ();
+
+#[go_method("Restore")]
+extern fn proof_restore(s: Proof) -> ();
+
+#[go_method("InductionFacts")]
+extern fn induction_facts(s: Proof, b: LiveBlock) -> ();
+
+#[go_method("Branch")]
+extern fn incoming_branch(s: Proof, b: LiveBlock) -> isize;
+
+#[go_method("Assume")]
+extern fn assume_branch(s: Proof, b: LiveBlock, br: isize) -> ();
+
+#[go_method("SliceLengths")]
+extern fn equal_lengths(s: Proof, b: LiveBlock) -> bool;
+
+#[go_method("Prune")]
+extern fn prune_branch(s: Proof, b: LiveBlock, br: isize) -> ();
+
+#[go_method("Topo")]
+extern fn proof_topo(s: Proof, b: LiveBlock) -> ();
+
+#[go_method("Flow")]
+extern fn flow_limit(s: Proof, v: LiveValue) -> ();
+
+#[go_method("Fold")]
+extern fn fold_arguments(s: Proof, v: LiveValue) -> ();
+
+#[go_method("Fact")]
+extern fn value_fact(s: Proof, v: LiveValue) -> ();
+
+#[go_method("Simplify")]
+extern fn simplify_value(s: Proof, v: LiveValue) -> ();
+
+#[go_method("FinishBlock")]
+extern fn simplify_block(s: Proof, b: LiveBlock) -> ();
+
+#[go_method("Child")]
+extern fn dom_child(s: Proof, b: LiveBlock) -> LiveBlock;
+
+#[go_method("Sibling")]
+extern fn dom_sibling(s: Proof, b: LiveBlock) -> LiveBlock;
+
+#[go_method("Close")]
+extern fn proof_close(s: Proof) -> ();
+
+enum ProofTask {
+    EnterBlock(LiveBlock),
+    RestoreFacts,
+}
+
+fn pass_prove(h: Host) -> () {
+    let s = new_proof(h);
+    let mut i = 0;
+    loop {
+        let (ind, next) = induction_info(s, i);
+        if ffi::is_nil(ind) {
+            break
+        }
+        if live_args(ind).len() != 2 {
+            reject(h, bid(def_block(ind)), vid(ind), "unexpected induction arity");
+        }
+        if uses_of(ind) != 2 || uses_of(next) != 1 {
+            bind_induction(s, i);
+        }
+        i = i + 1;
+    }
+    proof_checkpoint(s);
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if uses_of(v) == 0 {
+                continue
+            }
+            match code_of(v) {
+                OpSliceLen => record_slice(s, v, false),
+                OpSliceCap => record_slice(s, v, true),
+                _ => (),
+            };
+        }
+    }
+    let work: Vec[ProofTask] = Vec::new();
+    work.push(EnterBlock(live_entry(h)));
+    while let Some(task) = work.pop() {
+        match task {
+            RestoreFacts => proof_restore(s),
+            EnterBlock(b) => {
+                let br = incoming_branch(s, b);
+                proof_checkpoint(s);
+                induction_facts(s, b);
+                if br != 0 {
+                    assume_branch(s, b, br);
+                }
+                if !equal_lengths(s, b) {
+                    prune_branch(s, b, br);
+                    proof_restore(s);
+                } else {
+                    proof_topo(s, b);
+                    for v in members(b) {
+                        flow_limit(s, v);
+                        // Do not use a fact learned from v on an operand of v.
+                        fold_arguments(s, v);
+                        value_fact(s, v);
+                        simplify_value(s, v);
+                    }
+                    simplify_block(s, b);
+                    work.push(RestoreFacts);
+                    let mut child = dom_child(s, b);
+                    while !ffi::is_nil(child) {
+                        work.push(EnterBlock(child));
+                        child = dom_sibling(s, child);
+                    }
+                }
+            },
+        };
+    }
+    proof_restore(s);
+    proof_close(s);
+}

@@ -1,0 +1,158 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("PassSuccessors")]
+extern fn successors_count(b: LiveBlock) -> isize;
+
+#[go_method("PassSucc")]
+extern fn succ_at(b: LiveBlock, i: isize) -> LiveBlock;
+
+#[go_method("PassPhiInt")]
+extern fn phi_integer(v: LiveValue, b: LiveBlock, reverse: isize) -> ();
+
+#[go_method("PassPhiBool")]
+extern fn phi_boolean(v: LiveValue, op: isize, x: LiveValue, y: LiveValue) -> ();
+
+#[go_method("PassConvert")]
+extern fn convert_phi(v: LiveValue, b: LiveBlock, reverse: isize) -> ();
+
+#[go_method("PassParent")]
+extern fn is_parent(b: LiveBlock, p: LiveBlock) -> bool;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLPhiLCA")]
+extern type PhiLCAData;
+
+type PhiLCA = ffi::Ptr[PhiLCAData];
+
+#[go_method("PassLCA")]
+extern fn phi_lca(h: Host) -> PhiLCA;
+
+#[go_method("Find")]
+extern fn common_dom(tree: PhiLCA, a: LiveBlock, b: LiveBlock) -> LiveBlock;
+
+fn phi_arm(b: LiveBlock, i: isize) -> (LiveBlock, LiveBlock) {
+    let (start, _) = pred_at(b, i);
+    let mut p = start;
+    let mut child = b;
+    while successors_count(p) == 1 && pred_count(p) == 1 {
+        child = p;
+        let (prev, _) = pred_at(p, 0);
+        p = prev;
+    };
+    (p, child)
+}
+
+fn phi_diamond(h: Host, b: LiveBlock) -> () {
+    let (p, left) = phi_arm(b, 0);
+    if live_kind(p) != BlockIf {
+        return ()
+    }
+    let (q, right) = phi_arm(b, 1);
+    if bid(p) != bid(q) {
+        return ()
+    }
+    let l = bid(succ_at(p, 0));
+    let r = bid(succ_at(p, 1));
+    let rev = if l == bid(left) && r == bid(right) {
+        0
+    } else if l == bid(right) && r == bid(left) {
+        1
+    } else {
+        reject(h, bid(b), -1, "invalid phi predecessors");
+        return ()
+    };
+    for v in members(b) {
+        if code_of(v) != OpPhi {
+            continue
+        }
+        if int_result(ty_of(v)) {
+            phi_integer(v, p, rev);
+        }
+        if !graph_bool(ty_of(v)) {
+            continue
+        }
+        let x = live_args(v)[rev];
+        let y = live_args(v)[1 - rev];
+        let c = controls(p)[0];
+        if code_of(x) == OpConstBool && code_of(y) == OpConstBool && bits_of(x) != bits_of(y) {
+            phi_boolean(
+                v,
+                if bits_of(x) == 1 {
+                    OpCopy
+                } else {
+                    OpNot
+                },
+                c,
+                ffi::null(),
+            );
+        } else if code_of(x) == OpConstBool && bits_of(x) == 1 && ancestor(def_block(y), b) {
+            phi_boolean(v, OpOrB, c, y);
+        } else if ((code_of(y) == OpConstBool && bits_of(y) == 0) || vid(y) == vid(c))
+            && ancestor(def_block(x), b) {
+            phi_boolean(v, OpAndB, c, x);
+        } else if vid(x) == vid(c) && ancestor(def_block(y), b) {
+            phi_boolean(v, OpOrB, c, y);
+        }
+    }
+}
+
+fn pass_phi(h: Host) -> () {
+    for b in live_blocks(h) {
+        if pred_count(b) == 2 && members(b).len() > 0 {
+            phi_diamond(h, b);
+        }
+    }
+    let mut tree: PhiLCA = ffi::null();
+    for b in live_blocks(h) {
+        if pred_count(b) != 2 {
+            continue
+        }
+        for v in members(b) {
+            if code_of(v) != OpPhi {
+                continue
+            }
+            let x = live_args(v)[0];
+            let y = live_args(v)[1];
+            if code_of(x) != OpConstBool || code_of(y) != OpConstBool || bits_of(x) == bits_of(y) {
+                continue
+            }
+            let (p, i) = pred_at(b, 0);
+            let (q, j) = pred_at(b, 1);
+            if live_kind(p) == BlockIf && is_parent(b, p) {
+                if ancestor(succ_at(p, 1 - i), q) {
+                    convert_phi(v, p, i);
+                    break
+                }
+            } else if live_kind(q) == BlockIf && is_parent(b, q) {
+                if ancestor(succ_at(q, 1 - j), p) {
+                    convert_phi(v, q, 1 - j);
+                    break
+                }
+            } else {
+                if ffi::is_nil(tree) {
+                    tree = phi_lca(h);
+                }
+                let d = common_dom(tree, p, q);
+                if live_kind(d) != BlockIf {
+                    break
+                }
+                let a = succ_at(d, 0);
+                let z = succ_at(d, 1);
+                if pred_count(a) != 1 || pred_count(z) != 1 {
+                    break
+                }
+                if ancestor(a, p) && ancestor(z, q) {
+                    convert_phi(v, d, 0);
+                } else if ancestor(z, p) && ancestor(a, q) {
+                    convert_phi(v, d, 1);
+                } else {
+                    break
+                }
+            }
+        }
+    }
+}

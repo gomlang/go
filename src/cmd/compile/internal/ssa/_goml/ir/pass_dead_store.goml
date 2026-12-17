@@ -1,0 +1,173 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Disjoint byte intervals for a single base pointer. Match the native
+// 16-bit endpoint limit and stop extending the set at 64 entries so a
+// large unrolled sequence of disjoint stores takes linear time.
+
+struct DeadRange {
+    lo: i64,
+    hi: i64,
+}
+
+fn dead_covers(ranges: Vec[DeadRange], lo: i64, hi: i64) -> bool {
+    for r in ranges {
+        if lo >= r.lo && hi <= r.hi {
+            return true
+        }
+    }
+    false
+}
+
+fn dead_extend(ranges: Vec[DeadRange], lo: i64, hi: i64) -> () {
+    if lo < 0 || hi > 0xffff || ranges.len() >= 64 {
+        return ()
+    }
+    let mut left = lo;
+    let mut right = hi;
+    let mut keep = 0;
+    for r in ranges {
+        if right < r.lo || left > r.hi {
+            ranges[keep] = r;
+            keep += 1;
+        } else {
+            if r.lo < left {
+                left = r.lo;
+            }
+            if r.hi > right {
+                right = r.hi;
+            }
+        }
+    }
+    ranges.truncate(keep);
+    ranges.push(DeadRange { lo: left, hi: right });
+}
+
+type DeadLocals = ffi::RawMap[Aux, isize];
+
+type DeadWrites = ffi::RawMap[isize, Vec[DeadRange]];
+
+fn dead_store(h: Host, locals: DeadLocals, writes: DeadWrites, id: isize, op: isize) -> () {
+    let mut base = arg_at(h, id, 0);
+    let mut offset: i64 = 0;
+    loop {
+        let (code, _, _, _, _, _, _, _) = dead_facts(h, base);
+        if code == OpLocalAddr {
+            let (name, _) = dead_aux(h, base);
+            if let Some(first) = ffi::map_get(locals, name) {
+                base = first;
+            }
+        }
+        if code != OpOffPtr {
+            break
+        }
+        let (_, delta) = dead_aux(h, base);
+        offset += delta;
+        base = arg_at(h, base, 0);
+    }
+    let (aux, bits) = dead_aux(h, id);
+    let size = if op == OpStore {
+        int_byte_size(store_type(aux))
+    } else {
+        bits
+    };
+    let ranges = match ffi::map_get(writes, base) {
+        Some(r) => r,
+        None => {
+            let r: Vec[DeadRange] = Vec::new();
+            ffi::map_set(writes, base, r);
+            r
+        },
+    };
+    if dead_covers(ranges, offset, offset + size) {
+        dead_copy_memory(h, id);
+    } else {
+        dead_extend(ranges, offset, offset + size);
+    }
+}
+
+// Value order inside a block is arbitrary until scheduling. Locate its
+// last memory definition first, then follow memory operands backwards.
+// A read invalidates all knowledge of later writes, even for other bases.
+
+fn pass_dse(h: Host) -> () {
+    let (_, count, _, nv, _) = dead_shape(h);
+    // The block ID acts as a stamp so clearing the tables is O(1).
+    let load_use = graph_indices(nv, -1);
+    let store_use = graph_indices(nv, -1);
+    let stores: Vec[isize] = Vec::new();
+    for i in 0..count {
+        let b = block_at(h, i);
+        let (_, _, _, n) = block_size(h, b);
+        stores.truncate(0);
+        let locals: DeadLocals = ffi::map_new();
+        for j in 0..n {
+            let id = member_at(h, b, false, j);
+            let (op, _, _, memory, _, _, _, _) = dead_facts(h, id);
+            if op == OpPhi {
+                continue
+            }
+            if memory {
+                stores.push(id);
+            } else if op == OpLocalAddr {
+                let (name, _) = dead_aux(h, id);
+                if ffi::map_get(locals, name).is_none() {
+                    ffi::map_set(locals, name, id);
+                }
+                continue
+            } else if op == OpInlMark || op == OpConvert {
+                continue
+            }
+            // A non-phi can have at most one memory operand, always last.
+            let (arg, owner) = dead_memory(h, id);
+            if owner != b {
+                continue
+            }
+            if memory {
+                store_use[arg] = b;
+            }
+            if !memory || (op != OpStore && op != OpZero && op != OpVarDef) {
+                load_use[arg] = b;
+            }
+        }
+        if stores.is_empty() {
+            continue
+        }
+        let mut last = -1;
+        for id in stores {
+            if store_use[id] == b {
+                continue
+            }
+            if last >= 0 {
+                reject(h, b, id, "two final stores - simultaneous live stores");
+            }
+            last = id;
+        }
+        if last < 0 {
+            reject(h, b, -1, "no last store found - cycle?");
+        }
+        let mut writes: DeadWrites = ffi::map_new();
+        let mut id = last;
+        loop {
+            let (op, _, _, _, _, _, _, _) = dead_facts(h, id);
+            if op == OpPhi {
+                break
+            }
+            if load_use[id] == b {
+                writes = ffi::map_new();
+            }
+            if op == OpStore || op == OpZero {
+                dead_store(h, locals, writes, id, op);
+            }
+            let (arg, owner) = dead_memory(h, id);
+            if owner != b {
+                break
+            }
+            id = arg;
+        }
+    }
+}

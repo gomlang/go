@@ -1,0 +1,219 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("DeadSymbol")]
+extern fn dead_symbol(h: Host, id: isize) -> (Aux, bool, bool, bool);
+
+#[go_method("DeadMemory")]
+extern fn dead_memory(h: Host, id: isize) -> (isize, isize);
+
+#[go_method("DeadCopyMemory")]
+extern fn dead_copy_memory(h: Host, id: isize) -> ();
+
+// Only PAUTO names and ABIInternal parameters are eligible. An ABI0
+// caller may access arguments without an explicit address-taking op.
+
+fn pass_unread(h: Host) -> () {
+    let (_, count, _, _, _) = dead_shape(h);
+    let seen: ffi::RawMap[Aux, bool] = ffi::map_new();
+    let stores: Vec[isize] = Vec::new();
+    for i in 0..count {
+        let b = block_at(h, i);
+        let (_, _, _, n) = block_size(h, b);
+        for j in 0..n {
+            let id = member_at(h, b, false, j);
+            let (name, local, sym, write) = dead_symbol(h, id);
+            if !local {
+                continue
+            }
+            if !sym || write {
+                if ffi::map_get(seen, name).is_none() {
+                    stores.push(id);
+                }
+            } else {
+                // A dead load does not force the variable to remain live.
+                let (_, _, uses, _, _, _, _, _) = dead_facts(h, id);
+                if uses > 0 {
+                    ffi::map_set(seen, name, true);
+                }
+            }
+        }
+    }
+    for id in stores {
+        let (name, _) = dead_aux(h, id);
+        if ffi::map_get(seen, name).is_none() {
+            dead_copy_memory(h, id);
+        }
+    }
+}
+
+// Intern names by compiler identity. addr[v] tracks an auto whose address
+// reaches v, and elim[v] tracks the destination of an eliminable write.
+
+struct DeadAutos {
+    names: ffi::RawMap[Aux, isize],
+    addr: Vec[isize],
+    elim: Vec[isize],
+    used: Vec[bool],
+    sources: Vec[Vec[isize]],
+    stack: Vec[isize],
+}
+
+fn dead_auto_id(a: DeadAutos, name: Aux) -> isize {
+    if let Some(id) = ffi::map_get(a.names, name) {
+        return id
+    }
+    let id = a.used.len();
+    ffi::map_set(a.names, name, id);
+    a.used.push(false);
+    a.sources.push(Vec::new());
+    id
+}
+
+// Move dst <- src makes src live when dst is read. Propagate through
+// chains and cycles iteratively. Each name is processed at most once.
+
+fn dead_use(a: DeadAutos, name: isize) -> bool {
+    if name < 0 || a.used[name] {
+        return false
+    }
+    a.used[name] = true;
+    a.stack.push(name);
+    while let Some(dst) = a.stack.pop() {
+        for src in a.sources[dst] {
+            if !a.used[src] {
+                a.used[src] = true;
+                a.stack.push(src);
+            }
+        }
+    }
+    true
+}
+
+fn dead_auto_visit(h: Host, a: DeadAutos, id: isize) -> bool {
+    let (op, nargs, uses, memory, flags, effect, call, _) = dead_facts(h, id);
+    let (name, local, sym, _) = dead_symbol(h, id);
+    if op == OpAddr || op == OpLocalAddr || op == OpVarDef || op == OpVarLive {
+        if !local {
+            return false
+        }
+        let n = dead_auto_id(a, name);
+        if op == OpVarLive {
+            return dead_use(a, n)
+        }
+        let table = if op == OpVarDef {
+            a.elim
+        } else {
+            a.addr
+        };
+        if table[id] >= 0 {
+            return false
+        }
+        table[id] = n;
+        return true
+    }
+    let mut changed = false;
+    let mut first = 0;
+    if op == OpStore || op == OpMove || op == OpZero {
+        let n = a.addr[arg_at(h, id, 0)];
+        if n >= 0 && a.elim[id] < 0 {
+            a.elim[id] = n;
+            changed = true;
+        }
+        first = 1;
+    }
+    if sym && op != OpArg {
+        reject(h, dead_owner(h, id), id, "unhandled op with sym effect");
+    }
+    if (uses == 0 && op != OpNilCheck && !call && !effect) || first == nargs {
+        return changed
+    }
+    // Phis and conditional selects can carry different pointers on
+    // different paths. Conservatively retain all incoming names.
+    if memory || flags || op == OpPhi || op == OpCondSelect || dead_memory(h, id).0 >= 0 {
+        for i in first..nargs {
+            let src = a.addr[arg_at(h, id, i)];
+            if src < 0 {
+                continue
+            }
+            let dst = a.elim[id];
+            if op == OpMove && dst >= 0 && !a.used[dst] {
+                if !a.used[src] {
+                    a.sources[dst].push(src);
+                }
+            } else if dead_use(a, src) {
+                changed = true;
+            }
+        }
+        return changed
+    }
+    let mut node = -1;
+    for i in first..nargs {
+        let n = a.addr[arg_at(h, id, i)];
+        if n < 0 {
+            continue
+        }
+        if node < 0 {
+            if !a.used[n] {
+                node = n;
+            }
+        } else if node != n && dead_use(a, n) {
+            changed = true;
+        }
+    }
+    if node < 0 {
+        return changed
+    }
+    if a.addr[id] < 0 {
+        a.addr[id] = node;
+        return true
+    }
+    if a.addr[id] != node && dead_use(a, node) {
+        changed = true;
+    }
+    changed
+}
+
+fn pass_dead_auto(h: Host) -> () {
+    let (_, count, _, nv, _) = dead_shape(h);
+    let a = DeadAutos {
+        names: ffi::map_new(),
+        addr: graph_indices(nv, -1),
+        elim: graph_indices(nv, -1),
+        used: Vec::new(),
+        sources: Vec::new(),
+        stack: Vec::new(),
+    };
+    // A fourth sweep that still discovers new facts abandons the whole
+    // pass. Never apply a partially converged set of removals.
+    for _ in 0..4 {
+        let mut changed = false;
+        for i in 0..count {
+            let b = block_at(h, i);
+            let (_, _, nc, n) = block_size(h, b);
+            for j in 0..n {
+                if dead_auto_visit(h, a, member_at(h, b, false, j)) {
+                    changed = true;
+                }
+            }
+            for j in 0..nc {
+                if dead_use(a, a.addr[member_at(h, b, true, j)]) {
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            for id in 0..nv {
+                let n = a.elim[id];
+                if n >= 0 && !a.used[n] {
+                    dead_copy_memory(h, id);
+                }
+            }
+            return ()
+        }
+    }
+}

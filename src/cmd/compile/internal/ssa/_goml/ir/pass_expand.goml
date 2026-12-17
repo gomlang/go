@@ -1,0 +1,94 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLExpansion")]
+extern type ExpansionData;
+
+type Expansion = ffi::Ptr[ExpansionData];
+
+#[go_method("PassExpansion")]
+extern fn expansion(h: Host) -> Expansion;
+
+#[go_method("Wide")]
+extern fn remember_wide(s: Expansion, v: LiveValue) -> ();
+
+#[go_method("MemResult")]
+extern fn memory_result(s: Expansion, v: LiveValue) -> ();
+
+#[go_method("ResultAddress")]
+extern fn expand_address(s: Expansion, v: LiveValue) -> ();
+
+#[go_method("PassMultiExit")]
+extern fn multi_exit(b: LiveBlock) -> bool;
+
+#[go_method("Argument")]
+extern fn expand_argument(s: Expansion, v: LiveValue, mem: LiveValue) -> ();
+
+#[go_method("Result")]
+extern fn expand_result(s: Expansion, v: LiveValue) -> ();
+
+#[go_method("Call")]
+extern fn expand_call(s: Expansion, v: LiveValue, op: isize, first: isize) -> ();
+
+#[go_method("Exit")]
+extern fn expand_exit(s: Expansion, b: LiveBlock) -> ();
+
+// Materialize selectors only after seeing all stores and memory results.
+// Rewriting a call changes its type, so consume the old result ABI first.
+
+fn pass_expand(h: Host) -> () {
+    let s = expansion(h);
+    let calls: Vec[LiveValue] = Vec::new();
+    let args: Vec[LiveValue] = Vec::new();
+    let results: Vec[LiveValue] = Vec::new();
+    let exits: Vec[LiveBlock] = Vec::new();
+    let mut mem: LiveValue = ffi::null();
+    for b in live_blocks(h) {
+        for v in members(b) {
+            match code_of(v) {
+                OpInitMem => {
+                    mem = v;
+                },
+                OpClosureLECall | OpInterLECall | OpStaticLECall | OpTailLECall => calls.push(v),
+                OpArg => args.push(v),
+                OpStore => if code_of(live_args(v)[1]) == OpSelectN {
+                    remember_wide(s, v);
+                },
+                OpSelectN => if graph_memory(ty_of(v)) {
+                    memory_result(s, v);
+                } else {
+                    results.push(v);
+                },
+                OpSelectNAddr => expand_address(s, v),
+                _ => (),
+            };
+        }
+        if multi_exit(b) {
+            exits.push(b);
+        }
+    }
+    for v in args {
+        expand_argument(s, v, mem);
+    }
+    for v in results {
+        if code_of(v) != OpInvalid {
+            expand_result(s, v);
+        }
+    }
+    for v in calls {
+        match code_of(v) {
+            OpStaticLECall => expand_call(s, v, OpStaticCall, 0),
+            OpTailLECall => expand_call(s, v, OpTailCall, 0),
+            OpClosureLECall => expand_call(s, v, OpClosureCall, 2),
+            OpInterLECall => expand_call(s, v, OpInterCall, 1),
+            _ => (),
+        };
+    }
+    for b in exits {
+        expand_exit(s, b);
+    }
+}

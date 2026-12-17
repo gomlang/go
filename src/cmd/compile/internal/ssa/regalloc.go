@@ -997,6 +997,12 @@ func (s *regAllocState) isGReg(r register) bool {
 // Dummy value used to represent the value being held in a temporary register.
 var tmpVal Value
 
+// Desired registers for inputs & outputs for each instruction in the block.
+type regPreference struct {
+	out [4]register    // desired output registers
+	in  [3][4]register // desired input registers (for inputs 0,1, and 2)
+}
+
 func (s *regAllocState) regalloc(f *Func) {
 	regValLiveSet := f.newSparseSet(f.NumValues()) // set of values that may be live in register
 	defer f.retSparseSet(regValLiveSet)
@@ -1009,12 +1015,7 @@ func (s *regAllocState) regalloc(f *Func) {
 	var desired desiredState
 	desiredSecondReg := map[ID][4]register{} // desired register allocation for 2nd part of a tuple
 
-	// Desired registers for inputs & outputs for each instruction in the block.
-	type dentry struct {
-		out [4]register    // desired output registers
-		in  [3][4]register // desired input registers (for inputs 0,1, and 2)
-	}
-	var dinfo []dentry
+	var dinfo []regPreference
 
 	if f.Entry != f.Blocks[0] {
 		f.Fatalf("entry block must be first")
@@ -1081,22 +1082,7 @@ func (s *regAllocState) regalloc(f *Func) {
 			}
 			s.nextCall[i] = nextCall
 		}
-		if s.f.pass.debug > regDebug {
-			fmt.Printf("use distances for %s\n", b)
-			for i := range s.values {
-				vi := &s.values[i]
-				u := vi.uses
-				if u == nil {
-					continue
-				}
-				fmt.Printf("  v%d:", i)
-				for u != nil {
-					fmt.Printf(" %d", u.dist)
-					u = u.next
-				}
-				fmt.Println()
-			}
-		}
+		s.printUseDistances(b)
 
 		// Make a copy of the block schedule so we can generate a new one in place.
 		// We make a separate copy for phis and regular values.
@@ -1133,215 +1119,7 @@ func (s *regAllocState) regalloc(f *Func) {
 				}
 			}
 		} else {
-			// This is the complicated case. We have more than one predecessor,
-			// which means we may have Phi ops.
-
-			// Start with the final register state of the predecessor with least spill values.
-			// This is based on the following points:
-			// 1, The less spill value indicates that the register pressure of this path is smaller,
-			//    so the values of this block are more likely to be allocated to registers.
-			// 2, Avoid the predecessor that contains the function call, because the predecessor that
-			//    contains the function call usually generates a lot of spills and lose the previous
-			//    allocation state.
-			// TODO: Improve this part. At least the size of endRegs of the predecessor also has
-			// an impact on the code size and compiler speed. But it is not easy to find a simple
-			// and efficient method that combines multiple factors.
-			idx := -1
-			for i, p := range b.Preds {
-				// If the predecessor has not been visited yet, skip it because its end state
-				// (redRegs and spillLive) has not been computed yet.
-				pb := p.b
-				if s.blockOrder[pb.ID] >= s.blockOrder[b.ID] {
-					continue
-				}
-				if idx == -1 {
-					idx = i
-					continue
-				}
-				pSel := b.Preds[idx].b
-				if len(s.spillLive[pb.ID]) < len(s.spillLive[pSel.ID]) {
-					idx = i
-				} else if len(s.spillLive[pb.ID]) == len(s.spillLive[pSel.ID]) {
-					// Use a bit of likely information. After critical pass, pb and pSel must
-					// be plain blocks, so check edge pb->pb.Preds instead of edge pb->b.
-					// TODO: improve the prediction of the likely predecessor. The following
-					// method is only suitable for the simplest cases. For complex cases,
-					// the prediction may be inaccurate, but this does not affect the
-					// correctness of the program.
-					// According to the layout algorithm, the predecessor with the
-					// smaller blockOrder is the true branch, and the test results show
-					// that it is better to choose the predecessor with a smaller
-					// blockOrder than no choice.
-					if pb.likelyBranch() && !pSel.likelyBranch() || s.blockOrder[pb.ID] < s.blockOrder[pSel.ID] {
-						idx = i
-					}
-				}
-			}
-			if idx < 0 {
-				f.Fatalf("bad visitOrder, no predecessor of %s has been visited before it", b)
-			}
-			p := b.Preds[idx].b
-			s.setState(s.endRegs[p.ID])
-
-			if s.f.pass.debug > regDebug {
-				fmt.Printf("starting merge block %s with end state of %s:\n", b, p)
-				for _, x := range s.endRegs[p.ID] {
-					fmt.Printf("  %s: orig:%s cache:%s\n", &s.registers[x.r], x.v, x.c)
-				}
-			}
-
-			// Decide on registers for phi ops. Use the registers determined
-			// by the primary predecessor if we can.
-			// TODO: pick best of (already processed) predecessors?
-			// Majority vote? Deepest nesting level?
-			phiRegs = phiRegs[:0]
-			var phiUsed regMask
-
-			for _, v := range phis {
-				if !s.values[v.ID].needReg {
-					phiRegs = append(phiRegs, noRegister)
-					continue
-				}
-				a := v.Args[idx]
-				// Some instructions target not-allocatable registers.
-				// They're not suitable for further (phi-function) allocation.
-				m := s.values[a.ID].regs &^ phiUsed & s.allocatable
-				if m != 0 {
-					r := pickReg(m)
-					phiUsed |= regMask(1) << r
-					phiRegs = append(phiRegs, r)
-				} else {
-					phiRegs = append(phiRegs, noRegister)
-				}
-			}
-
-			// Second pass - deallocate all in-register phi inputs.
-			for i, v := range phis {
-				if !s.values[v.ID].needReg {
-					continue
-				}
-				a := v.Args[idx]
-				r := phiRegs[i]
-				if r == noRegister {
-					continue
-				}
-				if regValLiveSet.contains(a.ID) {
-					// Input value is still live (it is used by something other than Phi).
-					// Try to move it around before kicking out, if there is a free register.
-					// We generate a Copy in the predecessor block and record it. It will be
-					// deleted later if never used.
-					//
-					// Pick a free register. At this point some registers used in the predecessor
-					// block may have been deallocated. Those are the ones used for Phis. Exclude
-					// them (and they are not going to be helpful anyway).
-					m := s.compatRegs(a.Type) &^ s.used &^ phiUsed
-					if m != 0 && !s.values[a.ID].rematerializeable && countRegs(s.values[a.ID].regs) == 1 {
-						r2 := pickReg(m)
-						c := p.NewValue1(a.Pos, OpCopy, a.Type, s.regs[r].c)
-						s.copies[c] = false
-						if s.f.pass.debug > regDebug {
-							fmt.Printf("copy %s to %s : %s\n", a, c, &s.registers[r2])
-						}
-						s.setOrig(c, a)
-						s.assignReg(r2, a, c)
-						s.endRegs[p.ID] = append(s.endRegs[p.ID], endReg{r2, a, c})
-					}
-				}
-				s.freeReg(r)
-			}
-
-			// Copy phi ops into new schedule.
-			b.Values = append(b.Values, phis...)
-
-			// Third pass - pick registers for phis whose input
-			// was not in a register in the primary predecessor.
-			for i, v := range phis {
-				if !s.values[v.ID].needReg {
-					continue
-				}
-				if phiRegs[i] != noRegister {
-					continue
-				}
-				m := s.compatRegs(v.Type) &^ phiUsed &^ s.used
-				// If one of the other inputs of v is in a register, and the register is available,
-				// select this register, which can save some unnecessary copies.
-				for i, pe := range b.Preds {
-					if i == idx {
-						continue
-					}
-					ri := noRegister
-					for _, er := range s.endRegs[pe.b.ID] {
-						if er.v == s.orig[v.Args[i].ID] {
-							ri = er.r
-							break
-						}
-					}
-					if ri != noRegister && m>>ri&1 != 0 {
-						m = regMask(1) << ri
-						break
-					}
-				}
-				if m != 0 {
-					r := pickReg(m)
-					phiRegs[i] = r
-					phiUsed |= regMask(1) << r
-				}
-			}
-
-			// Set registers for phis. Add phi spill code.
-			for i, v := range phis {
-				if !s.values[v.ID].needReg {
-					continue
-				}
-				r := phiRegs[i]
-				if r == noRegister {
-					// stack-based phi
-					// Spills will be inserted in all the predecessors below.
-					s.values[v.ID].spill = v // v starts life spilled
-					continue
-				}
-				// register-based phi
-				s.assignReg(r, v, v)
-			}
-
-			// Deallocate any values which are no longer live. Phis are excluded.
-			for r := register(0); r < s.numRegs; r++ {
-				if phiUsed>>r&1 != 0 {
-					continue
-				}
-				v := s.regs[r].v
-				if v != nil && !regValLiveSet.contains(v.ID) {
-					s.freeReg(r)
-				}
-			}
-
-			// Save the starting state for use by merge edges.
-			// We append to a stack allocated variable that we'll
-			// later copy into s.startRegs in one fell swoop, to save
-			// on allocations.
-			regList := make([]startReg, 0, 32)
-			for r := register(0); r < s.numRegs; r++ {
-				v := s.regs[r].v
-				if v == nil {
-					continue
-				}
-				if phiUsed>>r&1 != 0 {
-					// Skip registers that phis used, we'll handle those
-					// specially during merge edge processing.
-					continue
-				}
-				regList = append(regList, startReg{r, v, s.regs[r].c, s.values[v.ID].uses.pos})
-				s.startRegsMask |= regMask(1) << r
-			}
-			s.startRegs[b.ID] = make([]startReg, len(regList))
-			copy(s.startRegs[b.ID], regList)
-
-			if s.f.pass.debug > regDebug {
-				fmt.Printf("after phis\n")
-				for _, x := range s.startRegs[b.ID] {
-					fmt.Printf("  %s: v%d\n", &s.registers[x.r], x.v.ID)
-				}
-			}
+			phiRegs = s.mergePhis(b, phis, phiRegs, regValLiveSet)
 		}
 
 		// Drop phis from registers if they immediately go dead.
@@ -1352,7 +1130,7 @@ func (s *regAllocState) regalloc(f *Func) {
 
 		// Allocate space to record the desired registers for each value.
 		if l := len(oldSched); cap(dinfo) < l {
-			dinfo = make([]dentry, l)
+			dinfo = make([]regPreference, l)
 		} else {
 			dinfo = dinfo[:l]
 			clear(dinfo)
@@ -1369,597 +1147,19 @@ func (s *regAllocState) regalloc(f *Func) {
 		// Note that we do this phase after startRegs is set above, so that
 		// we get the right behavior for a block which branches to itself.
 		for _, e := range b.Succs {
-			succ := e.b
-			// TODO: prioritize likely successor?
-			for _, x := range s.startRegs[succ.ID] {
-				desired.add(x.v.ID, x.r)
-			}
-			// Process phi ops in succ.
-			pidx := e.i
-			for _, v := range succ.Values {
-				if v.Op != OpPhi {
-					break
-				}
-				if !s.values[v.ID].needReg {
-					continue
-				}
-				rp, ok := s.f.getHome(v.ID).(*Register)
-				if !ok {
-					// If v is not assigned a register, pick a register assigned to one of v's inputs.
-					// Hopefully v will get assigned that register later.
-					// If the inputs have allocated register information, add it to desired,
-					// which may reduce spill or copy operations when the register is available.
-					for _, a := range v.Args {
-						rp, ok = s.f.getHome(a.ID).(*Register)
-						if ok {
-							break
-						}
-					}
-					if !ok {
-						continue
-					}
-				}
-				desired.add(v.Args[pidx].ID, register(rp.num))
-			}
+			s.preferSuccessor(e, &desired)
 		}
 		// Walk values backwards computing desired register info.
 		// See computeDesired for more comments.
 		for i := len(oldSched) - 1; i >= 0; i-- {
 			v := oldSched[i]
-			prefs := desired.remove(v.ID)
-			regspec := s.regspec(v)
-			desired.clobber(regspec.clobbers)
-			for _, j := range regspec.inputs {
-				if countRegs(j.regs) != 1 {
-					continue
-				}
-				desired.clobber(j.regs)
-				desired.add(v.Args[j.idx].ID, pickReg(j.regs))
-			}
-			if opcodeTable[v.Op].resultInArg0 || v.Op == OpAMD64ADDQconst || v.Op == OpAMD64ADDLconst || v.Op == OpSelect0 {
-				if opcodeTable[v.Op].commutative {
-					desired.addList(v.Args[1].ID, prefs)
-				}
-				desired.addList(v.Args[0].ID, prefs)
-			}
-			// Save desired registers for this value.
-			dinfo[i].out = prefs
-			for j, a := range v.Args {
-				if j >= len(dinfo[i].in) {
-					break
-				}
-				dinfo[i].in[j] = desired.get(a.ID)
-			}
-			if v.Op == OpSelect1 && prefs[0] != noRegister {
-				// Save desired registers of select1 for
-				// use by the tuple generating instruction.
-				desiredSecondReg[v.Args[0].ID] = prefs
-			}
+			s.preferValue(v, i, dinfo, &desired, desiredSecondReg)
 		}
 
 		// Process all the non-phi values.
 		for idx, v := range oldSched {
 			s.curIdx = nphi + idx
-			tmpReg := noRegister
-			if s.f.pass.debug > regDebug {
-				fmt.Printf("  processing %s\n", v.LongString())
-			}
-			regspec := s.regspec(v)
-			if v.Op == OpPhi {
-				f.Fatalf("phi %s not at start of block", v)
-			}
-			if opcodeTable[v.Op].fixedReg {
-				switch v.Op {
-				case OpSP:
-					s.assignReg(s.SPReg, v, v)
-					s.sp = v.ID
-				case OpSB:
-					s.assignReg(s.SBReg, v, v)
-					s.sb = v.ID
-				case OpARM64ZERO, OpLOONG64ZERO, OpMIPS64ZERO:
-					s.assignReg(s.ZeroIntReg, v, v)
-				case OpAMD64Zero128, OpAMD64Zero256, OpAMD64Zero512:
-					regspec := s.regspec(v)
-					m := regspec.outputs[0].regs
-					if countRegs(m) != 1 {
-						f.Fatalf("bad fixed-register op %s", v)
-					}
-					s.assignReg(pickReg(m), v, v)
-				default:
-					f.Fatalf("unknown fixed-register op %s", v)
-				}
-				b.Values = append(b.Values, v)
-				s.advanceUses(v)
-				continue
-			}
-			if v.Op == OpSelect0 || v.Op == OpSelect1 || v.Op == OpSelectN {
-				if s.values[v.ID].needReg {
-					if v.Op == OpSelectN {
-						s.assignReg(register(s.f.getHome(v.Args[0].ID).(LocResults)[int(v.AuxInt)].(*Register).num), v, v)
-					} else {
-						var i = 0
-						if v.Op == OpSelect1 {
-							i = 1
-						}
-						s.assignReg(register(s.f.getHome(v.Args[0].ID).(LocPair)[i].(*Register).num), v, v)
-					}
-				}
-				b.Values = append(b.Values, v)
-				s.advanceUses(v)
-				continue
-			}
-			if v.Op == OpGetG && s.f.Config.hasGReg {
-				// use hardware g register
-				if s.regs[s.GReg].v != nil {
-					s.freeReg(s.GReg) // kick out the old value
-				}
-				s.assignReg(s.GReg, v, v)
-				b.Values = append(b.Values, v)
-				s.advanceUses(v)
-				continue
-			}
-			if v.Op == OpArg {
-				// Args are "pre-spilled" values. We don't allocate
-				// any register here. We just set up the spill pointer to
-				// point at itself and any later user will restore it to use it.
-				s.values[v.ID].spill = v
-				b.Values = append(b.Values, v)
-				s.advanceUses(v)
-				continue
-			}
-			if v.Op == OpKeepAlive {
-				// Make sure the argument to v is still live here.
-				s.advanceUses(v)
-				a := v.Args[0]
-				vi := &s.values[a.ID]
-				if vi.regs == 0 && !vi.rematerializeable {
-					// Use the spill location.
-					// This forces later liveness analysis to make the
-					// value live at this point.
-					v.SetArg(0, s.makeSpill(a, b))
-				} else if _, ok := a.Aux.(*ir.Name); ok && vi.rematerializeable {
-					// Rematerializeable value with a *ir.Name. This is the address of
-					// a stack object (e.g. an LEAQ). Keep the object live.
-					// Change it to VarLive, which is what plive expects for locals.
-					v.Op = OpVarLive
-					v.SetArgs1(v.Args[1])
-					v.Aux = a.Aux
-				} else {
-					// In-register and rematerializeable values are already live.
-					// These are typically rematerializeable constants like nil,
-					// or values of a variable that were modified since the last call.
-					v.Op = OpCopy
-					v.SetArgs1(v.Args[1])
-				}
-				b.Values = append(b.Values, v)
-				continue
-			}
-			if len(regspec.inputs) == 0 && len(regspec.outputs) == 0 {
-				// No register allocation required (or none specified yet)
-				if s.doClobber && v.Op.IsCall() {
-					s.clobberRegs(regspec.clobbers)
-				}
-				s.freeRegs(regspec.clobbers)
-				b.Values = append(b.Values, v)
-				s.advanceUses(v)
-				continue
-			}
-
-			if s.values[v.ID].rematerializeable {
-				// Value is rematerializeable, don't issue it here.
-				// It will get issued just before each use (see
-				// allocValueToReg).
-				for _, a := range v.Args {
-					a.Uses--
-				}
-				s.advanceUses(v)
-				continue
-			}
-
-			if s.f.pass.debug > regDebug {
-				fmt.Printf("value %s\n", v.LongString())
-				fmt.Printf("  out:")
-				for _, r := range dinfo[idx].out {
-					if r != noRegister {
-						fmt.Printf(" %s", &s.registers[r])
-					}
-				}
-				fmt.Println()
-				for i := 0; i < len(v.Args) && i < 3; i++ {
-					fmt.Printf("  in%d:", i)
-					for _, r := range dinfo[idx].in[i] {
-						if r != noRegister {
-							fmt.Printf(" %s", &s.registers[r])
-						}
-					}
-					fmt.Println()
-				}
-			}
-
-			// Move arguments to registers.
-			// First, if an arg must be in a specific register and it is already
-			// in place, keep it.
-			args = append(args[:0], make([]*Value, len(v.Args))...)
-			for i, a := range v.Args {
-				if !s.values[a.ID].needReg {
-					args[i] = a
-				}
-			}
-			for _, i := range regspec.inputs {
-				mask := i.regs
-				if countRegs(mask) == 1 && mask&s.values[v.Args[i.idx].ID].regs != 0 {
-					args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
-				}
-			}
-			// Then, if an arg must be in a specific register and that
-			// register is free, allocate that one. Otherwise when processing
-			// another input we may kick a value into the free register, which
-			// then will be kicked out again.
-			// This is a common case for passing-in-register arguments for
-			// function calls.
-			for {
-				freed := false
-				for _, i := range regspec.inputs {
-					if args[i.idx] != nil {
-						continue // already allocated
-					}
-					mask := i.regs
-					if countRegs(mask) == 1 && mask&^s.used != 0 {
-						args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
-						// If the input is in other registers that will be clobbered by v,
-						// or the input is dead, free the registers. This may make room
-						// for other inputs.
-						oldregs := s.values[v.Args[i.idx].ID].regs
-						if oldregs&^regspec.clobbers == 0 || !s.liveAfterCurrentInstruction(v.Args[i.idx]) {
-							s.freeRegs(oldregs &^ mask &^ s.nospill)
-							freed = true
-						}
-					}
-				}
-				if !freed {
-					break
-				}
-			}
-			// Last, allocate remaining ones, in an ordering defined
-			// by the register specification (most constrained first).
-			for _, i := range regspec.inputs {
-				if args[i.idx] != nil {
-					continue // already allocated
-				}
-				mask := i.regs
-				if mask&s.values[v.Args[i.idx].ID].regs == 0 {
-					// Need a new register for the input.
-					mask &= s.allocatable
-					mask &^= s.nospill
-					// Used desired register if available.
-					if i.idx < 3 {
-						for _, r := range dinfo[idx].in[i.idx] {
-							if r != noRegister && (mask&^s.used)>>r&1 != 0 {
-								// Desired register is allowed and unused.
-								mask = regMask(1) << r
-								break
-							}
-						}
-					}
-					// Avoid registers we're saving for other values.
-					if mask&^desired.avoid != 0 {
-						mask &^= desired.avoid
-					}
-				}
-				if mask&s.values[v.Args[i.idx].ID].regs&(1<<s.SPReg) != 0 {
-					// Prefer SP register. This ensures that local variables
-					// use SP as their base register (instead of a copy of the
-					// stack pointer living in another register). See issue 74836.
-					mask = 1 << s.SPReg
-				}
-				args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
-			}
-
-			// If the output clobbers the input register, make sure we have
-			// at least two copies of the input register so we don't
-			// have to reload the value from the spill location.
-			if opcodeTable[v.Op].resultInArg0 {
-				var m regMask
-				if !s.liveAfterCurrentInstruction(v.Args[0]) {
-					// arg0 is dead.  We can clobber its register.
-					goto ok
-				}
-				if opcodeTable[v.Op].commutative && !s.liveAfterCurrentInstruction(v.Args[1]) {
-					args[0], args[1] = args[1], args[0]
-					goto ok
-				}
-				if s.values[v.Args[0].ID].rematerializeable {
-					// We can rematerialize the input, don't worry about clobbering it.
-					goto ok
-				}
-				if opcodeTable[v.Op].commutative && s.values[v.Args[1].ID].rematerializeable {
-					args[0], args[1] = args[1], args[0]
-					goto ok
-				}
-				if countRegs(s.values[v.Args[0].ID].regs) >= 2 {
-					// we have at least 2 copies of arg0.  We can afford to clobber one.
-					goto ok
-				}
-				if opcodeTable[v.Op].commutative && countRegs(s.values[v.Args[1].ID].regs) >= 2 {
-					args[0], args[1] = args[1], args[0]
-					goto ok
-				}
-
-				// We can't overwrite arg0 (or arg1, if commutative).  So we
-				// need to make a copy of an input so we have a register we can modify.
-
-				// Possible new registers to copy into.
-				m = s.compatRegs(v.Args[0].Type) &^ s.used
-				if m == 0 {
-					// No free registers.  In this case we'll just clobber
-					// an input and future uses of that input must use a restore.
-					// TODO(khr): We should really do this like allocReg does it,
-					// spilling the value with the most distant next use.
-					goto ok
-				}
-
-				// Try to move an input to the desired output, if allowed.
-				for _, r := range dinfo[idx].out {
-					if r != noRegister && (m&regspec.outputs[0].regs)>>r&1 != 0 {
-						m = regMask(1) << r
-						args[0] = s.allocValToReg(v.Args[0], m, true, v.Pos)
-						// Note: we update args[0] so the instruction will
-						// use the register copy we just made.
-						goto ok
-					}
-				}
-				// Try to copy input to its desired location & use its old
-				// location as the result register.
-				for _, r := range dinfo[idx].in[0] {
-					if r != noRegister && m>>r&1 != 0 {
-						m = regMask(1) << r
-						c := s.allocValToReg(v.Args[0], m, true, v.Pos)
-						s.copies[c] = false
-						// Note: no update to args[0] so the instruction will
-						// use the original copy.
-						goto ok
-					}
-				}
-				if opcodeTable[v.Op].commutative {
-					for _, r := range dinfo[idx].in[1] {
-						if r != noRegister && m>>r&1 != 0 {
-							m = regMask(1) << r
-							c := s.allocValToReg(v.Args[1], m, true, v.Pos)
-							s.copies[c] = false
-							args[0], args[1] = args[1], args[0]
-							goto ok
-						}
-					}
-				}
-
-				// Avoid future fixed uses if we can.
-				if m&^desired.avoid != 0 {
-					m &^= desired.avoid
-				}
-				// Save input 0 to a new register so we can clobber it.
-				c := s.allocValToReg(v.Args[0], m, true, v.Pos)
-				s.copies[c] = false
-
-				// Normally we use the register of the old copy of input 0 as the target.
-				// However, if input 0 is already in its desired register then we use
-				// the register of the new copy instead.
-				if regspec.outputs[0].regs>>s.f.getHome(c.ID).(*Register).num&1 != 0 {
-					if rp, ok := s.f.getHome(args[0].ID).(*Register); ok {
-						r := register(rp.num)
-						for _, r2 := range dinfo[idx].in[0] {
-							if r == r2 {
-								args[0] = c
-								break
-							}
-						}
-					}
-				}
-			}
-		ok:
-			for i := 0; i < 2; i++ {
-				if !(i == 0 && regspec.clobbersArg0 || i == 1 && regspec.clobbersArg1) {
-					continue
-				}
-				if !s.liveAfterCurrentInstruction(v.Args[i]) {
-					// arg is dead.  We can clobber its register.
-					continue
-				}
-				if s.values[v.Args[i].ID].rematerializeable {
-					// We can rematerialize the input, don't worry about clobbering it.
-					continue
-				}
-				if countRegs(s.values[v.Args[i].ID].regs) >= 2 {
-					// We have at least 2 copies of arg.  We can afford to clobber one.
-					continue
-				}
-				// Possible new registers to copy into.
-				m := s.compatRegs(v.Args[i].Type) &^ s.used
-				if m == 0 {
-					// No free registers.  In this case we'll just clobber the
-					// input and future uses of that input must use a restore.
-					// TODO(khr): We should really do this like allocReg does it,
-					// spilling the value with the most distant next use.
-					continue
-				}
-				// Copy input to a different register that won't be clobbered.
-				c := s.allocValToReg(v.Args[i], m, true, v.Pos)
-				s.copies[c] = false
-			}
-
-			// Pick a temporary register if needed.
-			// It should be distinct from all the input registers, so we
-			// allocate it after all the input registers, but before
-			// the input registers are freed via advanceUses below.
-			// (Not all instructions need that distinct part, but it is conservative.)
-			// We also ensure it is not any of the single-choice output registers.
-			if opcodeTable[v.Op].needIntTemp {
-				m := s.allocatable & s.f.Config.gpRegMask
-				for _, out := range regspec.outputs {
-					if countRegs(out.regs) == 1 {
-						m &^= out.regs
-					}
-				}
-				if m&^desired.avoid&^s.nospill != 0 {
-					m &^= desired.avoid
-				}
-				tmpReg = s.allocReg(m, &tmpVal)
-				s.nospill |= regMask(1) << tmpReg
-				s.tmpused |= regMask(1) << tmpReg
-			}
-
-			if regspec.clobbersArg0 {
-				s.freeReg(register(s.f.getHome(args[0].ID).(*Register).num))
-			}
-			if regspec.clobbersArg1 && !(regspec.clobbersArg0 && s.f.getHome(args[0].ID) == s.f.getHome(args[1].ID)) {
-				s.freeReg(register(s.f.getHome(args[1].ID).(*Register).num))
-			}
-
-			// Now that all args are in regs, we're ready to issue the value itself.
-			// Before we pick a register for the output value, allow input registers
-			// to be deallocated. We do this here so that the output can use the
-			// same register as a dying input.
-			if !opcodeTable[v.Op].resultNotInArgs {
-				s.tmpused = s.nospill
-				s.nospill = 0
-				s.advanceUses(v) // frees any registers holding args that are no longer live
-			}
-
-			// Dump any registers which will be clobbered
-			if s.doClobber && v.Op.IsCall() {
-				// clobber registers that are marked as clobber in regmask, but
-				// don't clobber inputs.
-				s.clobberRegs(regspec.clobbers &^ s.tmpused &^ s.nospill)
-			}
-			s.freeRegs(regspec.clobbers)
-			s.tmpused |= regspec.clobbers
-
-			// Pick registers for outputs.
-			{
-				outRegs := noRegisters // TODO if this is costly, hoist and clear incrementally below.
-				maxOutIdx := -1
-				var used regMask
-				if tmpReg != noRegister {
-					// Ensure output registers are distinct from the temporary register.
-					// (Not all instructions need that distinct part, but it is conservative.)
-					used |= regMask(1) << tmpReg
-				}
-				for _, out := range regspec.outputs {
-					if out.regs == 0 {
-						continue
-					}
-					mask := out.regs & s.allocatable &^ used
-					if mask == 0 {
-						s.f.Fatalf("can't find any output register %s", v.LongString())
-					}
-					if opcodeTable[v.Op].resultInArg0 && out.idx == 0 {
-						if !opcodeTable[v.Op].commutative {
-							// Output must use the same register as input 0.
-							r := register(s.f.getHome(args[0].ID).(*Register).num)
-							if mask>>r&1 == 0 {
-								s.f.Fatalf("resultInArg0 value's input %v cannot be an output of %s", s.f.getHome(args[0].ID).(*Register), v.LongString())
-							}
-							mask = regMask(1) << r
-						} else {
-							// Output must use the same register as input 0 or 1.
-							r0 := register(s.f.getHome(args[0].ID).(*Register).num)
-							r1 := register(s.f.getHome(args[1].ID).(*Register).num)
-							// Check r0 and r1 for desired output register.
-							found := false
-							for _, r := range dinfo[idx].out {
-								if (r == r0 || r == r1) && (mask&^s.used)>>r&1 != 0 {
-									mask = regMask(1) << r
-									found = true
-									if r == r1 {
-										args[0], args[1] = args[1], args[0]
-									}
-									break
-								}
-							}
-							if !found {
-								// Neither are desired, pick r0.
-								mask = regMask(1) << r0
-							}
-						}
-					}
-					if out.idx == 0 { // desired registers only apply to the first element of a tuple result
-						for _, r := range dinfo[idx].out {
-							if r != noRegister && (mask&^s.used)>>r&1 != 0 {
-								// Desired register is allowed and unused.
-								mask = regMask(1) << r
-								break
-							}
-						}
-					}
-					if out.idx == 1 {
-						if prefs, ok := desiredSecondReg[v.ID]; ok {
-							for _, r := range prefs {
-								if r != noRegister && (mask&^s.used)>>r&1 != 0 {
-									// Desired register is allowed and unused.
-									mask = regMask(1) << r
-									break
-								}
-							}
-						}
-					}
-					// Avoid registers we're saving for other values.
-					if mask&^desired.avoid&^s.nospill&^s.used != 0 {
-						mask &^= desired.avoid
-					}
-					r := s.allocReg(mask, v)
-					if out.idx > maxOutIdx {
-						maxOutIdx = out.idx
-					}
-					outRegs[out.idx] = r
-					used |= regMask(1) << r
-					s.tmpused |= regMask(1) << r
-				}
-				// Record register choices
-				if v.Type.IsTuple() {
-					var outLocs LocPair
-					if r := outRegs[0]; r != noRegister {
-						outLocs[0] = &s.registers[r]
-					}
-					if r := outRegs[1]; r != noRegister {
-						outLocs[1] = &s.registers[r]
-					}
-					s.f.setHome(v, outLocs)
-					// Note that subsequent SelectX instructions will do the assignReg calls.
-				} else if v.Type.IsResults() {
-					// preallocate outLocs to the right size, which is maxOutIdx+1
-					outLocs := make(LocResults, maxOutIdx+1, maxOutIdx+1)
-					for i := 0; i <= maxOutIdx; i++ {
-						if r := outRegs[i]; r != noRegister {
-							outLocs[i] = &s.registers[r]
-						}
-					}
-					s.f.setHome(v, outLocs)
-				} else {
-					if r := outRegs[0]; r != noRegister {
-						s.assignReg(r, v, v)
-					}
-				}
-				if tmpReg != noRegister {
-					// Remember the temp register allocation, if any.
-					if s.f.tempRegs == nil {
-						s.f.tempRegs = map[ID]*Register{}
-					}
-					s.f.tempRegs[v.ID] = &s.registers[tmpReg]
-				}
-			}
-
-			// deallocate dead args, if we have not done so
-			if opcodeTable[v.Op].resultNotInArgs {
-				s.nospill = 0
-				s.advanceUses(v) // frees any registers holding args that are no longer live
-			}
-			s.tmpused = 0
-
-			// Issue the Value itself.
-			for i, a := range args {
-				v.SetArg(i, a) // use register version of arguments
-			}
-			b.Values = append(b.Values, v)
-			s.dropIfUnused(v)
+			args = s.assignInstruction(b, v, idx, args, dinfo, &desired, desiredSecondReg)
 		}
 
 		// Copy the control values - we need this so we can reduce the
@@ -2001,153 +1201,9 @@ func (s *regAllocState) regalloc(f *Func) {
 		// predecessor of it, find live values that we use soon after
 		// the merge point and promote them to registers now.
 		if len(b.Succs) == 1 {
-			if s.f.Config.hasGReg && s.regs[s.GReg].v != nil {
-				s.freeReg(s.GReg) // Spill value in G register before any merge.
-			}
-			if s.blockOrder[b.ID] > s.blockOrder[b.Succs[0].b.ID] {
-				// No point if we've already regalloc'd the destination.
-				goto badloop
-			}
-			// For this to be worthwhile, the loop must have no calls in it.
-			top := b.Succs[0].b
-			loop := s.loopnest.b2l[top.ID]
-			if loop == nil || loop.header != top || loop.containsUnavoidableCall {
-				goto badloop
-			}
-
-			// TODO: sort by distance, pick the closest ones?
-			for _, live := range s.live[b.ID] {
-				if live.dist >= unlikelyDistance {
-					// Don't preload anything live after the loop.
-					continue
-				}
-				vid := live.ID
-				vi := &s.values[vid]
-				if vi.regs != 0 {
-					continue
-				}
-				if vi.rematerializeable {
-					continue
-				}
-				v := s.orig[vid]
-				m := s.compatRegs(v.Type) &^ s.used
-				// Used desired register if available.
-			outerloop:
-				for _, e := range desired.entries {
-					if e.ID != v.ID {
-						continue
-					}
-					for _, r := range e.regs {
-						if r != noRegister && m>>r&1 != 0 {
-							m = regMask(1) << r
-							break outerloop
-						}
-					}
-				}
-				if m&^desired.avoid != 0 {
-					m &^= desired.avoid
-				}
-				if m != 0 {
-					s.allocValToReg(v, m, false, b.Pos)
-				}
-			}
+			s.promoteLoopInputs(b, &desired)
 		}
-	badloop:
-		;
-
-		// Save end-of-block register state.
-		// First count how many, this cuts allocations in half.
-		k := 0
-		for r := register(0); r < s.numRegs; r++ {
-			v := s.regs[r].v
-			if v == nil {
-				continue
-			}
-			k++
-		}
-		regList := make([]endReg, 0, k)
-		for r := register(0); r < s.numRegs; r++ {
-			v := s.regs[r].v
-			if v == nil {
-				continue
-			}
-			regList = append(regList, endReg{r, v, s.regs[r].c})
-		}
-		s.endRegs[b.ID] = regList
-
-		if checkEnabled {
-			regValLiveSet.clear()
-			if s.live != nil {
-				for _, x := range s.live[b.ID] {
-					regValLiveSet.add(x.ID)
-				}
-			}
-			for r := register(0); r < s.numRegs; r++ {
-				v := s.regs[r].v
-				if v == nil {
-					continue
-				}
-				if !regValLiveSet.contains(v.ID) {
-					s.f.Fatalf("val %s is in reg but not live at end of %s", v, b)
-				}
-			}
-		}
-
-		// If a value is live at the end of the block and
-		// isn't in a register, generate a use for the spill location.
-		// We need to remember this information so that
-		// the liveness analysis in stackalloc is correct.
-		if s.live != nil {
-			for _, e := range s.live[b.ID] {
-				vi := &s.values[e.ID]
-				if vi.regs != 0 {
-					// in a register, we'll use that source for the merge.
-					continue
-				}
-				if vi.rematerializeable {
-					// we'll rematerialize during the merge.
-					continue
-				}
-				if s.f.pass.debug > regDebug {
-					fmt.Printf("live-at-end spill for %s at %s\n", s.orig[e.ID], b)
-				}
-				spill := s.makeSpill(s.orig[e.ID], b)
-				s.spillLive[b.ID] = append(s.spillLive[b.ID], spill.ID)
-			}
-
-			// Clear any final uses.
-			// All that is left should be the pseudo-uses added for values which
-			// are live at the end of b.
-			for _, e := range s.live[b.ID] {
-				u := s.values[e.ID].uses
-				if u == nil {
-					f.Fatalf("live at end, no uses v%d", e.ID)
-				}
-				if u.next != nil {
-					f.Fatalf("live at end, too many uses v%d", e.ID)
-				}
-				s.values[e.ID].uses = nil
-				u.next = s.freeUseRecords
-				s.freeUseRecords = u
-			}
-		}
-
-		// allocReg may have dropped registers from startRegsMask that
-		// aren't actually needed in startRegs. Synchronize back to
-		// startRegs.
-		//
-		// This must be done before placing spills, which will look at
-		// startRegs to decide if a block is a valid block for a spill.
-		if c := countRegs(s.startRegsMask); c != len(s.startRegs[b.ID]) {
-			regs := make([]startReg, 0, c)
-			for _, sr := range s.startRegs[b.ID] {
-				if s.startRegsMask&(regMask(1)<<sr.r) == 0 {
-					continue
-				}
-				regs = append(regs, sr)
-			}
-			s.startRegs[b.ID] = regs
-		}
+		s.saveBlockRegs(b, regValLiveSet)
 	}
 
 	// Decide where the spills we generated will go.
@@ -2191,6 +1247,996 @@ func (s *regAllocState) regalloc(f *Func) {
 			i++
 		}
 		b.Values = b.Values[:i]
+	}
+}
+
+func (s *regAllocState) printUseDistances(b *Block) {
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("use distances for %s\n", b)
+		for i := range s.values {
+			vi := &s.values[i]
+			u := vi.uses
+			if u == nil {
+				continue
+			}
+			fmt.Printf("  v%d:", i)
+			for u != nil {
+				fmt.Printf(" %d", u.dist)
+				u = u.next
+			}
+			fmt.Println()
+		}
+	}
+}
+
+// mergePhis assigns registers at a multi-predecessor block entry.
+func (s *regAllocState) mergePhis(b *Block, phis []*Value, phiRegs []register, regValLiveSet *sparseSet) []register {
+	f := s.f
+	// Start with the final register state of the predecessor with least spill values.
+	// This is based on the following points:
+	// 1, The less spill value indicates that the register pressure of this path is smaller,
+	//    so the values of this block are more likely to be allocated to registers.
+	// 2, Avoid the predecessor that contains the function call, because the predecessor that
+	//    contains the function call usually generates a lot of spills and lose the previous
+	//    allocation state.
+	// TODO: Improve this part. At least the size of endRegs of the predecessor also has
+	// an impact on the code size and compiler speed. But it is not easy to find a simple
+	// and efficient method that combines multiple factors.
+	idx := -1
+	for i, p := range b.Preds {
+		// If the predecessor has not been visited yet, skip it because its end state
+		// (redRegs and spillLive) has not been computed yet.
+		pb := p.b
+		if s.blockOrder[pb.ID] >= s.blockOrder[b.ID] {
+			continue
+		}
+		if idx == -1 {
+			idx = i
+			continue
+		}
+		pSel := b.Preds[idx].b
+		if len(s.spillLive[pb.ID]) < len(s.spillLive[pSel.ID]) {
+			idx = i
+		} else if len(s.spillLive[pb.ID]) == len(s.spillLive[pSel.ID]) {
+			// Use a bit of likely information. After critical pass, pb and pSel must
+			// be plain blocks, so check edge pb->pb.Preds instead of edge pb->b.
+			// TODO: improve the prediction of the likely predecessor. The following
+			// method is only suitable for the simplest cases. For complex cases,
+			// the prediction may be inaccurate, but this does not affect the
+			// correctness of the program.
+			// According to the layout algorithm, the predecessor with the
+			// smaller blockOrder is the true branch, and the test results show
+			// that it is better to choose the predecessor with a smaller
+			// blockOrder than no choice.
+			if pb.likelyBranch() && !pSel.likelyBranch() || s.blockOrder[pb.ID] < s.blockOrder[pSel.ID] {
+				idx = i
+			}
+		}
+	}
+	if idx < 0 {
+		f.Fatalf("bad visitOrder, no predecessor of %s has been visited before it", b)
+	}
+	p := b.Preds[idx].b
+	s.beginMerge(b, p)
+
+	// Decide on registers for phi ops. Use the registers determined
+	// by the primary predecessor if we can.
+	// TODO: pick best of (already processed) predecessors?
+	// Majority vote? Deepest nesting level?
+	phiRegs = phiRegs[:0]
+	var phiUsed regMask
+
+	for _, v := range phis {
+		if !s.values[v.ID].needReg {
+			phiRegs = append(phiRegs, noRegister)
+			continue
+		}
+		a := v.Args[idx]
+		// Some instructions target not-allocatable registers.
+		// They're not suitable for further (phi-function) allocation.
+		m := s.values[a.ID].regs &^ phiUsed & s.allocatable
+		if m != 0 {
+			r := pickReg(m)
+			phiUsed |= regMask(1) << r
+			phiRegs = append(phiRegs, r)
+		} else {
+			phiRegs = append(phiRegs, noRegister)
+		}
+	}
+
+	// Second pass - deallocate all in-register phi inputs.
+	for i, v := range phis {
+		if !s.values[v.ID].needReg {
+			continue
+		}
+		a := v.Args[idx]
+		r := phiRegs[i]
+		if r == noRegister {
+			continue
+		}
+		if regValLiveSet.contains(a.ID) {
+			// Input value is still live (it is used by something other than Phi).
+			// Try to move it around before kicking out, if there is a free register.
+			// We generate a Copy in the predecessor block and record it. It will be
+			// deleted later if never used.
+			//
+			// Pick a free register. At this point some registers used in the predecessor
+			// block may have been deallocated. Those are the ones used for Phis. Exclude
+			// them (and they are not going to be helpful anyway).
+			m := s.compatRegs(a.Type) &^ s.used &^ phiUsed
+			if m != 0 && !s.values[a.ID].rematerializeable && countRegs(s.values[a.ID].regs) == 1 {
+				r2 := pickReg(m)
+				s.preserveMergeInput(p, a, r, r2)
+			}
+		}
+		s.freeReg(r)
+	}
+
+	// Copy phi ops into new schedule.
+	b.Values = append(b.Values, phis...)
+
+	// Third pass - pick registers for phis whose input
+	// was not in a register in the primary predecessor.
+	for i, v := range phis {
+		if !s.values[v.ID].needReg {
+			continue
+		}
+		if phiRegs[i] != noRegister {
+			continue
+		}
+		m := s.compatRegs(v.Type) &^ phiUsed &^ s.used
+		// If one of the other inputs of v is in a register, and the register is available,
+		// select this register, which can save some unnecessary copies.
+		for i, pe := range b.Preds {
+			if i == idx {
+				continue
+			}
+			ri := noRegister
+			for _, er := range s.endRegs[pe.b.ID] {
+				if er.v == s.orig[v.Args[i].ID] {
+					ri = er.r
+					break
+				}
+			}
+			if ri != noRegister && m>>ri&1 != 0 {
+				m = regMask(1) << ri
+				break
+			}
+		}
+		if m != 0 {
+			r := pickReg(m)
+			phiRegs[i] = r
+			phiUsed |= regMask(1) << r
+		}
+	}
+
+	// Set registers for phis. Add phi spill code.
+	for i, v := range phis {
+		if !s.values[v.ID].needReg {
+			continue
+		}
+		r := phiRegs[i]
+		if r == noRegister {
+			// stack-based phi
+			// Spills will be inserted in all the predecessors below.
+			s.values[v.ID].spill = v // v starts life spilled
+			continue
+		}
+		// register-based phi
+		s.assignReg(r, v, v)
+	}
+
+	s.saveMergeRegs(b, regValLiveSet, phiUsed)
+	return phiRegs
+}
+
+func (s *regAllocState) beginMerge(b, p *Block) {
+	s.setState(s.endRegs[p.ID])
+
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("starting merge block %s with end state of %s:\n", b, p)
+		for _, x := range s.endRegs[p.ID] {
+			fmt.Printf("  %s: orig:%s cache:%s\n", &s.registers[x.r], x.v, x.c)
+		}
+	}
+}
+
+func (s *regAllocState) preserveMergeInput(p *Block, a *Value, r, r2 register) {
+	c := p.NewValue1(a.Pos, OpCopy, a.Type, s.regs[r].c)
+	s.copies[c] = false
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("copy %s to %s : %s\n", a, c, &s.registers[r2])
+	}
+	s.setOrig(c, a)
+	s.assignReg(r2, a, c)
+	s.endRegs[p.ID] = append(s.endRegs[p.ID], endReg{r2, a, c})
+}
+
+func (s *regAllocState) saveMergeRegs(b *Block, regValLiveSet *sparseSet, phiUsed regMask) {
+	// Deallocate any values which are no longer live. Phis are excluded.
+	for r := register(0); r < s.numRegs; r++ {
+		if phiUsed>>r&1 != 0 {
+			continue
+		}
+		v := s.regs[r].v
+		if v != nil && !regValLiveSet.contains(v.ID) {
+			s.freeReg(r)
+		}
+	}
+
+	// Save the starting state for use by merge edges.
+	// We append to a stack allocated variable that we'll
+	// later copy into s.startRegs in one fell swoop, to save
+	// on allocations.
+	regList := make([]startReg, 0, 32)
+	for r := register(0); r < s.numRegs; r++ {
+		v := s.regs[r].v
+		if v == nil {
+			continue
+		}
+		if phiUsed>>r&1 != 0 {
+			// Skip registers that phis used, we'll handle those
+			// specially during merge edge processing.
+			continue
+		}
+		regList = append(regList, startReg{r, v, s.regs[r].c, s.values[v.ID].uses.pos})
+		s.startRegsMask |= regMask(1) << r
+	}
+	s.startRegs[b.ID] = make([]startReg, len(regList))
+	copy(s.startRegs[b.ID], regList)
+
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("after phis\n")
+		for _, x := range s.startRegs[b.ID] {
+			fmt.Printf("  %s: v%d\n", &s.registers[x.r], x.v.ID)
+		}
+	}
+}
+
+// preferSuccessor propagates the register preferences on one outgoing edge.
+func (s *regAllocState) preferSuccessor(e Edge, desired *desiredState) {
+	succ := e.b
+	// TODO: prioritize likely successor?
+	for _, x := range s.startRegs[succ.ID] {
+		desired.add(x.v.ID, x.r)
+	}
+	// Process phi ops in succ.
+	pidx := e.i
+	for _, v := range succ.Values {
+		if v.Op != OpPhi {
+			break
+		}
+		if !s.values[v.ID].needReg {
+			continue
+		}
+		rp, ok := s.f.getHome(v.ID).(*Register)
+		if !ok {
+			// If v is not assigned a register, pick a register assigned to one of v's inputs.
+			// Hopefully v will get assigned that register later.
+			// If the inputs have allocated register information, add it to desired,
+			// which may reduce spill or copy operations when the register is available.
+			for _, a := range v.Args {
+				rp, ok = s.f.getHome(a.ID).(*Register)
+				if ok {
+					break
+				}
+			}
+			if !ok {
+				continue
+			}
+		}
+		desired.add(v.Args[pidx].ID, register(rp.num))
+	}
+}
+
+// preferValue propagates one instruction's constraints backwards.
+func (s *regAllocState) preferValue(v *Value, i int, dinfo []regPreference, desired *desiredState, desiredSecondReg map[ID][4]register) {
+	prefs := desired.remove(v.ID)
+	regspec := s.regspec(v)
+	desired.clobber(regspec.clobbers)
+	for _, j := range regspec.inputs {
+		if countRegs(j.regs) != 1 {
+			continue
+		}
+		desired.clobber(j.regs)
+		desired.add(v.Args[j.idx].ID, pickReg(j.regs))
+	}
+	if opcodeTable[v.Op].resultInArg0 || v.Op == OpAMD64ADDQconst || v.Op == OpAMD64ADDLconst || v.Op == OpSelect0 {
+		if opcodeTable[v.Op].commutative {
+			desired.addList(v.Args[1].ID, prefs)
+		}
+		desired.addList(v.Args[0].ID, prefs)
+	}
+	// Save desired registers for this value.
+	dinfo[i].out = prefs
+	for j, a := range v.Args {
+		if j >= len(dinfo[i].in) {
+			break
+		}
+		dinfo[i].in[j] = desired.get(a.ID)
+	}
+	if v.Op == OpSelect1 && prefs[0] != noRegister {
+		// Save desired registers of select1 for
+		// use by the tuple generating instruction.
+		desiredSecondReg[v.Args[0].ID] = prefs
+	}
+}
+
+// assignInstruction satisfies the machine constraints for one non-phi value.
+func (s *regAllocState) assignInstruction(b *Block, v *Value, idx int, args []*Value, dinfo []regPreference, desired *desiredState, desiredSecondReg map[ID][4]register) []*Value {
+	f := s.f
+	tmpReg := noRegister
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("  processing %s\n", v.LongString())
+	}
+	regspec := s.regspec(v)
+	if v.Op == OpPhi {
+		f.Fatalf("phi %s not at start of block", v)
+	}
+	if opcodeTable[v.Op].fixedReg {
+		switch v.Op {
+		case OpSP:
+			s.assignReg(s.SPReg, v, v)
+			s.sp = v.ID
+		case OpSB:
+			s.assignReg(s.SBReg, v, v)
+			s.sb = v.ID
+		case OpARM64ZERO, OpLOONG64ZERO, OpMIPS64ZERO:
+			s.assignReg(s.ZeroIntReg, v, v)
+		case OpAMD64Zero128, OpAMD64Zero256, OpAMD64Zero512:
+			regspec := s.regspec(v)
+			m := regspec.outputs[0].regs
+			if countRegs(m) != 1 {
+				f.Fatalf("bad fixed-register op %s", v)
+			}
+			s.assignReg(pickReg(m), v, v)
+		default:
+			f.Fatalf("unknown fixed-register op %s", v)
+		}
+		b.Values = append(b.Values, v)
+		s.advanceUses(v)
+		return args
+	}
+	if v.Op == OpSelect0 || v.Op == OpSelect1 || v.Op == OpSelectN {
+		if s.values[v.ID].needReg {
+			if v.Op == OpSelectN {
+				s.assignReg(register(s.f.getHome(v.Args[0].ID).(LocResults)[int(v.AuxInt)].(*Register).num), v, v)
+			} else {
+				var i = 0
+				if v.Op == OpSelect1 {
+					i = 1
+				}
+				s.assignReg(register(s.f.getHome(v.Args[0].ID).(LocPair)[i].(*Register).num), v, v)
+			}
+		}
+		b.Values = append(b.Values, v)
+		s.advanceUses(v)
+		return args
+	}
+	if v.Op == OpGetG && s.f.Config.hasGReg {
+		// use hardware g register
+		if s.regs[s.GReg].v != nil {
+			s.freeReg(s.GReg) // kick out the old value
+		}
+		s.assignReg(s.GReg, v, v)
+		b.Values = append(b.Values, v)
+		s.advanceUses(v)
+		return args
+	}
+	if v.Op == OpArg {
+		// Args are "pre-spilled" values. We don't allocate
+		// any register here. We just set up the spill pointer to
+		// point at itself and any later user will restore it to use it.
+		s.values[v.ID].spill = v
+		b.Values = append(b.Values, v)
+		s.advanceUses(v)
+		return args
+	}
+	if v.Op == OpKeepAlive {
+		// Make sure the argument to v is still live here.
+		s.advanceUses(v)
+		a := v.Args[0]
+		vi := &s.values[a.ID]
+		if vi.regs == 0 && !vi.rematerializeable {
+			// Use the spill location.
+			// This forces later liveness analysis to make the
+			// value live at this point.
+			v.SetArg(0, s.makeSpill(a, b))
+		} else if _, ok := a.Aux.(*ir.Name); ok && vi.rematerializeable {
+			// Rematerializeable value with a *ir.Name. This is the address of
+			// a stack object (e.g. an LEAQ). Keep the object live.
+			// Change it to VarLive, which is what plive expects for locals.
+			v.Op = OpVarLive
+			v.SetArgs1(v.Args[1])
+			v.Aux = a.Aux
+		} else {
+			// In-register and rematerializeable values are already live.
+			// These are typically rematerializeable constants like nil,
+			// or values of a variable that were modified since the last call.
+			v.Op = OpCopy
+			v.SetArgs1(v.Args[1])
+		}
+		b.Values = append(b.Values, v)
+		return args
+	}
+	if len(regspec.inputs) == 0 && len(regspec.outputs) == 0 {
+		// No register allocation required (or none specified yet)
+		if s.doClobber && v.Op.IsCall() {
+			s.clobberRegs(regspec.clobbers)
+		}
+		s.freeRegs(regspec.clobbers)
+		b.Values = append(b.Values, v)
+		s.advanceUses(v)
+		return args
+	}
+
+	if s.values[v.ID].rematerializeable {
+		// Value is rematerializeable, don't issue it here.
+		// It will get issued just before each use (see
+		// allocValueToReg).
+		for _, a := range v.Args {
+			a.Uses--
+		}
+		s.advanceUses(v)
+		return args
+	}
+
+	if s.f.pass.debug > regDebug {
+		fmt.Printf("value %s\n", v.LongString())
+		fmt.Printf("  out:")
+		for _, r := range dinfo[idx].out {
+			if r != noRegister {
+				fmt.Printf(" %s", &s.registers[r])
+			}
+		}
+		fmt.Println()
+		for i := 0; i < len(v.Args) && i < 3; i++ {
+			fmt.Printf("  in%d:", i)
+			for _, r := range dinfo[idx].in[i] {
+				if r != noRegister {
+					fmt.Printf(" %s", &s.registers[r])
+				}
+			}
+			fmt.Println()
+		}
+	}
+
+	// Move arguments to registers.
+	// First, if an arg must be in a specific register and it is already
+	// in place, keep it.
+	args = append(args[:0], make([]*Value, len(v.Args))...)
+	for i, a := range v.Args {
+		if !s.values[a.ID].needReg {
+			args[i] = a
+		}
+	}
+	for _, i := range regspec.inputs {
+		mask := i.regs
+		if countRegs(mask) == 1 && mask&s.values[v.Args[i.idx].ID].regs != 0 {
+			args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
+		}
+	}
+	// Then, if an arg must be in a specific register and that
+	// register is free, allocate that one. Otherwise when processing
+	// another input we may kick a value into the free register, which
+	// then will be kicked out again.
+	// This is a common case for passing-in-register arguments for
+	// function calls.
+	for {
+		freed := false
+		for _, i := range regspec.inputs {
+			if args[i.idx] != nil {
+				continue // already allocated
+			}
+			mask := i.regs
+			if countRegs(mask) == 1 && mask&^s.used != 0 {
+				args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
+				// If the input is in other registers that will be clobbered by v,
+				// or the input is dead, free the registers. This may make room
+				// for other inputs.
+				oldregs := s.values[v.Args[i.idx].ID].regs
+				if oldregs&^regspec.clobbers == 0 || !s.liveAfterCurrentInstruction(v.Args[i.idx]) {
+					s.freeRegs(oldregs &^ mask &^ s.nospill)
+					freed = true
+				}
+			}
+		}
+		if !freed {
+			break
+		}
+	}
+	// Last, allocate remaining ones, in an ordering defined
+	// by the register specification (most constrained first).
+	for _, i := range regspec.inputs {
+		if args[i.idx] != nil {
+			continue // already allocated
+		}
+		mask := i.regs
+		if mask&s.values[v.Args[i.idx].ID].regs == 0 {
+			// Need a new register for the input.
+			mask &= s.allocatable
+			mask &^= s.nospill
+			// Used desired register if available.
+			if i.idx < 3 {
+				for _, r := range dinfo[idx].in[i.idx] {
+					if r != noRegister && (mask&^s.used)>>r&1 != 0 {
+						// Desired register is allowed and unused.
+						mask = regMask(1) << r
+						break
+					}
+				}
+			}
+			// Avoid registers we're saving for other values.
+			if mask&^desired.avoid != 0 {
+				mask &^= desired.avoid
+			}
+		}
+		if mask&s.values[v.Args[i.idx].ID].regs&(1<<s.SPReg) != 0 {
+			// Prefer SP register. This ensures that local variables
+			// use SP as their base register (instead of a copy of the
+			// stack pointer living in another register). See issue 74836.
+			mask = 1 << s.SPReg
+		}
+		args[i.idx] = s.allocValToReg(v.Args[i.idx], mask, true, v.Pos)
+	}
+
+	// If the output clobbers the input register, make sure we have
+	// at least two copies of the input register so we don't
+	// have to reload the value from the spill location.
+	if opcodeTable[v.Op].resultInArg0 {
+		var m regMask
+		if !s.liveAfterCurrentInstruction(v.Args[0]) {
+			// arg0 is dead.  We can clobber its register.
+			goto ok
+		}
+		if opcodeTable[v.Op].commutative && !s.liveAfterCurrentInstruction(v.Args[1]) {
+			args[0], args[1] = args[1], args[0]
+			goto ok
+		}
+		if s.values[v.Args[0].ID].rematerializeable {
+			// We can rematerialize the input, don't worry about clobbering it.
+			goto ok
+		}
+		if opcodeTable[v.Op].commutative && s.values[v.Args[1].ID].rematerializeable {
+			args[0], args[1] = args[1], args[0]
+			goto ok
+		}
+		if countRegs(s.values[v.Args[0].ID].regs) >= 2 {
+			// we have at least 2 copies of arg0.  We can afford to clobber one.
+			goto ok
+		}
+		if opcodeTable[v.Op].commutative && countRegs(s.values[v.Args[1].ID].regs) >= 2 {
+			args[0], args[1] = args[1], args[0]
+			goto ok
+		}
+
+		// We can't overwrite arg0 (or arg1, if commutative).  So we
+		// need to make a copy of an input so we have a register we can modify.
+
+		// Possible new registers to copy into.
+		m = s.compatRegs(v.Args[0].Type) &^ s.used
+		if m == 0 {
+			// No free registers.  In this case we'll just clobber
+			// an input and future uses of that input must use a restore.
+			// TODO(khr): We should really do this like allocReg does it,
+			// spilling the value with the most distant next use.
+			goto ok
+		}
+
+		// Try to move an input to the desired output, if allowed.
+		for _, r := range dinfo[idx].out {
+			if r != noRegister && (m&regspec.outputs[0].regs)>>r&1 != 0 {
+				m = regMask(1) << r
+				args[0] = s.allocValToReg(v.Args[0], m, true, v.Pos)
+				// Note: we update args[0] so the instruction will
+				// use the register copy we just made.
+				goto ok
+			}
+		}
+		// Try to copy input to its desired location & use its old
+		// location as the result register.
+		for _, r := range dinfo[idx].in[0] {
+			if r != noRegister && m>>r&1 != 0 {
+				m = regMask(1) << r
+				c := s.allocValToReg(v.Args[0], m, true, v.Pos)
+				s.copies[c] = false
+				// Note: no update to args[0] so the instruction will
+				// use the original copy.
+				goto ok
+			}
+		}
+		if opcodeTable[v.Op].commutative {
+			for _, r := range dinfo[idx].in[1] {
+				if r != noRegister && m>>r&1 != 0 {
+					m = regMask(1) << r
+					c := s.allocValToReg(v.Args[1], m, true, v.Pos)
+					s.copies[c] = false
+					args[0], args[1] = args[1], args[0]
+					goto ok
+				}
+			}
+		}
+
+		// Avoid future fixed uses if we can.
+		if m&^desired.avoid != 0 {
+			m &^= desired.avoid
+		}
+		// Save input 0 to a new register so we can clobber it.
+		c := s.allocValToReg(v.Args[0], m, true, v.Pos)
+		s.copies[c] = false
+
+		// Normally we use the register of the old copy of input 0 as the target.
+		// However, if input 0 is already in its desired register then we use
+		// the register of the new copy instead.
+		if regspec.outputs[0].regs>>s.f.getHome(c.ID).(*Register).num&1 != 0 {
+			if rp, ok := s.f.getHome(args[0].ID).(*Register); ok {
+				r := register(rp.num)
+				for _, r2 := range dinfo[idx].in[0] {
+					if r == r2 {
+						args[0] = c
+						break
+					}
+				}
+			}
+		}
+	}
+ok:
+	for i := 0; i < 2; i++ {
+		if !(i == 0 && regspec.clobbersArg0 || i == 1 && regspec.clobbersArg1) {
+			continue
+		}
+		if !s.liveAfterCurrentInstruction(v.Args[i]) {
+			// arg is dead.  We can clobber its register.
+			continue
+		}
+		if s.values[v.Args[i].ID].rematerializeable {
+			// We can rematerialize the input, don't worry about clobbering it.
+			continue
+		}
+		if countRegs(s.values[v.Args[i].ID].regs) >= 2 {
+			// We have at least 2 copies of arg.  We can afford to clobber one.
+			continue
+		}
+		// Possible new registers to copy into.
+		m := s.compatRegs(v.Args[i].Type) &^ s.used
+		if m == 0 {
+			// No free registers.  In this case we'll just clobber the
+			// input and future uses of that input must use a restore.
+			// TODO(khr): We should really do this like allocReg does it,
+			// spilling the value with the most distant next use.
+			continue
+		}
+		// Copy input to a different register that won't be clobbered.
+		c := s.allocValToReg(v.Args[i], m, true, v.Pos)
+		s.copies[c] = false
+	}
+
+	// Pick a temporary register if needed.
+	// It should be distinct from all the input registers, so we
+	// allocate it after all the input registers, but before
+	// the input registers are freed via advanceUses below.
+	// (Not all instructions need that distinct part, but it is conservative.)
+	// We also ensure it is not any of the single-choice output registers.
+	if opcodeTable[v.Op].needIntTemp {
+		m := s.allocatable & s.f.Config.gpRegMask
+		for _, out := range regspec.outputs {
+			if countRegs(out.regs) == 1 {
+				m &^= out.regs
+			}
+		}
+		if m&^desired.avoid&^s.nospill != 0 {
+			m &^= desired.avoid
+		}
+		tmpReg = s.allocReg(m, &tmpVal)
+		s.nospill |= regMask(1) << tmpReg
+		s.tmpused |= regMask(1) << tmpReg
+	}
+
+	if regspec.clobbersArg0 {
+		s.freeReg(register(s.f.getHome(args[0].ID).(*Register).num))
+	}
+	if regspec.clobbersArg1 && !(regspec.clobbersArg0 && s.f.getHome(args[0].ID) == s.f.getHome(args[1].ID)) {
+		s.freeReg(register(s.f.getHome(args[1].ID).(*Register).num))
+	}
+
+	// Now that all args are in regs, we're ready to issue the value itself.
+	// Before we pick a register for the output value, allow input registers
+	// to be deallocated. We do this here so that the output can use the
+	// same register as a dying input.
+	if !opcodeTable[v.Op].resultNotInArgs {
+		s.tmpused = s.nospill
+		s.nospill = 0
+		s.advanceUses(v) // frees any registers holding args that are no longer live
+	}
+
+	// Dump any registers which will be clobbered
+	if s.doClobber && v.Op.IsCall() {
+		// clobber registers that are marked as clobber in regmask, but
+		// don't clobber inputs.
+		s.clobberRegs(regspec.clobbers &^ s.tmpused &^ s.nospill)
+	}
+	s.freeRegs(regspec.clobbers)
+	s.tmpused |= regspec.clobbers
+
+	// Pick registers for outputs.
+	{
+		outRegs := noRegisters // TODO if this is costly, hoist and clear incrementally below.
+		maxOutIdx := -1
+		var used regMask
+		if tmpReg != noRegister {
+			// Ensure output registers are distinct from the temporary register.
+			// (Not all instructions need that distinct part, but it is conservative.)
+			used |= regMask(1) << tmpReg
+		}
+		for _, out := range regspec.outputs {
+			if out.regs == 0 {
+				continue
+			}
+			mask := out.regs & s.allocatable &^ used
+			if mask == 0 {
+				s.f.Fatalf("can't find any output register %s", v.LongString())
+			}
+			if opcodeTable[v.Op].resultInArg0 && out.idx == 0 {
+				if !opcodeTable[v.Op].commutative {
+					// Output must use the same register as input 0.
+					r := register(s.f.getHome(args[0].ID).(*Register).num)
+					if mask>>r&1 == 0 {
+						s.f.Fatalf("resultInArg0 value's input %v cannot be an output of %s", s.f.getHome(args[0].ID).(*Register), v.LongString())
+					}
+					mask = regMask(1) << r
+				} else {
+					// Output must use the same register as input 0 or 1.
+					r0 := register(s.f.getHome(args[0].ID).(*Register).num)
+					r1 := register(s.f.getHome(args[1].ID).(*Register).num)
+					// Check r0 and r1 for desired output register.
+					found := false
+					for _, r := range dinfo[idx].out {
+						if (r == r0 || r == r1) && (mask&^s.used)>>r&1 != 0 {
+							mask = regMask(1) << r
+							found = true
+							if r == r1 {
+								args[0], args[1] = args[1], args[0]
+							}
+							break
+						}
+					}
+					if !found {
+						// Neither are desired, pick r0.
+						mask = regMask(1) << r0
+					}
+				}
+			}
+			if out.idx == 0 { // desired registers only apply to the first element of a tuple result
+				for _, r := range dinfo[idx].out {
+					if r != noRegister && (mask&^s.used)>>r&1 != 0 {
+						// Desired register is allowed and unused.
+						mask = regMask(1) << r
+						break
+					}
+				}
+			}
+			if out.idx == 1 {
+				if prefs, ok := desiredSecondReg[v.ID]; ok {
+					for _, r := range prefs {
+						if r != noRegister && (mask&^s.used)>>r&1 != 0 {
+							// Desired register is allowed and unused.
+							mask = regMask(1) << r
+							break
+						}
+					}
+				}
+			}
+			// Avoid registers we're saving for other values.
+			if mask&^desired.avoid&^s.nospill&^s.used != 0 {
+				mask &^= desired.avoid
+			}
+			r := s.allocReg(mask, v)
+			if out.idx > maxOutIdx {
+				maxOutIdx = out.idx
+			}
+			outRegs[out.idx] = r
+			used |= regMask(1) << r
+			s.tmpused |= regMask(1) << r
+		}
+		// Record register choices
+		if v.Type.IsTuple() {
+			var outLocs LocPair
+			if r := outRegs[0]; r != noRegister {
+				outLocs[0] = &s.registers[r]
+			}
+			if r := outRegs[1]; r != noRegister {
+				outLocs[1] = &s.registers[r]
+			}
+			s.f.setHome(v, outLocs)
+			// Note that subsequent SelectX instructions will do the assignReg calls.
+		} else if v.Type.IsResults() {
+			// preallocate outLocs to the right size, which is maxOutIdx+1
+			outLocs := make(LocResults, maxOutIdx+1, maxOutIdx+1)
+			for i := 0; i <= maxOutIdx; i++ {
+				if r := outRegs[i]; r != noRegister {
+					outLocs[i] = &s.registers[r]
+				}
+			}
+			s.f.setHome(v, outLocs)
+		} else {
+			if r := outRegs[0]; r != noRegister {
+				s.assignReg(r, v, v)
+			}
+		}
+		if tmpReg != noRegister {
+			// Remember the temp register allocation, if any.
+			if s.f.tempRegs == nil {
+				s.f.tempRegs = map[ID]*Register{}
+			}
+			s.f.tempRegs[v.ID] = &s.registers[tmpReg]
+		}
+	}
+
+	// deallocate dead args, if we have not done so
+	if opcodeTable[v.Op].resultNotInArgs {
+		s.nospill = 0
+		s.advanceUses(v) // frees any registers holding args that are no longer live
+	}
+	s.tmpused = 0
+
+	// Issue the Value itself.
+	for i, a := range args {
+		v.SetArg(i, a) // use register version of arguments
+	}
+	b.Values = append(b.Values, v)
+	s.dropIfUnused(v)
+	return args
+}
+
+// promoteLoopInputs preloads values used soon after a single-successor edge.
+func (s *regAllocState) promoteLoopInputs(b *Block, desired *desiredState) {
+	if s.f.Config.hasGReg && s.regs[s.GReg].v != nil {
+		s.freeReg(s.GReg) // Spill value in G register before any merge.
+	}
+	if s.blockOrder[b.ID] > s.blockOrder[b.Succs[0].b.ID] {
+		// No point if we've already regalloc'd the destination.
+		return
+	}
+	// For this to be worthwhile, the loop must have no calls in it.
+	top := b.Succs[0].b
+	loop := s.loopnest.b2l[top.ID]
+	if loop == nil || loop.header != top || loop.containsUnavoidableCall {
+		return
+	}
+
+	// TODO: sort by distance, pick the closest ones?
+	for _, live := range s.live[b.ID] {
+		if live.dist >= unlikelyDistance {
+			// Don't preload anything live after the loop.
+			continue
+		}
+		vid := live.ID
+		vi := &s.values[vid]
+		if vi.regs != 0 {
+			continue
+		}
+		if vi.rematerializeable {
+			continue
+		}
+		v := s.orig[vid]
+		m := s.compatRegs(v.Type) &^ s.used
+		// Used desired register if available.
+	outerloop:
+		for _, e := range desired.entries {
+			if e.ID != v.ID {
+				continue
+			}
+			for _, r := range e.regs {
+				if r != noRegister && m>>r&1 != 0 {
+					m = regMask(1) << r
+					break outerloop
+				}
+			}
+		}
+		if m&^desired.avoid != 0 {
+			m &^= desired.avoid
+		}
+		if m != 0 {
+			s.allocValToReg(v, m, false, b.Pos)
+		}
+	}
+}
+
+// saveBlockRegs records output registers, spill uses and the actual input mask.
+func (s *regAllocState) saveBlockRegs(b *Block, regValLiveSet *sparseSet) {
+	f := s.f
+	// Save end-of-block register state.
+	// First count how many, this cuts allocations in half.
+	k := 0
+	for r := register(0); r < s.numRegs; r++ {
+		v := s.regs[r].v
+		if v == nil {
+			continue
+		}
+		k++
+	}
+	regList := make([]endReg, 0, k)
+	for r := register(0); r < s.numRegs; r++ {
+		v := s.regs[r].v
+		if v == nil {
+			continue
+		}
+		regList = append(regList, endReg{r, v, s.regs[r].c})
+	}
+	s.endRegs[b.ID] = regList
+
+	if checkEnabled {
+		regValLiveSet.clear()
+		if s.live != nil {
+			for _, x := range s.live[b.ID] {
+				regValLiveSet.add(x.ID)
+			}
+		}
+		for r := register(0); r < s.numRegs; r++ {
+			v := s.regs[r].v
+			if v == nil {
+				continue
+			}
+			if !regValLiveSet.contains(v.ID) {
+				s.f.Fatalf("val %s is in reg but not live at end of %s", v, b)
+			}
+		}
+	}
+
+	// If a value is live at the end of the block and
+	// isn't in a register, generate a use for the spill location.
+	// We need to remember this information so that
+	// the liveness analysis in stackalloc is correct.
+	if s.live != nil {
+		for _, e := range s.live[b.ID] {
+			vi := &s.values[e.ID]
+			if vi.regs != 0 {
+				// in a register, we'll use that source for the merge.
+				continue
+			}
+			if vi.rematerializeable {
+				// we'll rematerialize during the merge.
+				continue
+			}
+			if s.f.pass.debug > regDebug {
+				fmt.Printf("live-at-end spill for %s at %s\n", s.orig[e.ID], b)
+			}
+			spill := s.makeSpill(s.orig[e.ID], b)
+			s.spillLive[b.ID] = append(s.spillLive[b.ID], spill.ID)
+		}
+
+		// Clear any final uses.
+		// All that is left should be the pseudo-uses added for values which
+		// are live at the end of b.
+		for _, e := range s.live[b.ID] {
+			u := s.values[e.ID].uses
+			if u == nil {
+				f.Fatalf("live at end, no uses v%d", e.ID)
+			}
+			if u.next != nil {
+				f.Fatalf("live at end, too many uses v%d", e.ID)
+			}
+			s.values[e.ID].uses = nil
+			u.next = s.freeUseRecords
+			s.freeUseRecords = u
+		}
+	}
+
+	// allocReg may have dropped registers from startRegsMask that
+	// aren't actually needed in startRegs. Synchronize back to
+	// startRegs.
+	//
+	// This must be done before placing spills, which will look at
+	// startRegs to decide if a block is a valid block for a spill.
+	if c := countRegs(s.startRegsMask); c != len(s.startRegs[b.ID]) {
+		regs := make([]startReg, 0, c)
+		for _, sr := range s.startRegs[b.ID] {
+			if s.startRegsMask&(regMask(1)<<sr.r) == 0 {
+				continue
+			}
+			regs = append(regs, sr)
+		}
+		s.startRegs[b.ID] = regs
 	}
 }
 

@@ -1,0 +1,90 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+#[go_method("RewriteSoftFloat")]
+extern fn rw_needs_soft_float(h: Host) -> bool;
+
+#[go_method("RewriteUncache")]
+extern fn rw_uncache(v: LiveValue) -> ();
+
+#[go_method("RewriteRetag")]
+extern fn rw_retag(v: LiveValue, op: isize, t: Ty) -> ();
+
+#[go_method("RewriteFloatBits")]
+extern fn rw_float_bits(v: LiveValue) -> ();
+
+#[go_method("RewriteConstant")]
+extern fn rw_constant(v: LiveValue, op: isize, t: Ty, bits: i64) -> LiveValue;
+
+#[go_method("RewriteAuxType")]
+extern fn rw_aux_type(v: LiveValue) -> Ty;
+
+#[go_method("RewriteSetAuxType")]
+extern fn rw_set_aux_type(v: LiveValue, t: Ty) -> ();
+
+fn rw_softfloat(h: Host) -> () {
+    if !rw_needs_soft_float(h) {
+        return ()
+    }
+    let (u32t, u64t, _, _, _, _, _, _) = rw_types(h);
+    let mut wide = false;
+    for b in live_blocks(h) {
+        for v in rw_values(b) {
+            let op = code_of(v);
+            let t = ty_of(v);
+            if graph_float(t) {
+                rw_uncache(v);
+                match op {
+                    OpPhi | OpLoad | OpArg => rw_retag(
+                        v,
+                        op,
+                        if int_byte_size(t) == 4 {
+                            u32t
+                        } else {
+                            u64t
+                        },
+                    ),
+                    OpConst32F => {
+                        rw_retag(v, OpConst32, u32t);
+                        rw_float_bits(v);
+                    },
+                    OpConst64F => rw_retag(v, OpConst64, u64t),
+                    OpNeg32F | OpNeg64F => {
+                        let a = live_args(v)[0];
+                        let (xor, literal, ty, mask) = if op == OpNeg32F {
+                            (OpXor32, OpConst32, u32t, -(1.to_i64() << 31))
+                        } else {
+                            (OpXor64, OpConst64, u64t, 1.to_i64() << 63)
+                        };
+                        rw_reset(v, xor);
+                        rw_retag(v, xor, ty);
+                        rw_add_arg(v, a);
+                        rw_add_arg(v, rw_constant(v, literal, ty, mask));
+                    },
+                    OpRound32F => rw_retag(v, OpCopy, u32t),
+                    OpRound64F => rw_retag(v, OpCopy, u64t),
+                    _ => (),
+                }
+                wide = wide || int_byte_size(ty_of(v)) == 8;
+            } else if op == OpStore || op == OpZero || op == OpMove {
+                let aux = rw_aux_type(v);
+                if graph_float(aux) {
+                    match int_byte_size(aux) {
+                        4 => rw_set_aux_type(v, u32t),
+                        8 => {
+                            rw_set_aux_type(v, u64t);
+                            wide = true;
+                        },
+                        _ => rw_bad_type(v, "float"),
+                    };
+                }
+            }
+        }
+    }
+    if wide && register_size(h) == 4 {
+        rw_decompose_builtin(h);
+        apply_rewrite(h, "dec64", true);
+    }
+}

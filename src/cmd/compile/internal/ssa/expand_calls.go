@@ -25,32 +25,7 @@ func expandCalls(f *Func) {
 	// Convert incoming aggregate arg into assembly of parts.
 	// Feed modified AST to decompose.
 
-	sp, _ := f.spSb()
-
-	x := &expandState{
-		f:               f,
-		debug:           f.pass.debug,
-		regSize:         f.Config.RegSize,
-		sp:              sp,
-		typs:            &f.Config.Types,
-		wideSelects:     make(map[*Value]*Value),
-		commonArgs:      make(map[selKey]*Value),
-		commonSelectors: make(map[selKey]*Value),
-		memForCall:      make(map[ID]*Value),
-	}
-
-	// For 32-bit, need to deal with decomposition of 64-bit integers, which depends on endianness.
-	if f.Config.BigEndian {
-		x.firstOp = OpInt64Hi
-		x.secondOp = OpInt64Lo
-		x.firstType = x.typs.Int32
-		x.secondType = x.typs.UInt32
-	} else {
-		x.firstOp = OpInt64Lo
-		x.secondOp = OpInt64Hi
-		x.firstType = x.typs.UInt32
-		x.secondType = x.typs.Int32
-	}
+	x := newExpandState(f)
 
 	// Defer select processing until after all calls and selects are seen.
 	var selects []*Value
@@ -77,37 +52,17 @@ func expandCalls(f *Func) {
 				args = append(args, v)
 
 			case OpStore:
-				if a := v.Args[1]; a.Op == OpSelectN && !CanSSA(a.Type) {
-					if a.Uses > 1 {
-						panic(fmt.Errorf("Saw double use of wide SelectN %s operand of Store %s",
-							a.LongString(), v.LongString()))
-					}
-					x.wideSelects[a] = v
-				}
+				x.noteWideSelect(v)
 
 			case OpSelectN:
 				if v.Type == types.TypeMem {
-					// rewrite the mem selector in place
-					call := v.Args[0]
-					aux := call.Aux.(*AuxCall)
-					mem := x.memForCall[call.ID]
-					if mem == nil {
-						v.AuxInt = int64(aux.abiInfo.OutRegistersUsed())
-						x.memForCall[call.ID] = v
-					} else {
-						panic(fmt.Errorf("Saw two memories for call %v, %v and %v", call, mem, v))
-					}
+					x.noteMemoryResult(v)
 				} else {
 					selects = append(selects, v)
 				}
 
 			case OpSelectNAddr:
-				call := v.Args[0]
-				which := v.AuxInt
-				aux := call.Aux.(*AuxCall)
-				pt := v.Type
-				off := x.offsetFrom(x.f.Entry, x.sp, aux.OffsetOfResult(which), pt)
-				v.copyOf(off)
+				x.resultAddress(v)
 			}
 		}
 
@@ -120,17 +75,7 @@ func expandCalls(f *Func) {
 
 	// Convert each aggregate arg into Make of its parts (and so on, to primitive types)
 	for _, v := range args {
-		var rc registerCursor
-		a := x.prAssignForArg(v)
-		aux := x.f.OwnAux
-		regs := a.Registers
-		var offset int64
-		if len(regs) == 0 {
-			offset = a.FrameOffset(aux.abiInfo)
-		}
-		auxBase := x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
-		rc.init(regs, aux.abiInfo, nil, auxBase, 0)
-		x.rewriteSelectOrArg(f.Entry.Pos, f.Entry, v, v, m0, v.Type, rc)
+		x.expandArgument(v, m0)
 	}
 
 	// Rewrite selects of results (which may be aggregates) into make-aggregates of register/memory-targeted selects
@@ -139,70 +84,20 @@ func expandCalls(f *Func) {
 			continue
 		}
 
-		call := v.Args[0]
-		aux := call.Aux.(*AuxCall)
-		mem := x.memForCall[call.ID]
-		if mem == nil {
-			mem = call.Block.NewValue1I(call.Pos, OpSelectN, types.TypeMem, int64(aux.abiInfo.OutRegistersUsed()), call)
-			x.memForCall[call.ID] = mem
-		}
-
-		i := v.AuxInt
-		regs := aux.RegsOfResult(i)
-
-		// If this select cannot fit into SSA and is stored, either disaggregate to register stores, or mem-mem move.
-		if store := x.wideSelects[v]; store != nil {
-			// Use the mem that comes from the store operation.
-			storeAddr := store.Args[0]
-			mem := store.Args[2]
-			if len(regs) > 0 {
-				// Cannot do a rewrite that builds up a result from pieces; instead, copy pieces to the store operation.
-				var rc registerCursor
-				rc.init(regs, aux.abiInfo, nil, storeAddr, 0)
-				mem = x.rewriteWideSelectToStores(call.Pos, call.Block, v, mem, v.Type, rc)
-				store.copyOf(mem)
-			} else {
-				// Move directly from AuxBase to store target; rewrite the store instruction.
-				offset := aux.OffsetOfResult(i)
-				auxBase := x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
-				// was Store dst, v, mem
-				// now Move dst, auxBase, mem
-				move := store.Block.NewValue3A(store.Pos, OpMove, types.TypeMem, v.Type, storeAddr, auxBase, mem)
-				move.AuxInt = v.Type.Size()
-				store.copyOf(move)
-			}
-			continue
-		}
-
-		var auxBase *Value
-		if len(regs) == 0 {
-			offset := aux.OffsetOfResult(i)
-			auxBase = x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
-		}
-		var rc registerCursor
-		rc.init(regs, aux.abiInfo, nil, auxBase, 0)
-		x.rewriteSelectOrArg(call.Pos, call.Block, v, v, mem, v.Type, rc)
-	}
-
-	rewriteCall := func(v *Value, newOp Op, argStart int) {
-		// Break aggregate args passed to call into smaller pieces.
-		x.rewriteCallArgs(v, argStart)
-		v.Op = newOp
-		rts := abi.RegisterTypes(v.Aux.(*AuxCall).abiInfo.OutParams())
-		v.Type = types.NewResults(append(rts, types.TypeMem))
+		x.expandResult(v)
 	}
 
 	// Rewrite calls
 	for _, v := range calls {
 		switch v.Op {
 		case OpStaticLECall:
-			rewriteCall(v, OpStaticCall, 0)
+			x.expandCall(v, OpStaticCall, 0)
 		case OpTailLECall:
-			rewriteCall(v, OpTailCall, 0)
+			x.expandCall(v, OpTailCall, 0)
 		case OpClosureLECall:
-			rewriteCall(v, OpClosureCall, 2)
+			x.expandCall(v, OpClosureCall, 2)
 		case OpInterLECall:
-			rewriteCall(v, OpInterCall, 1)
+			x.expandCall(v, OpInterCall, 1)
 		}
 	}
 
@@ -212,7 +107,137 @@ func expandCalls(f *Func) {
 		x.rewriteFuncResults(v, b, f.OwnAux)
 		b.SetControl(v)
 	}
+}
 
+func newExpandState(f *Func) *expandState {
+	sp, _ := f.spSb()
+
+	x := &expandState{
+		f:               f,
+		debug:           f.pass.debug,
+		regSize:         f.Config.RegSize,
+		sp:              sp,
+		typs:            &f.Config.Types,
+		wideSelects:     make(map[*Value]*Value),
+		commonArgs:      make(map[selKey]*Value),
+		commonSelectors: make(map[selKey]*Value),
+		memForCall:      make(map[ID]*Value),
+	}
+
+	// For 32-bit, need to deal with decomposition of 64-bit integers, which depends on endianness.
+	if f.Config.BigEndian {
+		x.firstOp = OpInt64Hi
+		x.secondOp = OpInt64Lo
+		x.firstType = x.typs.Int32
+		x.secondType = x.typs.UInt32
+	} else {
+		x.firstOp = OpInt64Lo
+		x.secondOp = OpInt64Hi
+		x.firstType = x.typs.UInt32
+		x.secondType = x.typs.Int32
+	}
+	return x
+}
+
+func (x *expandState) noteWideSelect(v *Value) {
+	if a := v.Args[1]; a.Op == OpSelectN && !CanSSA(a.Type) {
+		if a.Uses > 1 {
+			panic(fmt.Errorf("Saw double use of wide SelectN %s operand of Store %s",
+				a.LongString(), v.LongString()))
+		}
+		x.wideSelects[a] = v
+	}
+}
+
+func (x *expandState) noteMemoryResult(v *Value) {
+	// rewrite the mem selector in place
+	call := v.Args[0]
+	aux := call.Aux.(*AuxCall)
+	mem := x.memForCall[call.ID]
+	if mem == nil {
+		v.AuxInt = int64(aux.abiInfo.OutRegistersUsed())
+		x.memForCall[call.ID] = v
+	} else {
+		panic(fmt.Errorf("Saw two memories for call %v, %v and %v", call, mem, v))
+	}
+}
+
+func (x *expandState) resultAddress(v *Value) {
+	call := v.Args[0]
+	which := v.AuxInt
+	aux := call.Aux.(*AuxCall)
+	pt := v.Type
+	off := x.offsetFrom(x.f.Entry, x.sp, aux.OffsetOfResult(which), pt)
+	v.copyOf(off)
+}
+
+func (x *expandState) expandArgument(v *Value, m0 *Value) {
+	f := x.f
+	var rc registerCursor
+	a := x.prAssignForArg(v)
+	aux := x.f.OwnAux
+	regs := a.Registers
+	var offset int64
+	if len(regs) == 0 {
+		offset = a.FrameOffset(aux.abiInfo)
+	}
+	auxBase := x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
+	rc.init(regs, aux.abiInfo, nil, auxBase, 0)
+	x.rewriteSelectOrArg(f.Entry.Pos, f.Entry, v, v, m0, v.Type, rc)
+}
+
+func (x *expandState) expandResult(v *Value) {
+	call := v.Args[0]
+	aux := call.Aux.(*AuxCall)
+	mem := x.memForCall[call.ID]
+	if mem == nil {
+		mem = call.Block.NewValue1I(call.Pos, OpSelectN, types.TypeMem, int64(aux.abiInfo.OutRegistersUsed()), call)
+		x.memForCall[call.ID] = mem
+	}
+
+	i := v.AuxInt
+	regs := aux.RegsOfResult(i)
+
+	// If this select cannot fit into SSA and is stored, either disaggregate to register stores, or mem-mem move.
+	if store := x.wideSelects[v]; store != nil {
+		// Use the mem that comes from the store operation.
+		storeAddr := store.Args[0]
+		mem := store.Args[2]
+		if len(regs) > 0 {
+			// Cannot do a rewrite that builds up a result from pieces; instead, copy pieces to the store operation.
+			var rc registerCursor
+			rc.init(regs, aux.abiInfo, nil, storeAddr, 0)
+			mem = x.rewriteWideSelectToStores(call.Pos, call.Block, v, mem, v.Type, rc)
+			store.copyOf(mem)
+		} else {
+			// Move directly from AuxBase to store target; rewrite the store instruction.
+			offset := aux.OffsetOfResult(i)
+			auxBase := x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
+			// was Store dst, v, mem
+			// now Move dst, auxBase, mem
+			move := store.Block.NewValue3A(store.Pos, OpMove, types.TypeMem, v.Type, storeAddr, auxBase, mem)
+			move.AuxInt = v.Type.Size()
+			store.copyOf(move)
+		}
+		return
+	}
+
+	var auxBase *Value
+	if len(regs) == 0 {
+		offset := aux.OffsetOfResult(i)
+		auxBase = x.offsetFrom(x.f.Entry, x.sp, offset, types.NewPtr(v.Type))
+	}
+	var rc registerCursor
+	rc.init(regs, aux.abiInfo, nil, auxBase, 0)
+	x.rewriteSelectOrArg(call.Pos, call.Block, v, v, mem, v.Type, rc)
+}
+
+func (x *expandState) expandCall(v *Value, newOp Op, argStart int) {
+	// Break aggregate args passed to call into smaller pieces.
+	x.rewriteCallArgs(v, argStart)
+	v.Op = newOp
+	rts := abi.RegisterTypes(v.Aux.(*AuxCall).abiInfo.OutParams())
+	v.Type = types.NewResults(append(rts, types.TypeMem))
 }
 
 func (x *expandState) rewriteFuncResults(v *Value, b *Block, aux *AuxCall) {

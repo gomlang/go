@@ -105,6 +105,8 @@ const OpMIPS64ADDV: isize = 4446;
 
 const OpPPC64ADD: isize = 4572;
 
+const OpPPC64LoweredMove: isize = 4783;
+
 const OpRISCV64ADD: isize = 4815;
 
 const OpS390XFADDS: isize = 4999;

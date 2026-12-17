@@ -167,103 +167,7 @@ func insertLoopReschedChecks(f *Func) {
 
 	// Rewrite backedges to include reschedule checks.
 	for _, emc := range tofixBackedges {
-		e := emc.e
-		headerMemPhi := emc.m
-		h := e.b
-		i := e.i
-		p := h.Preds[i]
-		bb := p.b
-		mem0 := headerMemPhi.Args[i]
-		// bb e->p h,
-		// Because we're going to insert a rare-call, make sure the
-		// looping edge still looks likely.
-		likely := BranchLikely
-		if p.i != 0 {
-			likely = BranchUnlikely
-		}
-		if bb.Kind != BlockPlain { // backedges can be unconditional. e.g., if x { something; continue }
-			bb.Likely = likely
-		}
-
-		// rewrite edge to include reschedule check
-		// existing edges:
-		//
-		// bb.Succs[p.i] == Edge{h, i}
-		// h.Preds[i] == p == Edge{bb,p.i}
-		//
-		// new block(s):
-		// test:
-		//    if sp < g.limit { goto sched }
-		//    goto join
-		// sched:
-		//    mem1 := call resched (mem0)
-		//    goto join
-		// join:
-		//    mem2 := phi(mem0, mem1)
-		//    goto h
-		//
-		// and correct arg i of headerMemPhi and headerCtrPhi
-		//
-		// EXCEPT: join block containing only phi functions is bad
-		// for the register allocator.  Therefore, there is no
-		// join, and branches targeting join must instead target
-		// the header, and the other phi functions within header are
-		// adjusted for the additional input.
-
-		test := f.NewBlock(BlockIf)
-		sched := f.NewBlock(BlockPlain)
-
-		test.Pos = bb.Pos
-		sched.Pos = bb.Pos
-
-		// if sp < g.limit { goto sched }
-		// goto header
-
-		cfgtypes := &f.Config.Types
-		pt := cfgtypes.Uintptr
-		g := test.NewValue1(bb.Pos, OpGetG, pt, mem0)
-		sp := test.NewValue0(bb.Pos, OpSP, pt)
-		cmpOp := OpLess64U
-		if pt.Size() == 4 {
-			cmpOp = OpLess32U
-		}
-		limaddr := test.NewValue1I(bb.Pos, OpOffPtr, pt, 2*pt.Size(), g)
-		lim := test.NewValue2(bb.Pos, OpLoad, pt, limaddr, mem0)
-		cmp := test.NewValue2(bb.Pos, cmpOp, cfgtypes.Bool, sp, lim)
-		test.SetControl(cmp)
-
-		// if true, goto sched
-		test.AddEdgeTo(sched)
-
-		// if false, rewrite edge to header.
-		// do NOT remove+add, because that will perturb all the other phi functions
-		// as well as messing up other edges to the header.
-		test.Succs = append(test.Succs, Edge{h, i})
-		h.Preds[i] = Edge{test, 1}
-		headerMemPhi.SetArg(i, mem0)
-
-		test.Likely = BranchUnlikely
-
-		// sched:
-		//    mem1 := call resched (mem0)
-		//    goto header
-		resched := f.fe.Syslook("goschedguarded")
-		call := sched.NewValue1A(bb.Pos, OpStaticCall, types.TypeResultMem, StaticAuxCall(resched, bb.Func.ABIDefault.ABIAnalyzeTypes(nil, nil)), mem0)
-		mem1 := sched.NewValue1I(bb.Pos, OpSelectN, types.TypeMem, 0, call)
-		sched.AddEdgeTo(h)
-		headerMemPhi.AddArg(mem1)
-
-		bb.Succs[p.i] = Edge{test, 0}
-		test.Preds = append(test.Preds, Edge{bb, p.i})
-
-		// Must correct all the other phi functions in the header for new incoming edge.
-		// Except for mem phis, it will be the same value seen on the original
-		// backedge at index i.
-		for _, v := range h.Values {
-			if v.Op == OpPhi && v != headerMemPhi {
-				v.AddArg(v.Args[i])
-			}
-		}
+		insertReschedCheck(f, emc)
 	}
 
 	f.invalidateCFG()
@@ -271,6 +175,108 @@ func insertLoopReschedChecks(f *Func) {
 	if f.pass.debug > 1 {
 		sdom = newSparseTree(f, f.Idom())
 		fmt.Printf("after %s = %s\n", f.Name, sdom.treestructure(f.Entry))
+	}
+}
+
+// insertReschedCheck splits one backedge without renumbering the existing
+// predecessor slots, then adds the slow path's input to every header phi.
+func insertReschedCheck(f *Func, emc edgeMem) {
+	e := emc.e
+	headerMemPhi := emc.m
+	h := e.b
+	i := e.i
+	p := h.Preds[i]
+	bb := p.b
+	mem0 := headerMemPhi.Args[i]
+	// bb e->p h,
+	// Because we're going to insert a rare-call, make sure the
+	// looping edge still looks likely.
+	likely := BranchLikely
+	if p.i != 0 {
+		likely = BranchUnlikely
+	}
+	if bb.Kind != BlockPlain { // backedges can be unconditional. e.g., if x { something; continue }
+		bb.Likely = likely
+	}
+
+	// rewrite edge to include reschedule check
+	// existing edges:
+	//
+	// bb.Succs[p.i] == Edge{h, i}
+	// h.Preds[i] == p == Edge{bb,p.i}
+	//
+	// new block(s):
+	// test:
+	//    if sp < g.limit { goto sched }
+	//    goto join
+	// sched:
+	//    mem1 := call resched (mem0)
+	//    goto join
+	// join:
+	//    mem2 := phi(mem0, mem1)
+	//    goto h
+	//
+	// and correct arg i of headerMemPhi and headerCtrPhi
+	//
+	// EXCEPT: join block containing only phi functions is bad
+	// for the register allocator.  Therefore, there is no
+	// join, and branches targeting join must instead target
+	// the header, and the other phi functions within header are
+	// adjusted for the additional input.
+
+	test := f.NewBlock(BlockIf)
+	sched := f.NewBlock(BlockPlain)
+
+	test.Pos = bb.Pos
+	sched.Pos = bb.Pos
+
+	// if sp < g.limit { goto sched }
+	// goto header
+
+	cfgtypes := &f.Config.Types
+	pt := cfgtypes.Uintptr
+	g := test.NewValue1(bb.Pos, OpGetG, pt, mem0)
+	sp := test.NewValue0(bb.Pos, OpSP, pt)
+	cmpOp := OpLess64U
+	if pt.Size() == 4 {
+		cmpOp = OpLess32U
+	}
+	limaddr := test.NewValue1I(bb.Pos, OpOffPtr, pt, 2*pt.Size(), g)
+	lim := test.NewValue2(bb.Pos, OpLoad, pt, limaddr, mem0)
+	cmp := test.NewValue2(bb.Pos, cmpOp, cfgtypes.Bool, sp, lim)
+	test.SetControl(cmp)
+
+	// if true, goto sched
+	test.AddEdgeTo(sched)
+
+	// if false, rewrite edge to header.
+	// do NOT remove+add, because that will perturb all the other phi functions
+	// as well as messing up other edges to the header.
+	test.Succs = append(test.Succs, Edge{h, i})
+	h.Preds[i] = Edge{test, 1}
+	headerMemPhi.SetArg(i, mem0)
+
+	test.Likely = BranchUnlikely
+
+	// sched:
+	//    mem1 := call resched (mem0)
+	//    goto header
+	resched := f.fe.Syslook("goschedguarded")
+	call := sched.NewValue1A(bb.Pos, OpStaticCall, types.TypeResultMem, StaticAuxCall(resched, bb.Func.ABIDefault.ABIAnalyzeTypes(nil, nil)), mem0)
+	mem1 := sched.NewValue1I(bb.Pos, OpSelectN, types.TypeMem, 0, call)
+	sched.AddEdgeTo(h)
+	headerMemPhi.AddArg(mem1)
+
+	bb.Succs[p.i] = Edge{test, 0}
+	test.Preds = append(test.Preds, Edge{bb, p.i})
+
+	// Must correct all the other phi functions in the header for new incoming edge.
+	// Except for mem phis, it will be the same value seen on the original
+	// backedge at index i.
+	for _, v := range h.Values {
+		if v.Op == OpPhi && v != headerMemPhi {
+			v.AddArg(v.Args[i])
+		}
 	}
 }
 

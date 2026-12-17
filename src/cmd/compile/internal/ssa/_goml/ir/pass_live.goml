@@ -1,0 +1,83 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Private, pass-local views of native objects. A pass can create and move
+// values. Slices capture range bounds at the time of the call, including
+// when a rewrite appends to the same block. No view escapes dispatch.
+
+#[go_type("cmd/compile/internal/ssa", "Block")]
+extern type LiveBlockData;
+
+type LiveBlock = ffi::Ptr[LiveBlockData];
+
+#[go_type("cmd/compile/internal/ssa", "Value")]
+extern type LiveValueData;
+
+type LiveValue = ffi::Ptr[LiveValueData];
+
+#[go_method("PassBlocks")]
+extern fn live_blocks(h: Host) -> Slice[LiveBlock];
+
+#[go_method("PassEntry")]
+extern fn live_entry(h: Host) -> LiveBlock;
+
+#[go_method("PassPostorder")]
+extern fn live_postorder(h: Host) -> Slice[LiveBlock];
+
+#[go_method("PassInvalidate")]
+extern fn invalidate_cfg(h: Host) -> ();
+
+#[go_method("PassArch")]
+extern fn pass_arch(h: Host) -> string;
+
+#[go_method("PassCount")]
+extern fn live_count(h: Host) -> isize;
+
+#[go_method("PassBlock")]
+extern fn live_block(h: Host, id: isize) -> LiveBlock;
+
+#[go_method("PassID")]
+extern fn bid(b: LiveBlock) -> isize;
+
+#[go_method("PassID")]
+extern fn vid(v: LiveValue) -> isize;
+
+#[go_method("PassValues")]
+extern fn members(b: LiveBlock) -> Slice[LiveValue];
+
+#[go_method("PassArgs")]
+extern fn live_args(v: LiveValue) -> Slice[LiveValue];
+
+#[go_method("PassKind")]
+extern fn live_kind(b: LiveBlock) -> isize;
+
+#[go_method("PassCode")]
+extern fn code_of(v: LiveValue) -> isize;
+
+#[go_method("PassBlock")]
+extern fn def_block(v: LiveValue) -> LiveBlock;
+
+#[go_method("PassType")]
+extern fn ty_of(v: LiveValue) -> Ty;
+
+#[go_method("PassBits")]
+extern fn bits_of(v: LiveValue) -> i64;
+
+#[go_method("PassUses")]
+extern fn uses_of(v: LiveValue) -> isize;
+
+#[go_method("PassPred")]
+extern fn pred_at(b: LiveBlock, i: isize) -> (LiveBlock, isize);
+
+#[go_method("PassPredCount")]
+extern fn pred_count(b: LiveBlock) -> isize;
+
+#[go_method("ControlValues")]
+extern fn controls(b: LiveBlock) -> Slice[LiveValue];
+
+#[go_method("SetArg")]
+extern fn set_arg(v: LiveValue, i: isize, a: LiveValue) -> ();

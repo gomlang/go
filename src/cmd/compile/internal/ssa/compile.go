@@ -94,6 +94,9 @@ func Compile(f *Func) {
 		tStart := time.Now()
 		p.fn(f)
 		tEnd := time.Now()
+		if base.Debug.GoMLSSA&goMLTrace != 0 {
+			traceGoMLPass(f, p.name)
+		}
 
 		// Need something less crude than "Log the whole intermediate result".
 		if f.Log() || f.HTMLWriter != nil {
@@ -138,7 +141,7 @@ func Compile(f *Func) {
 		}
 	}
 
-	if mode := base.Debug.GoMLSSA; mode != 0 {
+	if mode := base.Debug.GoMLSSA; mode&^goMLTrace != 0 {
 		runGoML(f, mode, run)
 	} else {
 		for _, p := range passes {

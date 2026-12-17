@@ -1,0 +1,249 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLNilOrder")]
+extern type NilOrderData;
+
+type NilOrder = ffi::Ptr[NilOrderData];
+
+#[go_method("SchedNilStart")]
+extern fn nil_order_start(h: Host) -> NilOrder;
+
+#[go_method("SchedNilFinish")]
+extern fn nil_order_finish(h: Host, order: NilOrder) -> ();
+
+#[go_method("SchedOrder")]
+extern fn nil_order(order: NilOrder, b: LiveBlock) -> ();
+
+#[go_method("SchedChild")]
+extern fn nil_child(order: NilOrder, b: LiveBlock) -> LiveBlock;
+
+#[go_method("SchedSibling")]
+extern fn nil_sibling(order: NilOrder, b: LiveBlock) -> LiveBlock;
+
+#[go_method("SchedTrue")]
+extern fn nil_true(v: LiveValue) -> ();
+
+#[go_method("SchedCopyCheck")]
+extern fn nil_copy(v: LiveValue, source: LiveValue) -> ();
+
+#[go_method("SchedWarn")]
+extern fn nil_warn(v: LiveValue) -> ();
+
+#[go_method("SchedSaveLine")]
+extern fn nil_save(v: LiveValue, clear: bool) -> ();
+
+#[go_method("SchedRestore")]
+extern fn nil_restore(v: LiveValue, late: bool) -> ();
+
+#[go_method("SchedEndLine")]
+extern fn nil_end_line(b: LiveBlock, remove: bool) -> ();
+
+#[go_method("SchedSameLine")]
+extern fn nil_same_line(v: LiveValue, u: LiveValue) -> bool;
+
+#[go_method("SchedTakePos")]
+extern fn nil_take_pos(v: LiveValue, u: LiveValue) -> ();
+
+#[go_method("SchedHasPointers")]
+extern fn nil_has_pointers(v: LiveValue) -> bool;
+
+#[go_method("SchedFaults")]
+extern fn nil_faults(v: LiveValue) -> (bool, bool, bool);
+
+#[go_method("SchedOffset")]
+extern fn nil_offset(v: LiveValue) -> (bool, i64, i64);
+
+fn nil_known(h: Host) -> Vec[isize] {
+    let known = graph_indices(live_count(h), -1);
+    let phis: Vec[LiveValue] = Vec::new();
+    for b in live_blocks(h) {
+        for v in members(b) {
+            match code_of(v) {
+                OpAddr | OpLocalAddr | OpAddPtr | OpOffPtr | OpAdd32 | OpAdd64 | OpSub32 | OpSub64 | OpSlicePtr => {
+                    known[vid(v)] = vid(v);
+                },
+                OpPhi => phis.push(v),
+                _ => (),
+            };
+        }
+    }
+    loop {
+        let mut change = false;
+        for v in phis {
+            if known[vid(v)] >= 0 {
+                continue
+            }
+            let mut all = true;
+            for a in live_args(v) {
+                if known[vid(a)] < 0 {
+                    all = false;
+                    break
+                }
+            }
+            if all {
+                known[vid(v)] = vid(v);
+                change = true;
+            }
+        }
+        if !change {
+            break
+        }
+    }
+    known
+}
+
+enum NilWork {
+    NilEnter(LiveBlock),
+    NilForget(isize),
+}
+
+// Facts discovered on a dominator path must be undone before visiting
+// its siblings. A nonnegative entry is the replacement definition.
+
+fn pass_nil(h: Host) -> () {
+    let order = nil_order_start(h);
+    let known = nil_known(h);
+    let work: Vec[NilWork] = Vec::new();
+    work.push(NilEnter(live_entry(h)));
+    while let Some(task) = work.pop() {
+        let b = match task {
+            NilForget(id) => {
+                known[id] = -1;
+                continue
+            },
+            NilEnter(block) => block,
+        };
+        if pred_count(b) == 1 {
+            let (p, slot) = pred_at(b, 0);
+            if slot == 0 && live_kind(p) == BlockIf && code_of(controls(p)[0]) == OpIsNonNil {
+                let ptr = vid(live_args(controls(p)[0])[0]);
+                if known[ptr] < 0 {
+                    known[ptr] = ptr;
+                    work.push(NilForget(ptr));
+                }
+            }
+        }
+        nil_order(order, b);
+        dead_clear_lines(h);
+        for v in members(b) {
+            let op = code_of(v);
+            if op == OpIsNonNil {
+                if known[vid(live_args(v)[0])] >= 0 {
+                    nil_save(v, true);
+                    nil_true(v);
+                }
+                continue
+            }
+            if op == OpNilCheck {
+                let ptr = vid(live_args(v)[0]);
+                if known[ptr] >= 0 {
+                    nil_warn(v);
+                    nil_save(v, false);
+                    nil_copy(v, sched_value(h, known[ptr]));
+                    continue
+                }
+                known[ptr] = vid(v);
+                work.push(NilForget(ptr));
+            }
+            nil_restore(v, false);
+        }
+        for v in members(b) {
+            nil_restore(v, false);
+        }
+        nil_end_line(b, true);
+        let mut child = nil_child(order, b);
+        while !ffi::is_nil(child) {
+            work.push(NilEnter(child));
+            child = nil_sibling(order, child);
+        }
+    }
+    nil_order_finish(h, order);
+}
+
+fn nil_small_offset(h: Host, v: LiveValue) -> bool {
+    let (symbol, encoded, limit) = nil_offset(v);
+    match aux_kind(code_of(v)) {
+        auxSym => !symbol,
+        auxSymOff => !symbol && bits_of(v) >= 0 && bits_of(v) < limit,
+        auxSymValAndOff => !symbol && encoded >= 0 && encoded < limit,
+        auxInt32 | auxInt64 | auxNone | auxSizeAndAlign => true,
+        _ => {
+            reject(h, bid(def_block(v)), vid(v), "unhandled faulting instruction offset");
+            false
+        },
+    }
+}
+
+// After scheduling, a later faulting access can replace a check until
+// the next change to memory. Stamp entries so a store clears the set in
+// constant time without clearing a function-sized vector on each store.
+
+fn pass_late_nil(h: Host) -> () {
+    let epoch = graph_indices(live_count(h), -1);
+    let index = graph_indices(live_count(h), -1);
+    let mut version = 0;
+    for b in live_blocks(h) {
+        version += 1;
+        dead_clear_lines(h);
+        let vs = members(b);
+        let mut first = vs.len();
+        let mut i = first;
+        while i > 0 {
+            i -= 1;
+            let v = vs[i];
+            let op = code_of(v);
+            let args = live_args(v);
+            if place_checks_nil(v) && epoch[vid(args[0])] == version {
+                nil_warn(v);
+                let fault = vs[index[vid(args[0])]];
+                if !graph_memory(ty_of(fault)) && !nil_same_line(fault, v) {
+                    nil_save(fault, false);
+                    nil_take_pos(fault, v);
+                } else {
+                    nil_save(v, false);
+                }
+                rw_reset(v, OpUnknown);
+                first = i;
+                continue
+            }
+            let memory = graph_memory(ty_of(v));
+            if memory || (graph_tuple(ty_of(v)) && graph_memory(graph_field(ty_of(v), 1))) {
+                // A VarDef of a pointer-bearing object protects the interval
+                // between announcing the slot and initializing its pointers.
+                if op == OpVarLive || (op == OpVarDef && !nil_has_pointers(v)) {
+                    continue
+                }
+                version += 1;
+            }
+            let (fault0, fault1, reads_fault) = nil_faults(v);
+            let a = fault0 && (reads_fault || memory);
+            let b1 = fault1 && (reads_fault || (memory && op != OpPPC64LoweredMove));
+            if (a || b1) && nil_small_offset(h, v) {
+                if a {
+                    epoch[vid(args[0])] = version;
+                    index[vid(args[0])] = i;
+                }
+                if b1 {
+                    epoch[vid(args[1])] = version;
+                    index[vid(args[1])] = i;
+                }
+            }
+        }
+        let mut keep = first;
+        for j in first..vs.len() {
+            let v = vs[j];
+            if code_of(v) != OpUnknown {
+                nil_restore(v, true);
+                sched_set(b, keep, v);
+                keep += 1;
+            }
+        }
+        nil_end_line(b, false);
+        dead_end_values(h, bid(b), keep);
+    }
+}

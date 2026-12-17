@@ -1,0 +1,305 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("PlaceRematerializable")]
+extern fn place_rematerializable(v: LiveValue) -> bool;
+
+#[go_method("PlaceCopyInto")]
+extern fn place_copy_into(v: LiveValue, b: LiveBlock) -> LiveValue;
+
+#[go_method("PlaceCopyOf")]
+extern fn place_copy_of(v: LiveValue, a: LiveValue) -> ();
+
+fn pass_phi_tighten(h: Host) -> () {
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if code_of(v) != OpPhi {
+                continue
+            }
+            let args = live_args(v);
+            for i in 0..args.len() {
+                let a = args[i];
+                if place_rematerializable(a) {
+                    let (pred, _) = pred_at(b, i);
+                    if bid(def_block(a)) != bid(pred) {
+                        set_arg(v, i, place_copy_into(a, pred));
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct PlaceSelector {
+    producer: isize,
+    index: isize,
+}
+
+// Each output of a tuple or results value has one canonical selector.
+// Keep a copy at each old use site so the copy elimination pass can
+// update debug names as well as ordinary arguments.
+
+fn pass_tuple(h: Host) -> () {
+    let selectors: ffi::RawMap[PlaceSelector, LiveValue] = ffi::map_new();
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let op = code_of(v);
+            if op != OpSelect0 && op != OpSelect1 && op != OpSelectN {
+                continue
+            }
+            let tuple = live_args(v)[0];
+            let index = if op == OpSelectN {
+                if !is_results(ty_of(tuple)) {
+                    reject(h, bid(b), vid(v), "arg of result selector is not a results");
+                }
+                bits_of(v).to_isize()
+            } else {
+                if !graph_tuple(ty_of(tuple)) {
+                    reject(h, bid(b), vid(v), "arg of tuple selector is not a tuple");
+                }
+                if op == OpSelect0 {
+                    0
+                } else {
+                    1
+                }
+            };
+            let key = PlaceSelector { producer: vid(tuple), index };
+            if let Some(prev) = ffi::map_get(selectors, key) {
+                if vid(prev) != vid(v) {
+                    place_copy_of(v, prev);
+                }
+            } else if bid(def_block(v)) != bid(def_block(tuple)) {
+                let t = place_copy_into(v, def_block(tuple));
+                place_copy_of(v, t);
+                ffi::map_set(selectors, key, t);
+            } else {
+                ffi::map_set(selectors, key, v);
+            }
+        }
+    }
+}
+
+#[go_type("cmd/compile/internal/ssa", "GoMLPlaceLCA")]
+extern type GoPlaceLCA;
+
+type PlaceLCA = ffi::Ptr[GoPlaceLCA];
+
+#[go_method("PlaceLCA")]
+extern fn place_lca(h: Host) -> PlaceLCA;
+
+#[go_method("Find")]
+extern fn place_find(lca: PlaceLCA, a: isize, b: isize) -> isize;
+
+#[go_method("PlaceDominatingBlock")]
+extern fn place_dominating_block(h: Host, header: isize) -> isize;
+
+#[go_method("PlaceReducible")]
+extern fn place_reducible(h: Host) -> bool;
+
+#[go_method("PlaceNoOpt")]
+extern fn place_no_opt(h: Host) -> bool;
+
+#[go_method("PlaceChecksNil")]
+extern fn place_checks_nil(v: LiveValue) -> bool;
+
+#[go_method("PlaceClosurePtr")]
+extern fn place_closure_ptr(v: LiveValue) -> bool;
+
+#[go_method("PlaceNeedsRegister")]
+extern fn place_needs_register(v: LiveValue) -> bool;
+
+#[go_method("MemoryArg")]
+extern fn place_memory_arg(v: LiveValue) -> LiveValue;
+
+#[go_method("PlaceMove")]
+extern fn place_move(b: LiveBlock, i: isize, to: LiveBlock) -> ();
+
+// Compute incoming memory by propagating demands backwards. A phi in the
+// consuming block has a different memory state on each predecessor edge.
+
+fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
+    let start = graph_indices(nb, -1);
+    let finish = graph_indices(nb, -1);
+    let queue: Vec[isize] = Vec::new();
+    for b in live_blocks(h) {
+        let id = bid(b);
+        for v in members(b) {
+            let op = code_of(v);
+            let mut mem = -1;
+            if op == OpPhi {
+                if graph_memory(ty_of(v)) {
+                    mem = vid(v);
+                }
+            } else if op == OpInitMem {
+                mem = vid(v);
+            } else {
+                let m = place_memory_arg(v);
+                if !ffi::is_nil(m) && bid(def_block(m)) != id {
+                    mem = vid(m);
+                }
+            }
+            if mem >= 0 {
+                if start[id] < 0 {
+                    start[id] = mem;
+                    queue.push(id);
+                } else if start[id] != mem {
+                    reject(h, id, mem, "conflicting initial memory values");
+                }
+            }
+        }
+    }
+    let mut head = 0;
+    while head < queue.len() {
+        let b = queue[head];
+        head += 1;
+        let m = start[b];
+        let (owner, op, _, _, _, _) = place_value(h, m);
+        let (np, _, _, _) = block_size(h, b);
+        for i in 0..np {
+            let p = place_neighbor(h, b, true, i);
+            if finish[p] >= 0 {
+                continue
+            }
+            finish[p] = if op == OpPhi && owner == b {
+                arg_at(h, m, i)
+            } else {
+                m
+            };
+            if start[p] < 0 {
+                start[p] = finish[p];
+                queue.push(p);
+            }
+        }
+    }
+    start
+}
+
+fn place_can_move(v: LiveValue) -> bool {
+    match code_of(v) {
+        OpPhi | OpArg | OpArgIntReg | OpArgFloatReg | OpSelect0 | OpSelect1 | OpSelectN => {
+            return false
+        },
+        _ => (),
+    }
+    if place_closure_ptr(v) || place_checks_nil(v) {
+        return false
+    }
+    // Moving a non-flags result with two distinct register arguments
+    // would tend to increase register pressure.
+    if !graph_flags(ty_of(v)) {
+        let mut first = -1;
+        for a in live_args(v) {
+            if place_needs_register(a) && code_of(a) != OpSB && code_of(a) != OpSP {
+                if first >= 0 && first != vid(a) {
+                    return false
+                }
+                first = vid(a);
+            }
+        }
+    }
+    true
+}
+
+fn place_use(lca: PlaceLCA, targets: Vec[isize], a: isize, b: isize) -> () {
+    targets[a] = if targets[a] < 0 {
+        b
+    } else {
+        place_find(lca, targets[a], b)
+    };
+}
+
+fn place_targets(h: Host, lca: PlaceLCA, movable: Vec[isize], targets: Vec[isize]) -> () {
+    for i in 0..targets.len() {
+        targets[i] = -1;
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let args = live_args(v);
+            for i in 0..args.len() {
+                let a = vid(args[i]);
+                if movable[a] == 0 {
+                    continue
+                }
+                let site = if code_of(v) == OpPhi {
+                    let (p, _) = pred_at(b, i);
+                    bid(p)
+                } else {
+                    bid(b)
+                };
+                place_use(lca, targets, a, site);
+            }
+        }
+        for c in controls(b) {
+            if movable[vid(c)] != 0 {
+                place_use(lca, targets, vid(c), bid(b));
+            }
+        }
+    }
+}
+
+fn place_avoid_loops(h: Host, targets: Vec[isize]) -> () {
+    for b in live_blocks(h) {
+        let (_, _, depth) = place_loop(h, bid(b));
+        for v in members(b) {
+            let id = vid(v);
+            while targets[id] >= 0 {
+                let (header, _, d) = place_loop(h, targets[id]);
+                if header < 0 || d <= depth {
+                    break
+                }
+                targets[id] = place_dominating_block(h, header);
+            }
+        }
+    }
+}
+
+fn pass_tighten(h: Host) -> () {
+    let (_, n, nb, nv) = place_bounds(h);
+    if place_no_opt(h) && n < 10000 {
+        return ()
+    }
+    let start = place_start_memory(h, nb);
+    let movable = graph_indices(nv, 0);
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if place_can_move(v) {
+                movable[vid(v)] = 1;
+            }
+        }
+    }
+    let lca = place_lca(h);
+    let targets = graph_indices(nv, -1);
+    let reducible = place_reducible(h);
+    // Moving one value may allow its dependencies to move on the next
+    // iteration. Swapping out a value leaves its replacement at index i.
+    loop {
+        place_targets(h, lca, movable, targets);
+        if reducible {
+            place_avoid_loops(h, targets);
+        }
+        let mut changed = false;
+        for b in live_blocks(h) {
+            let mut i = 0;
+            while i < members(b).len() {
+                let v = members(b)[i];
+                let t = targets[vid(v)];
+                if t >= 0 && t != bid(b) {
+                    let mem = place_memory_arg(v);
+                    if ffi::is_nil(mem) || start[t] == vid(mem) {
+                        place_move(b, i, live_block(h, t));
+                        changed = true;
+                        continue
+                    }
+                }
+                i += 1;
+            }
+        }
+        if !changed {
+            break
+        }
+    }
+}

@@ -1,0 +1,153 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLSCCP")]
+extern type PropagationData;
+
+type Propagation = ffi::Ptr[PropagationData];
+
+#[go_method("PassPropagation")]
+extern fn new_propagation(h: Host) -> Propagation;
+
+#[go_method("NextEdge")]
+extern fn next_edge(s: Propagation) -> (LiveBlock, bool);
+
+#[go_method("NextUse")]
+extern fn next_use(s: Propagation) -> LiveValue;
+
+#[go_method("PassCandidate")]
+extern fn candidate(v: LiveValue) -> bool;
+
+#[go_method("PassLiteral")]
+extern fn is_literal(v: LiveValue) -> bool;
+
+#[go_method("Visited")]
+extern fn edge_taken(s: Propagation, v: LiveValue, i: isize) -> bool;
+
+#[go_method("Get")]
+extern fn cell_at(s: Propagation, v: LiveValue) -> (isize, LiveValue);
+
+#[go_method("Set")]
+extern fn update_cell(s: Propagation, v: LiveValue, tag: isize, c: LiveValue) -> ();
+
+#[go_method("Eval")]
+extern fn eval_literal(s: Propagation, v: LiveValue, x: LiveValue, y: LiveValue) -> LiveValue;
+
+#[go_method("Propagate")]
+extern fn propagate_control(s: Propagation, b: LiveBlock) -> ();
+
+#[go_method("Finish")]
+extern fn replace_constants(s: Propagation) -> ();
+
+enum Cell {
+    Unseen,
+    LiteralCell(LiveValue),
+    Variable,
+}
+
+fn read_cell(s: Propagation, v: LiveValue) -> Cell {
+    let (tag, c) = cell_at(s, v);
+    match tag {
+        0 => Unseen,
+        1 => LiteralCell(c),
+        _ => Variable,
+    }
+}
+
+fn phi_meet(s: Propagation, v: LiveValue) -> Cell {
+    let mut cell = Unseen;
+    let args = live_args(v);
+    for i in 0..args.len() {
+        if !edge_taken(s, v, i) {
+            continue
+        }
+        match read_cell(s, args[i]) {
+            Unseen => (),
+            Variable => return Variable,
+            LiteralCell(x) => {
+                if let LiteralCell(y) = cell {
+                    if code_of(x) != code_of(y) || bits_of(x) != bits_of(y) {
+                        return Variable
+                    }
+                } else {
+                    cell = LiteralCell(x);
+                }
+            },
+        };
+    }
+    cell
+}
+
+fn transfer(s: Propagation, v: LiveValue) -> Cell {
+    if is_literal(v) {
+        return LiteralCell(v)
+    }
+    if code_of(v) == OpPhi {
+        return phi_meet(s, v)
+    }
+    let args = live_args(v);
+    if code_of(v) == OpCopy {
+        return read_cell(s, args[0])
+    }
+    let mut x: LiveValue = ffi::null();
+    let mut y: LiveValue = ffi::null();
+    for i in 0..args.len() {
+        match read_cell(s, args[i]) {
+            Variable => return Variable,
+            Unseen => (),
+            LiteralCell(c) => if i == 0 {
+                x = c;
+            } else {
+                y = c;
+            },
+        };
+    }
+    if ffi::is_nil(x) || (args.len() == 2 && ffi::is_nil(y)) {
+        return Unseen
+    }
+    let c = eval_literal(s, v, x, y);
+    if ffi::is_nil(c) {
+        Variable
+    } else {
+        LiteralCell(c)
+    }
+}
+
+fn propagate_value(s: Propagation, v: LiveValue) -> () {
+    if !candidate(v) {
+        return ()
+    }
+    match transfer(s, v) {
+        Unseen => update_cell(s, v, 0, ffi::null()),
+        LiteralCell(c) => update_cell(s, v, 1, c),
+        Variable => update_cell(s, v, 2, ffi::null()),
+    }
+}
+
+fn pass_sccp(h: Host) -> () {
+    let s = new_propagation(h);
+    loop {
+        let (b, first) = next_edge(s);
+        if !ffi::is_nil(b) {
+            for v in members(b) {
+                if first || code_of(v) == OpPhi {
+                    propagate_value(s, v);
+                }
+            }
+            if first {
+                propagate_control(s, b);
+            }
+            continue
+        }
+        let use_value = next_use(s);
+        if ffi::is_nil(use_value) {
+            break
+        }
+        propagate_value(s, use_value);
+    }
+    replace_constants(s);
+}

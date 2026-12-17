@@ -1,0 +1,135 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Merge registers are chosen in predecessor order. Reuse an incoming
+// register before considering a free register, preferring a match on a
+// different edge when the primary predecessor cannot supply one.
+
+#[go_method("PredInfo")]
+extern fn reg_pred_info(s: RegAllocator, b: LiveBlock) -> (isize, isize, bool);
+
+#[go_method("StartMerge")]
+extern fn reg_start_merge(s: RegAllocator, b: LiveBlock, p: LiveBlock) -> ();
+
+#[go_method("Needs")]
+extern fn reg_needs(s: RegAllocator, v: LiveValue) -> bool;
+
+#[go_method("Incoming")]
+extern fn reg_incoming(s: RegAllocator, v: LiveValue) -> u64;
+
+#[go_method("Available")]
+extern fn reg_available(s: RegAllocator, v: LiveValue) -> u64;
+
+#[go_method("Preserve")]
+extern fn reg_preserve(s: RegAllocator, v: LiveValue) -> bool;
+
+#[go_method("Copy")]
+extern fn reg_copy(s: RegAllocator, p: LiveBlock, v: LiveValue, src: isize, dst: isize) -> ();
+
+#[go_method("Free")]
+extern fn reg_free(s: RegAllocator, r: isize) -> ();
+
+#[go_method("FromEdge")]
+extern fn reg_edge_mask(s: RegAllocator, p: LiveBlock, v: LiveValue) -> u64;
+
+#[go_method("Bind")]
+extern fn reg_bind(s: RegAllocator, b: LiveBlock, v: LiveValue, r: isize) -> ();
+
+#[go_method("SaveStart")]
+extern fn reg_save_start(s: RegAllocator, b: LiveBlock, used: u64) -> ();
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLPickReg")]
+extern fn reg_pick(mask: u64) -> isize;
+
+fn reg_primary(h: Host, s: RegAllocator, b: LiveBlock) -> isize {
+    let (order, _, _) = reg_pred_info(s, b);
+    let mut best = -1;
+    let mut best_order = 0;
+    let mut best_spills = 0;
+    let mut best_likely = false;
+    for i in 0..pred_count(b) {
+        let (p, _) = pred_at(b, i);
+        let (n, spills, likely) = reg_pred_info(s, p);
+        if n >= order {
+            continue
+        }
+        let tie = spills == best_spills && ((likely && !best_likely) || n < best_order);
+        if best < 0 || spills < best_spills || tie {
+            best = i;
+            best_spills = spills;
+            best_order = n;
+            best_likely = likely;
+        }
+    }
+    if best < 0 {
+        reject(h, bid(b), -1, "merge has no processed predecessor");
+    }
+    best
+}
+
+fn reg_merge(h: Host, s: RegAllocator, b: LiveBlock, phis: Vec[LiveValue], regs: Vec[isize]) -> () {
+    let idx = reg_primary(h, s, b);
+    let (primary, _) = pred_at(b, idx);
+    reg_start_merge(s, b, primary);
+    regs.truncate(0);
+    let mut used: u64 = 0;
+    let all = 0.to_u64() - 1;
+    for v in phis {
+        let mut r = -1;
+        if reg_needs(s, v) {
+            let mask = reg_incoming(s, live_args(v)[idx]) & (all ^ used);
+            if mask != 0 {
+                r = reg_pick(mask);
+                used = used | (1.to_u64() << r);
+            }
+        }
+        regs.push(r);
+    }
+    for i in 0..phis.len() {
+        let r = regs[i];
+        if r < 0 {
+            continue
+        }
+        let a = live_args(phis[i])[idx];
+        // If this is the only copy and the input remains live after
+        // the merge, save it before the phi takes its register.
+        if reg_preserve(s, a) {
+            let mask = reg_available(s, a) & (all ^ used);
+            if mask != 0 {
+                reg_copy(s, primary, a, r, reg_pick(mask));
+            }
+        }
+        reg_free(s, r);
+    }
+    for i in 0..phis.len() {
+        let v = phis[i];
+        if regs[i] >= 0 || !reg_needs(s, v) {
+            continue
+        }
+        let mut mask = reg_available(s, v) & (all ^ used);
+        for j in 0..pred_count(b) {
+            if j == idx {
+                continue
+            }
+            let (p, _) = pred_at(b, j);
+            let preferred = reg_edge_mask(s, p, live_args(v)[j]);
+            if (mask & preferred) != 0 {
+                mask = preferred;
+                break
+            }
+        }
+        if mask != 0 {
+            let r = reg_pick(mask);
+            regs[i] = r;
+            used = used | (1.to_u64() << r);
+        }
+    }
+    for i in 0..phis.len() {
+        reg_bind(s, b, phis[i], regs[i]);
+    }
+    reg_save_start(s, b, used);
+}

@@ -1,0 +1,217 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLZeroTable")]
+extern type ZeroTableData;
+
+type ZeroTable = ffi::Ptr[ZeroTableData];
+
+#[go_method("PassZeroTable")]
+extern fn zero_table(h: Host) -> ZeroTable;
+
+#[go_method("Find")]
+extern fn find_zero(s: ZeroTable, v: LiveValue, create: bool) -> LiveValue;
+
+#[go_method("PassMoveToEntry")]
+extern fn move_to_entry(b: LiveBlock, i: isize) -> ();
+
+fn pass_zcse(h: Host) -> () {
+    let table = zero_table(h);
+    let entry = bid(live_entry(h));
+    for b in live_blocks(h) {
+        let mut i = 0;
+        while i < members(b).len() {
+            let v = members(b)[i];
+            if expected_arity(code_of(v)) == 0 && ffi::is_nil(find_zero(table, v, true))
+                && bid(b) != entry {
+                move_to_entry(b, i);
+                continue
+            }
+            i = i + 1;
+        }
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let args = live_args(v);
+            for i in 0..args.len() {
+                if expected_arity(code_of(args[i])) == 0 {
+                    let x = find_zero(table, args[i], false);
+                    if !ffi::is_nil(x) {
+                        set_arg(v, i, x);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[go_type("cmd/compile/internal/ssa", "GoMLClasses")]
+extern type ClassesData;
+
+type Classes = ffi::Ptr[ClassesData];
+
+#[go_method("PassClasses")]
+extern fn classes_new(h: Host) -> Classes;
+
+#[go_method("Include")]
+extern fn class_include(s: Classes, v: LiveValue) -> ();
+
+#[go_method("Partition")]
+extern fn class_partition(s: Classes) -> isize;
+
+#[go_method("Group")]
+extern fn class_group(s: Classes, i: isize) -> Slice[LiveValue];
+
+#[go_method("Reorder")]
+extern fn class_reorder(s: Classes, i: isize, ids: Slice[isize]) -> ();
+
+#[go_method("Remove")]
+extern fn class_remove(s: Classes, i: isize) -> ();
+
+#[go_method("Append")]
+extern fn class_append(s: Classes, e: Slice[LiveValue], first: isize, limit: isize) -> ();
+
+#[go_method("DomOrder")]
+extern fn class_dom_order(s: Classes, i: isize) -> ();
+
+#[go_method("PassAncestor")]
+extern fn ancestor(a: LiveBlock, b: LiveBlock) -> bool;
+
+#[go_method("PassSwap")]
+extern fn swap_binary(v: LiveValue) -> ();
+
+#[go_method("PassRelink")]
+extern fn relink(v: LiveValue, i: isize, x: LiveValue) -> ();
+
+#[go_method("ReplaceControl")]
+extern fn replace_control(b: LiveBlock, i: isize, x: LiveValue) -> ();
+
+#[go_method("Finish")]
+extern fn class_finish(s: Classes, rewrites: i64) -> ();
+
+fn equal_inputs(ids: Vec[isize], v: LiveValue, w: LiveValue) -> bool {
+    let a = live_args(v);
+    let b = live_args(w);
+    for k in 0..a.len() {
+        if k == 1 && code_of(v) == OpLocalAddr {
+            continue
+        }
+        if ids[vid(a[k])] != ids[vid(b[k])] {
+            return false
+        }
+    }
+    true
+}
+
+fn pass_cse(h: Host) -> () {
+    let s = classes_new(h);
+    let ids: Vec[isize] = Vec::with_capacity(live_count(h));
+    let subst: Vec[LiveValue] = Vec::with_capacity(live_count(h));
+    for i in 0..live_count(h) {
+        ids.push(-i);
+        subst.push(ffi::null());
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if !graph_memory(ty_of(v)) {
+                class_include(s, v);
+            }
+        }
+    }
+    let mut count = class_partition(s);
+    for i in 0..count {
+        for v in class_group(s, i) {
+            ids[vid(v)] = i + 1;
+        }
+    }
+    let mut next = count + 1;
+    let cuts: Vec[isize] = Vec::new();
+    loop {
+        let mut changed = false;
+        let mut i = 0;
+        while i < count {
+            let e = class_group(s, i);
+            let (_, _, _, commutes) = op_effects(code_of(e[0]));
+            if commutes {
+                for v in e {
+                    let args = live_args(v);
+                    if ids[vid(args[0])] > ids[vid(args[1])] {
+                        swap_binary(v);
+                    }
+                }
+            }
+            class_reorder(s, i, ids.as_slice());
+            cuts.truncate(0);
+            cuts.push(0);
+            for j in 1..e.len() {
+                if !equal_inputs(ids, e[j - 1], e[j]) {
+                    cuts.push(j);
+                }
+            }
+            if cuts.len() == 1 {
+                i = i + 1;
+                continue
+            }
+            class_remove(s, i);
+            count = count - 1;
+            cuts.push(e.len());
+            for j in 1..cuts.len() {
+                let lo = cuts[j - 1];
+                let hi = cuts[j];
+                if hi == lo + 1 {
+                    ids[vid(e[lo])] = -vid(e[lo]);
+                    continue
+                }
+                for k in lo..hi {
+                    ids[vid(e[k])] = next;
+                }
+                next = next + 1;
+                class_append(s, e, lo, hi);
+                count = count + 1;
+            }
+            changed = true;
+        }
+        if !changed {
+            break
+        }
+    }
+    // Maximal dominators occur first in each contiguous subtree.
+    for i in 0..count {
+        class_dom_order(s, i);
+        let e = class_group(s, i);
+        let mut root = e[0];
+        for j in 1..e.len() {
+            let v = e[j];
+            if ancestor(def_block(root), def_block(v)) {
+                subst[vid(v)] = root;
+            } else {
+                root = v;
+            }
+        }
+    }
+    let mut replaced: i64 = 0;
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let args = live_args(v);
+            for i in 0..args.len() {
+                let x = subst[vid(args[i])];
+                if !ffi::is_nil(x) {
+                    relink(v, i, x);
+                    replaced = replaced + 1;
+                }
+            }
+        }
+        let cs = controls(b);
+        for i in 0..cs.len() {
+            let x = subst[vid(cs[i])];
+            if !ffi::is_nil(x) && code_of(cs[i]) != OpNilCheck {
+                replace_control(b, i, x);
+            }
+        }
+    }
+    class_finish(s, replaced);
+}

@@ -1,0 +1,70 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+// Compile supplies the enabled pass and its instrumentation. The GoML
+// execution mode has no catch-all call to the native pass function.
+
+fn implementation(name: string) -> Option[(Host) -> ()] {
+    match name {
+        "number lines" => Some(pass_lines),
+        "early phielim and copyelim" | "decompose user" | "opt" | "divisible" | "divmod" | "middle opt" | "decompose builtin" | "softfloat" | "late opt" | "lower" | "late lower" | "checkLower" | "late phielim and copyelim" => Some(
+            |h| pass_rewrite(h, name),
+        ),
+        "early deadcode" | "pre-opt deadcode" | "opt deadcode" | "gcse deadcode" | "generic deadcode" | "lowered deadcode for cse" | "lowered deadcode" | "late deadcode" => Some(
+            pass_deadcode,
+        ),
+        "short circuit" => Some(pass_short),
+        "zero arg cse" => Some(pass_zcse),
+        "generic cse" | "lowered cse" => Some(pass_cse),
+        "phiopt" => Some(pass_phi),
+        "nilcheckelim" => Some(pass_nil),
+        "prove" => Some(pass_prove),
+        "early fuse" => Some(|h| pass_fuse(h, EarlyFusion)),
+        "expand calls" => Some(pass_expand),
+        "branchelim" => Some(pass_branches),
+        "dead auto elim" => Some(pass_dead_auto),
+        "sccp" => Some(pass_sccp),
+        "late fuse" => Some(|h| pass_fuse(h, LateFusion)),
+        "check bce" => Some(pass_bce),
+        "dse" => Some(pass_dse),
+        "memcombine" => Some(pass_combine),
+        "writebarrier" => Some(pass_wb),
+        "insert resched checks" => Some(pass_resched),
+        "cpufeatures" => Some(pass_cpu),
+        "rewrite tern" => Some(pass_tern),
+        "addressing modes" => Some(pass_address),
+        "pair" => Some(pass_pair),
+        "elim unread autos" => Some(pass_unread),
+        "tighten tuple selectors" => Some(pass_tuple),
+        "tighten" => Some(pass_tighten),
+        "critical" => Some(pass_critical),
+        "phi tighten" => Some(pass_phi_tighten),
+        "likelyadjust" => Some(pass_likely),
+        "layout" => Some(pass_layout),
+        "schedule" => Some(pass_schedule),
+        "late nilcheck" => Some(pass_late_nil),
+        "flagalloc" => Some(pass_flags),
+        "regalloc" => Some(pass_regalloc),
+        "loop rotate" => Some(pass_rotate),
+        "trim" => Some(pass_trim),
+        _ => None,
+    }
+}
+
+pub fn dispatch(h: Host, name: string) -> () {
+    match implementation(name) {
+        Some(run) => run(h),
+        None => reject(h, -1, -1, "missing GoML pass " + name),
+    }
+}
+
+// Test the same lookup for disabled and experimental passes as well.
+
+pub fn has_implementation(name: string) -> bool {
+    match implementation(name) {
+        Some(_) => true,
+        None => false,
+    }
+}

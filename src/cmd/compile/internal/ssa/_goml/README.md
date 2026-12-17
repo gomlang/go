@@ -13,21 +13,27 @@ are sufficient to build and run the compiler.
 ```sh
 ./bin/go install cmd/compile
 example=src/cmd/compile/internal/test/testdata/typedir_opt.go
-./bin/go run -gcflags='-d=typedir=1,gomlssa=7,ssa/check/on' "$example"
-./bin/go tool compile -p main -l -c=1 -d=gomlssa=15 -o /dev/null "$example" |
+./bin/go run -gcflags='-d=typedir=1,gomlssa=23,ssa/check/on' "$example"
+./bin/go tool compile -p main -l -c=1 -d=gomlssa=31 -o /dev/null "$example" |
     grep '^GoML SSA for foldChain '
 ```
 
 `-d=gomlssa` accepts a bit mask. The default value 0 retains the native
-driver. Nonzero values enable the GoML driver, including verification at
-each typed boundary. Add the desired bits together.
+driver. Bit 32 alone traces that same driver. All other combinations enable
+the GoML driver and verification at each typed boundary.
 
 | Bit | Effect |
 | --- | --- |
 | 1 | Run sparse integer propagation on generic SSA when early copy elimination is enabled. |
-| 2 | Import and check the graph after every enabled native pass. |
+| 2 | Import and check the graph after every enabled pass. |
 | 4 | Rebuild the native graph from each checked snapshot. |
 | 8 | Print each checked snapshot with its phase, pass, generation and cumulative edit count. |
+| 16 | Use the GoML implementations of all enabled SSA passes. |
+| 32 | Write one SSA-PASS fingerprint per pass to stderr. |
+
+Use 16 for GoML passes, 22 to check and replay each graph, or 23 to add
+sparse integer propagation. Compare 32 and 54 to test pass equivalence
+with identical optimization settings.
 
 Use 6 for a pass-by-pass round trip with no GoML edits, 7 for the same
 checks with propagation, and 15 for a complete trace. The independent
@@ -35,6 +41,29 @@ checks with propagation, and 15 for a complete trace. The independent
 `-N` and pass-specific disabling still work. Checking every snapshot costs
 time proportional to the total size of the graphs inspected. Use a
 package pattern with `-gcflags` to limit that cost.
+
+## Running passes
+
+[passes.goml](ir/passes.goml) maps all 57 entries in the compiler's
+[pass list](../compile.go) to GoML transformations. Repeated passes such
+as dead code elimination share an implementation. Bit 16 replaces the
+function in a local copy of the pass, preserving selection, instrumentation
+and native checks. Missing implementations fail closed.
+[TestGoMLPassCoverage](../goml_pass_test.go) covers experimental passes
+even when they are disabled on the test host.
+
+The private [live views](ir/pass_live.goml) support creating and moving
+nodes during a pass. Across passes the typed snapshots retain their
+generation checks. [Rewriting](ir/pass_rewrite.goml) drives generated
+Go matchers to a fixed point. [CSE](ir/pass_cse.goml) refines partitions,
+[SCCP](ir/pass_propagate.goml) propagates constants on executable edges,
+and [prove](ir/pass_prove.goml) walks the dominator tree using the Go facts
+table. The [barrier pass](ir/pass_wb.goml) selects and groups writes before
+invoking the runtime sequence emitter. [Register allocation](ir/pass_regalloc.goml)
+computes local use order, handles [phi merges](ir/pass_merge.goml) and
+drives the target-specific instruction allocator, spill placement, stack
+allocation and edge shuffles. The Go ABI, machine constraints and these
+shared helpers can have bugs common to both paths.
 
 ## Writing a typed pass
 
@@ -157,7 +186,7 @@ phase and returns the next.
 For example, `reg_alloc` requires a `FlaggedFunction`. Passing the result
 of `schedule`, a `ScheduledFunction`, directly to it is a GoML type error.
 
-The host supplies the ordered list of enabled native passes and performs
+The host supplies the ordered list of enabled passes and performs
 the existing logging, timing, debugging and native checks. Each pass has
 a contract specifying the facts it requires, establishes and invalidates.
 The driver checks the facts at each transition and rejects an unknown
@@ -180,7 +209,7 @@ pass. The graph imported at a boundary must also satisfy its verifier.
 
 The phase signatures enforce order. Dynamic checks cover graph facts
 that depend on the input function or the architecture. The compiler owns
-the mutable graph. Every native pass and successful edit batch advances
+the mutable graph. Every pass and successful edit batch advances
 its generation. A stale handle cannot drive a transition or commit edits.
 Vector capacities are reused, so retaining a snapshot across a transition
 requires a separate arena.
@@ -215,7 +244,7 @@ requires a separate arena.
   [goml_write.go](../goml_write.go) validates the batch before changing
   the graph. Native reset and copy operations maintain uses and caches.
   The current edit interface supports integer constants and copies.
-  CFG rewrites and instruction selection still run in native Go passes.
+  CFG rewrites and instruction selection use the pass-local live views.
 
 ## Executing SSA before and after optimization
 
@@ -264,10 +293,21 @@ printed by Go.
 
 ## Whole-program execution with native backends
 
-[ssadiff](ssadiff/main.go) builds the same program with `gomlssa=0`, `6` and
-`7`, always enabling `ssa/check/on`. Target-specific lowering, register
-allocation, ABI details and runtime behavior are exercised through the real
-backend and target. Each run must succeed. The tool compares stdout and
+[ssadiff](ssadiff/main.go) builds the same program three times with
+`-c=1` and `ssa/check/on`. First it traces the native pass loop (32).
+Then it compares the GoML passes with verification and replay (54),
+reporting the first difference by package, function and pass. The third
+build (23) also enables propagation and can have different intermediate
+graphs. Use `-passes=false` to run the original 0/6/7 replay comparison.
+Release toolchains can reuse cached builds after a local compiler change.
+Use `GOFLAGS=-a` to force a rebuild.
+
+The [fingerprints](../goml_trace.go) include block and value order, edge
+slots, instructions, types, auxiliary data, use counts, source positions,
+named values and register assignments. The [integration test](../../test/gomlssa_pass_test.go)
+also compares entire object files using direct compiler invocations.
+
+Each run must succeed. The tool compares stdout and
 stderr separately, byte for byte. Use programs with deterministic output
 that are safe to execute three times, including any external effects. To
 compare panics, recover in the program and print a stable observation.
@@ -309,9 +349,11 @@ go generate cmd/compile/internal/ssa
 (cd src/cmd/compile/internal/ssa/_goml && goml check)
 go install cmd/compile
 go test -count=1 -run '^TestGoML' cmd/compile/internal/ssa cmd/compile/internal/test
+go test cmd/compile/internal/ssa/_goml/ssadiff
 ```
 
-When adding a pass, record its contract in `ir/pipeline.goml`. If the pass
+When adding a pass, record its contract in `ir/pipeline.goml` and register
+its implementation in `ir/passes.goml`. If the pass
 establishes a new boundary, give it a phase type, a transition and a
 verifier. Keep optional passes out of required boundaries.
 [TestGoMLTypeErrors](../goml_value_test.go) compiles both valid and invalid

@@ -1,0 +1,170 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLBarrier")]
+extern type BarrierStateData;
+
+type BarrierState = ffi::Ptr[BarrierStateData];
+
+#[go_method("PassBarrier")]
+extern fn barrier_state(h: Host) -> BarrierState;
+
+#[go_method("Selector")]
+extern fn record_selector(s: BarrierState, v: LiveValue) -> ();
+
+#[go_method("Compute")]
+extern fn compute_zeroes(s: BarrierState) -> ();
+
+#[go_method("PointerWrite")]
+extern fn pointer_write(s: BarrierState, v: LiveValue) -> (bool, i64, i64);
+
+#[go_method("ZeroMask")]
+extern fn zero_mask(s: BarrierState, mem: LiveValue, base: LiveValue) -> u64;
+
+#[go_ffi("cmd/compile/internal/ssa", "IsReadOnlyGlobalAddr")]
+extern fn readonly_address(v: LiveValue) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssa", "IsStackAddr")]
+extern fn stack_address(v: LiveValue) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssa", "IsGlobalAddr")]
+extern fn global_address(v: LiveValue) -> bool;
+
+#[go_method("Mark")]
+extern fn mark_barrier(s: BarrierState, v: LiveValue, op: isize) -> ();
+
+#[go_method("Order")]
+extern fn order_stores(s: BarrierState, b: LiveBlock) -> ();
+
+#[go_method("Emit")]
+extern fn emit_barrier(s: BarrierState, b: LiveBlock, start: isize, end: isize) -> ();
+
+#[go_method("Close")]
+extern fn barrier_close(s: BarrierState) -> ();
+
+// A zero fact covers at most the first 64 pointer-sized words of
+// one object and only applies to the memory version that produced it.
+
+fn may_hold_pointer(s: BarrierState, addr: LiveValue, size: i64, word: i64, mem: LiveValue) -> bool {
+    if readonly_address(addr) {
+        return false
+    }
+    let mut base = addr;
+    let mut off: i64 = 0;
+    while code_of(base) == OpOffPtr {
+        off = off + bits_of(base);
+        base = live_args(base)[0];
+    }
+    if off % word != 0 || off < 0 || off + size > 64 * word {
+        return true
+    }
+    let mask = ((1.to_u64() << (size / word).to_isize()) - 1) << (off / word).to_isize();
+    (zero_mask(s, mem, base) & mask) != mask
+}
+
+fn needs_barrier(s: BarrierState, v: LiveValue) -> bool {
+    let (pointer, size, word) = pointer_write(s, v);
+    let args = live_args(v);
+    if !pointer || stack_address(args[0]) {
+        return false
+    }
+    let mem = args[args.len() - 1];
+    if may_hold_pointer(s, args[0], size, word, mem) {
+        return true
+    }
+    match code_of(v) {
+        OpStore => !global_address(args[1]),
+        OpMove => may_hold_pointer(s, args[1], size, word, mem),
+        _ => false,
+    }
+}
+
+// Group a suffix of stores under one branch. A move may read an address
+// overwritten by a plain store, so the two cannot cross in that direction.
+
+fn last_barrier(vs: Slice[LiveValue]) -> (isize, isize) {
+    let mut start = 0;
+    let mut end = 0;
+    let mut plain = 0;
+    let mut moves = false;
+    for k in 0..vs.len() {
+        let i = vs.len() - 1 - k;
+        let op = code_of(vs[i]);
+        match op {
+            OpStoreWB | OpMoveWB | OpZeroWB => {
+                if end == 0 {
+                    end = i + 1;
+                }
+                start = i;
+                moves = moves || op == OpMoveWB;
+                plain = 0;
+            },
+            OpVarDef | OpVarLive => (),
+            OpStore => if end != 0 {
+                plain = plain + 1;
+                if moves || plain > 2 {
+                    break
+                }
+            },
+            _ => if end != 0 {
+                break
+            },
+        };
+    };
+    (start, end)
+}
+
+fn pass_wb(h: Host) -> () {
+    let s = barrier_state(h);
+    if ffi::is_nil(s) {
+        return ()
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if code_of(v) == OpSelectN && bits_of(v) == 1 {
+                record_selector(s, v);
+            }
+        }
+    }
+    compute_zeroes(s);
+    for b in live_blocks(h) {
+        let mut pending = 0;
+        for v in members(b) {
+            let op = match code_of(v) {
+                OpStore => OpStoreWB,
+                OpMove => OpMoveWB,
+                OpZero => OpZeroWB,
+                _ => continue,
+            };
+            if needs_barrier(s, v) {
+                mark_barrier(s, v, op);
+                pending = pending + 1;
+            }
+        }
+        if pending == 0 {
+            continue
+        }
+        order_stores(s, b);
+        while pending > 0 {
+            let vs = members(b);
+            let (start, end) = last_barrier(vs);
+            if end == 0 {
+                reject(h, bid(b), -1, "missing pending barrier");
+            }
+            for i in start..end {
+                match code_of(vs[i]) {
+                    OpStoreWB | OpMoveWB | OpZeroWB => {
+                        pending = pending - 1;
+                    },
+                    _ => (),
+                };
+            }
+            emit_barrier(s, b, start, end);
+        }
+    }
+    barrier_close(s);
+}

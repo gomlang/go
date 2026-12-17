@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
@@ -28,6 +29,7 @@ var (
 	input   = flag.String("stdin", "", "read identical program input from this file")
 	timeout = flag.Duration("timeout", 30*time.Second, "time limit per execution")
 	clobber = flag.Bool("clobber", false, "overwrite dead stack slots and registers in every build")
+	passes  = flag.Bool("passes", true, "compare native and GoML pass fingerprints before comparing execution (false checks legacy replay modes)")
 	show    = flag.Bool("show", false, "replay the matching output once")
 )
 
@@ -97,8 +99,16 @@ func compare() error {
 	exe := filepath.Join(dir, "app.exe")
 	tool := filepath.Join(runtime.GOROOT(), "bin/go")
 	var baseline *output
-	for _, mode := range []string{"0", "6", "7"} {
-		flags := "-c=1 -d=ssa/check/on,gomlssa=" + mode
+	modes := []string{"0", "6", "7"}
+	if *passes {
+		// 32 alone traces the native loop. 54 enables the GoML passes,
+		// verification, replay and tracing. 23 also runs propagation,
+		// which intentionally changes the graph and is checked by execution.
+		modes = []string{"32", "54", "23"}
+	}
+	var reference []string
+	for i, mode := range modes {
+		flags := "-c=1 -d=gomlssa=" + mode + ",ssa/check/on"
 		if *clobber {
 			flags += " -clobberdead -clobberdeadreg"
 		}
@@ -110,8 +120,20 @@ func compare() error {
 		if goos != runtime.GOOS || arch != runtime.GOARCH {
 			build.Env = append(build.Env, "CGO_ENABLED=0")
 		}
-		if out, err := build.CombinedOutput(); err != nil {
-			return fmt.Errorf("%s mode %s build: %w\n%s", *target, mode, err, out)
+		log, err := build.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("%s mode %s build: %w\n%s", *target, mode, err, diagnostics(log))
+		}
+		if *passes && i < 2 {
+			trace := passTrace(log)
+			if len(trace) == 0 {
+				return fmt.Errorf("no SSA pass traces for %q in mode %s, check -pattern and the installed compiler", flag.Arg(0), mode)
+			}
+			if i == 0 {
+				reference = trace
+			} else if err := comparePasses(reference, trace); err != nil {
+				return err
+			}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 		args := append([]string{exe}, flag.Args()[1:]...)
@@ -137,10 +159,10 @@ func compare() error {
 			baseline = got
 			continue
 		}
-		if err := diff(mode, "stdout", baseline.stdout.Bytes(), got.stdout.Bytes()); err != nil {
+		if err := diff(modes[0], mode, "stdout", baseline.stdout.Bytes(), got.stdout.Bytes()); err != nil {
 			return err
 		}
-		if err := diff(mode, "stderr", baseline.stderr.Bytes(), got.stderr.Bytes()); err != nil {
+		if err := diff(modes[0], mode, "stderr", baseline.stderr.Bytes(), got.stderr.Bytes()); err != nil {
 			return err
 		}
 	}
@@ -148,12 +170,56 @@ func compare() error {
 		_, _ = baseline.stdout.WriteTo(os.Stdout)
 		_, _ = baseline.stderr.WriteTo(os.Stderr)
 	} else {
-		fmt.Printf("%s matched modes 0, 6 and 7 (%d stdout bytes, %d stderr bytes)\n", *target, baseline.stdout.Len(), baseline.stderr.Len())
+		if *passes {
+			fmt.Printf("%s matched %d SSA pass fingerprints\n", *target, len(reference))
+		}
+		fmt.Printf("%s matched modes %s (%d stdout bytes, %d stderr bytes)\n", *target, strings.Join(modes, ", "), baseline.stdout.Len(), baseline.stderr.Len())
 	}
 	return nil
 }
 
-func diff(mode, stream string, want, got []byte) error {
+const tracePrefix = "SSA-PASS\t"
+
+// go build can report different packages in any order. Within each
+// package -c=1 makes both function order and pass order significant.
+func passTrace(out []byte) []string {
+	var trace []string
+	for line := range bytes.Lines(out) {
+		if bytes.HasPrefix(line, []byte(tracePrefix)) {
+			trace = append(trace, string(bytes.TrimSpace(line[len(tracePrefix):])))
+		}
+	}
+	slices.SortStableFunc(trace, func(a, b string) int {
+		x, _, _ := strings.Cut(a, "\t")
+		y, _, _ := strings.Cut(b, "\t")
+		return strings.Compare(x, y)
+	})
+	return trace
+}
+
+func comparePasses(want, got []string) error {
+	for i := 0; i < min(len(want), len(got)); i++ {
+		if want[i] != got[i] {
+			return fmt.Errorf("SSA divergence at record %d\nnative  %s\nGoML    %s", i+1, want[i], got[i])
+		}
+	}
+	if len(want) != len(got) {
+		return fmt.Errorf("SSA trace length differs, native %d, GoML %d", len(want), len(got))
+	}
+	return nil
+}
+
+func diagnostics(out []byte) []byte {
+	var buf bytes.Buffer
+	for line := range bytes.Lines(out) {
+		if !bytes.HasPrefix(line, []byte(tracePrefix)) {
+			buf.Write(line)
+		}
+	}
+	return buf.Bytes()
+}
+
+func diff(base, mode, stream string, want, got []byte) error {
 	if bytes.Equal(want, got) {
 		return nil
 	}
@@ -161,5 +227,5 @@ func diff(mode, stream string, want, got []byte) error {
 	for i < min(len(got), len(want)) && got[i] == want[i] {
 		i++
 	}
-	return fmt.Errorf("%s %s differs at byte %d, mode 0 has %q, mode %s has %q", *target, stream, i, want[i:min(i+80, len(want))], mode, got[i:min(i+80, len(got))])
+	return fmt.Errorf("%s %s differs at byte %d, mode %s has %q, mode %s has %q", *target, stream, i, base, want[i:min(i+80, len(want))], mode, got[i:min(i+80, len(got))])
 }

@@ -35,9 +35,13 @@ func main() {
 	case "ssa":
 		t = target{"_goml", "ssa", "gssa", "goml_generated.go", map[string]string{
 			"pipeline":       "goMLPipeline",
+			"run__pass":      "goMLRunPass",
 			"optimize__only": "goMLOptimizeOnly",
 			"audit__only":    "goMLAuditOnly",
-		}, map[string]string{"interpret": "goMLInterpret"}}
+		}, map[string]string{
+			"interpret": "goMLInterpret",
+			"has__pass": "goMLHasPass",
+		}}
 	case "ssagen":
 		t = target{"_typedir", "ssagen", "tir", "typedir_generated.go", map[string]string{
 			"from__ast":        "lowerTypedFunction",

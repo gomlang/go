@@ -1,0 +1,271 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("PairInfo")]
+extern fn pair_info(v: LiveValue, load: bool) -> (i64, isize, bool);
+
+#[go_method("PairAux")]
+extern fn pair_aux(v: LiveValue) -> (Aux, bool);
+
+#[go_method("PairSameAux")]
+extern fn pair_same_aux(a: LiveValue, b: LiveValue) -> bool;
+
+#[go_method("PairSort")]
+extern fn pair_sort(h: Host, loads: MutSlice[LiveValue]) -> ();
+
+#[go_method("PairLoad")]
+extern fn pair_load(x: LiveValue, y: LiveValue, op: isize) -> LiveValue;
+
+#[go_method("PairSelect")]
+extern fn pair_select(v: LiveValue, op: isize, a: LiveValue) -> ();
+
+#[go_method("PairStoreWidth")]
+extern fn pair_store_width(v: LiveValue) -> i64;
+
+#[go_method("PairStore")]
+extern fn pair_store(
+    v: LiveValue,
+    op: isize,
+    offset: i64,
+    low: LiveValue,
+    high: LiveValue,
+    earlier: LiveValue,
+) -> ();
+
+fn pair_loads(h: Host) -> () {
+    let loads: Vec[LiveValue] = Vec::new();
+    for b in live_blocks(h) {
+        loads.truncate(0);
+        for v in members(b) {
+            let (_, _, ok) = pair_info(v, true);
+            if ok {
+                loads.push(v);
+            }
+        }
+        if loads.len() < 2 {
+            continue
+        }
+        pair_sort(h, loads.as_mut_slice());
+        let mut i = 0;
+        while i + 1 < loads.len() {
+            let x = loads[i];
+            let y = loads[i + 1];
+            i += 1;
+            let xa = live_args(x);
+            let ya = live_args(y);
+            if code_of(x) != code_of(y) || vid(xa[0]) != vid(ya[0]) || vid(xa[1]) != vid(ya[1])
+                || !pair_same_aux(x, y) {
+                continue
+            }
+            let (width, op, _) = pair_info(x, true);
+            if bits_of(x) + width == bits_of(y) {
+                let load = pair_load(x, y, op);
+                pair_select(x, OpSelect0, load);
+                pair_select(y, OpSelect1, load);
+                i += 1;
+            }
+        }
+    }
+}
+
+// Walk only the local memory chain. A phi or a definition in another
+// block ends the walk, even if it has just one use.
+
+fn pair_prev(v: LiveValue) -> LiveValue {
+    if code_of(v) == OpPhi || code_of(v) == OpInitMem {
+        return ffi::null()
+    }
+    let m = place_memory_arg(v);
+    if ffi::is_nil(m) || bid(def_block(m)) != bid(def_block(v)) {
+        return ffi::null()
+    }
+    m
+}
+
+fn pair_last(b: LiveBlock, last: Vec[isize]) -> LiveValue {
+    for v in members(b) {
+        if graph_memory(ty_of(v)) {
+            last[vid(v)] = 1;
+        }
+    }
+    for v in members(b) {
+        if graph_memory(ty_of(v)) {
+            let m = pair_prev(v);
+            if !ffi::is_nil(m) {
+                last[vid(m)] = 0;
+            }
+        }
+    }
+    for v in members(b) {
+        if last[vid(v)] != 0 {
+            return v
+        }
+    }
+    ffi::null()
+}
+
+fn pair_overlaps(a: i64, n: i64, b: i64, m: i64) -> bool {
+    (a >= b && b + m > a) || (b >= a && a + n > b)
+}
+
+// Search at most ten memory operations. Intervening stores to known
+// disjoint ranges only rule out the side they overlap. A load of a memory
+// version makes its use count exceed one and stops the search.
+
+fn pair_try_store(v: LiveValue, width: i64, op: isize) -> () {
+    let ptr = vid(live_args(v)[0]);
+    let val = live_args(v)[1];
+    let low = bits_of(v) - width;
+    let high = bits_of(v) + width;
+    let mut lower_ok = true;
+    let mut higher_ok = true;
+    let mut w = v;
+    for _ in 0..10 {
+        w = pair_prev(w);
+        if ffi::is_nil(w) || uses_of(w) != 1 {
+            return ()
+        }
+        if code_of(w) == OpCopy {
+            continue
+        }
+        let size = pair_store_width(w);
+        if size == 0 || vid(live_args(w)[0]) != ptr || !pair_same_aux(v, w) {
+            return ()
+        }
+        let off = bits_of(w);
+        if code_of(w) == code_of(v) {
+            if lower_ok && off == low {
+                pair_store(v, op, low, live_args(w)[1], val, w);
+                pair_select(w, OpCopy, place_memory_arg(w));
+                return ()
+            }
+            if higher_ok && off == high {
+                pair_store(v, op, bits_of(v), val, live_args(w)[1], w);
+                pair_select(w, OpCopy, place_memory_arg(w));
+                return ()
+            }
+        }
+        if pair_overlaps(off, size, low, width) {
+            lower_ok = false;
+        }
+        if pair_overlaps(off, size, high, width) {
+            higher_ok = false;
+        }
+        if !lower_ok && !higher_ok {
+            return ()
+        }
+    }
+}
+
+fn pass_pair(h: Host) -> () {
+    if pass_arch(h) != "arm64" {
+        return ()
+    }
+    pair_loads(h);
+    let last = graph_indices(live_count(h), 0);
+    for b in live_blocks(h) {
+        let mut v = pair_last(b, last);
+        while !ffi::is_nil(v) {
+            let (width, op, ok) = pair_info(v, false);
+            if ok {
+                pair_try_store(v, width, op);
+            }
+            v = pair_prev(v);
+        }
+    }
+}
+
+#[go_method("PairPointerIndex")]
+extern fn address_pointer_index(v: LiveValue) -> isize;
+
+#[go_method("PairCombinedOp")]
+extern fn address_combined_op(v: LiveValue, ptr: LiveValue) -> (isize, bool, bool);
+
+#[go_method("PairOffset")]
+extern fn address_value_offset(v: LiveValue, delta: i64) -> (i64, bool);
+
+#[go_method("PairRecode")]
+extern fn address_recode(
+    v: LiveValue,
+    op: isize,
+    bits: i64,
+    from_ptr: bool,
+    ptr: LiveValue,
+    args: Slice[LiveValue],
+) -> ();
+
+#[go_method("PairSplit")]
+extern fn address_split(v: LiveValue) -> ();
+
+// Merge the two auxiliary payloads. Packed stores must retain the value in
+// the upper half of ValAndOff while adjusting only its signed offset.
+
+fn address_aux(h: Host, v: LiveValue, p: LiveValue, limit: i64) -> (bool, bool, i64) {
+    let a = aux_kind(code_of(v));
+    let b = aux_kind(code_of(p));
+    if (a != auxSymOff && a != auxSymValAndOff) || (b != auxNone && b != auxInt32 && b != auxSymOff) {
+        reject(h, bid(def_block(v)), vid(v), "unknown aux combining for addressing modes");
+    }
+    if b == auxNone {
+        return (true, false, bits_of(v))
+    }
+    let (_, has_v) = pair_aux(v);
+    let (_, has_p) = pair_aux(p);
+    let from_ptr = b == auxSymOff && has_p;
+    if from_ptr && has_v {
+        return (false, false, 0)
+    }
+    if a == auxSymValAndOff {
+        let (bits, ok) = address_value_offset(v, bits_of(p));
+        return (ok, from_ptr, bits)
+    }
+    let offset = bits_of(v) + bits_of(p);
+    (offset >= -limit && offset < limit, from_ptr, offset)
+}
+
+fn pass_address(h: Host) -> () {
+    let limit: i64 = match pass_arch(h) {
+        "amd64" | "386" => 2147483648,
+        "s390x" => 524288,
+        _ => return (),
+    };
+    let args: Vec[LiveValue] = Vec::new();
+    for b in live_blocks(h) {
+        for v in members(b) {
+            let idx = address_pointer_index(v);
+            if idx < 0 {
+                continue
+            }
+            let old = live_args(v);
+            let ptr = old[idx];
+            let (op, matched, split) = address_combined_op(v, ptr);
+            if !matched {
+                continue
+            }
+            let (ok, from_ptr, bits) = address_aux(h, v, ptr, limit);
+            if !ok {
+                continue
+            }
+            // Two-address instructions keep the overwritten register in
+            // slot zero. Splice in the base and index at the pointer slot.
+            args.truncate(0);
+            for i in 0..old.len() {
+                if i == idx {
+                    for a in live_args(ptr) {
+                        args.push(a);
+                    }
+                } else {
+                    args.push(old[i]);
+                }
+            }
+            address_recode(v, op, bits, from_ptr, ptr, args.as_slice());
+            if split {
+                address_split(v);
+            }
+        }
+    }
+}

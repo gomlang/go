@@ -1,0 +1,325 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("DeadShape")]
+extern fn dead_shape(h: Host) -> (isize, isize, isize, isize, bool);
+
+#[go_method("DeadFacts")]
+extern fn dead_facts(h: Host, id: isize) -> (isize, isize, isize, bool, bool, bool, bool, bool);
+
+#[go_method("DeadAux")]
+extern fn dead_aux(h: Host, id: isize) -> (Aux, i64);
+
+#[go_method("DeadKind")]
+extern fn dead_kind(h: Host, b: isize) -> isize;
+
+#[go_method("DeadRemoveEdge")]
+extern fn dead_remove_edge(h: Host, b: isize, i: isize) -> ();
+
+#[go_method("DeadPlain")]
+extern fn dead_plain(h: Host, b: isize) -> ();
+
+#[go_method("DeadResetControls")]
+extern fn dead_reset_controls(h: Host, b: isize) -> ();
+
+#[go_method("DeadResetArgs")]
+extern fn dead_reset_args(h: Host, id: isize) -> ();
+
+#[go_method("DeadPhiPred")]
+extern fn dead_phi_pred(h: Host, id: isize, slot: isize) -> isize;
+
+#[go_method("DeadNames")]
+extern fn dead_names(h: Host) -> isize;
+
+#[go_method("DeadNameSize")]
+extern fn dead_name_size(h: Host, i: isize) -> isize;
+
+#[go_method("DeadNameAt")]
+extern fn dead_name_at(h: Host, i: isize, j: isize) -> isize;
+
+#[go_method("DeadSetName")]
+extern fn dead_set_name(h: Host, i: isize, j: isize, id: isize) -> ();
+
+#[go_method("DeadEndName")]
+extern fn dead_end_name(h: Host, i: isize, dst: isize, count: isize) -> ();
+
+#[go_method("DeadEndNames")]
+extern fn dead_end_names(h: Host, n: isize) -> ();
+
+#[go_method("DeadPosition")]
+extern fn dead_position(h: Host, id: isize, block: bool) -> (isize, bool, bool);
+
+#[go_method("DeadClearLines")]
+extern fn dead_clear_lines(h: Host) -> ();
+
+#[go_method("DeadSaveLine")]
+extern fn dead_save_line(h: Host, id: isize, index: isize) -> ();
+
+#[go_method("DeadLineBlock")]
+extern fn dead_line_block(h: Host, id: isize, block: bool) -> isize;
+
+#[go_method("DeadStatement")]
+extern fn dead_statement(h: Host, id: isize, block: bool) -> ();
+
+#[go_method("DeadOwner")]
+extern fn dead_owner(h: Host, id: isize) -> isize;
+
+#[go_method("DeadPlaceValue")]
+extern fn dead_place_value(h: Host, b: isize, slot: isize, id: isize) -> ();
+
+#[go_method("DeadEndValues")]
+extern fn dead_end_values(h: Host, b: isize, count: isize) -> ();
+
+#[go_method("DeadPlaceBlock")]
+extern fn dead_place_block(h: Host, slot: isize, id: isize) -> ();
+
+#[go_method("DeadEndBlocks")]
+extern fn dead_end_blocks(h: Host, n: isize) -> ();
+
+fn dead_reachable(h: Host, entry: isize, nb: isize) -> Vec[isize] {
+    let reach = graph_indices(nb, 0);
+    let work: Vec[isize] = Vec::new();
+    reach[entry] = 1;
+    work.push(entry);
+    while let Some(b) = work.pop() {
+        let (_, ns, _, _) = block_size(h, b);
+        let n = if dead_kind(h, b) == BlockFirst {
+            1
+        } else {
+            ns
+        };
+        for j in 0..n {
+            let (to, _) = edge_at(h, b, false, j);
+            if reach[to] == 0 {
+                reach[to] = 1;
+                work.push(to);
+            }
+        }
+    }
+    reach
+}
+
+fn dead_cut_edges(h: Host, reach: Vec[isize], count: isize) -> () {
+    for i in 0..count {
+        let b = block_at(h, i);
+        if reach[b] != 0 {
+            continue
+        }
+        let (_, ns, _, _) = block_size(h, b);
+        let mut n = ns;
+        let mut j = 0;
+        while j < n {
+            let (to, _) = edge_at(h, b, false, j);
+            if reach[to] != 0 {
+                // removeEdge fills the hole with the last successor and
+                // removes the matching input from every destination phi.
+                dead_remove_edge(h, b, j);
+                n -= 1;
+            } else {
+                j += 1;
+            }
+        }
+    }
+    for i in 0..count {
+        let b = block_at(h, i);
+        if reach[b] != 0 && dead_kind(h, b) == BlockFirst {
+            dead_remove_edge(h, b, 1);
+            dead_plain(h, b);
+        }
+    }
+}
+
+struct DeadLiveness {
+    marked: Vec[isize],
+    order: Vec[isize],
+    stack: Vec[isize],
+}
+
+fn dead_mark(state: DeadLiveness, id: isize) -> () {
+    if state.marked[id] != 0 {
+        return ()
+    }
+    state.marked[id] = 1;
+    state.order.push(id);
+    state.stack.push(id);
+}
+
+// Discovery order determines the placement of debug statement boundaries.
+// Seed the entire graph before processing the LIFO worklist.
+
+fn dead_liveness(h: Host, reach: Vec[isize], count: isize, nv: isize) -> DeadLiveness {
+    let inlined: ffi::RawMap[isize, bool] = ffi::map_new();
+    for i in 0..count {
+        let b = block_at(h, i);
+        let (_, _, _, n) = block_size(h, b);
+        for j in 0..n {
+            let (idx, _, _) = dead_position(h, member_at(h, b, false, j), false);
+            if idx >= 0 {
+                ffi::map_set(inlined, idx, true);
+            }
+        }
+        let (idx, _, _) = dead_position(h, b, true);
+        if idx >= 0 {
+            ffi::map_set(inlined, idx, true);
+        }
+    }
+    let state = DeadLiveness {
+        marked: graph_indices(nv, 0),
+        order: Vec::with_capacity(nv),
+        stack: Vec::with_capacity(nv),
+    };
+    for i in 0..count {
+        let b = block_at(h, i);
+        if reach[b] == 0 {
+            continue
+        }
+        let (_, _, nc, n) = block_size(h, b);
+        for j in 0..nc {
+            dead_mark(state, member_at(h, b, true, j));
+        }
+        for j in 0..n {
+            let id = member_at(h, b, false, j);
+            let (op, _, _, _, _, effects, call, nil_check) = dead_facts(h, id);
+            if effects || call || nil_check {
+                dead_mark(state, id);
+            } else if op == OpInlMark {
+                let (_, idx) = dead_aux(h, id);
+                if ffi::map_get(inlined, idx.to_isize()).is_some() {
+                    dead_mark(state, id);
+                }
+            }
+        }
+    }
+    while let Some(id) = state.stack.pop() {
+        let (op, n, _, _, _, _, _, _) = dead_facts(h, id);
+        for i in 0..n {
+            if op != OpPhi || reach[dead_phi_pred(h, id, i)] != 0 {
+                dead_mark(state, arg_at(h, id, i));
+            }
+        }
+    }
+    state
+}
+
+fn dead_compact_names(h: Host, marked: Vec[isize]) -> () {
+    let names = dead_names(h);
+    if names == 0 {
+        return ()
+    }
+    let seen = graph_indices(marked.len(), -1);
+    let mut keep = 0;
+    for i in 0..names {
+        let mut n = 0;
+        for j in 0..dead_name_size(h, i) {
+            let id = dead_name_at(h, i, j);
+            if marked[id] != 0 && seen[id] != i {
+                seen[id] = i;
+                if n != j {
+                    dead_set_name(h, i, n, id);
+                }
+                n += 1;
+            }
+        }
+        dead_end_name(h, i, keep, n);
+        if n > 0 {
+            keep += 1;
+        }
+    }
+    dead_end_names(h, keep);
+}
+
+// Unlink every discarded operand before giving any value back to the
+// allocator. The line map keeps the block index of each orphaned statement.
+
+fn dead_unlink(h: Host, reach: Vec[isize], state: DeadLiveness, count: isize) -> () {
+    dead_clear_lines(h);
+    let mut pending = false;
+    for i in 0..count {
+        let b = block_at(h, i);
+        if reach[b] == 0 {
+            dead_reset_controls(h, b);
+        }
+        let (_, _, _, n) = block_size(h, b);
+        for j in 0..n {
+            let id = member_at(h, b, false, j);
+            if state.marked[id] != 0 {
+                continue
+            }
+            dead_reset_args(h, id);
+            let (_, stmt, _) = dead_position(h, id, false);
+            if stmt && reach[b] != 0 {
+                dead_save_line(h, id, i);
+                pending = true;
+            }
+        }
+    }
+    if !pending {
+        return ()
+    }
+    let mut i = state.order.len();
+    while i > 0 {
+        i -= 1;
+        let id = state.order[i];
+        let (_, _, candidate) = dead_position(h, id, false);
+        if candidate && dead_line_block(h, id, false) == dead_owner(h, id) {
+            dead_statement(h, id, false);
+        }
+    }
+    for j in 0..count {
+        let b = block_at(h, j);
+        if dead_line_block(h, b, true) == b {
+            dead_statement(h, b, true);
+        }
+    }
+}
+
+fn dead_release(h: Host, reach: Vec[isize], marked: Vec[isize], count: isize) -> () {
+    for i in 0..count {
+        let b = block_at(h, i);
+        let (_, _, _, n) = block_size(h, b);
+        let mut keep = 0;
+        for j in 0..n {
+            let id = member_at(h, b, false, j);
+            if marked[id] == 0 {
+                dead_place_value(h, b, -1, id);
+            } else {
+                if keep != j {
+                    dead_place_value(h, b, keep, id);
+                }
+                keep += 1;
+            }
+        }
+        dead_end_values(h, b, keep);
+    }
+    let mut keep = 0;
+    for i in 0..count {
+        let b = block_at(h, i);
+        if reach[b] == 0 {
+            dead_place_block(h, -1, b);
+        } else {
+            if keep != i {
+                dead_place_block(h, keep, b);
+            }
+            keep += 1;
+        }
+    }
+    dead_end_blocks(h, keep);
+}
+
+fn pass_deadcode(h: Host) -> () {
+    let (entry, count, nb, nv, allocated) = dead_shape(h);
+    if allocated {
+        reject(h, -1, -1, "deadcode after regalloc");
+    }
+    let reach = dead_reachable(h, entry, nb);
+    dead_cut_edges(h, reach, count);
+    rewrite_copyelim(h);
+    let state = dead_liveness(h, reach, count, nv);
+    dead_compact_names(h, state.marked);
+    dead_unlink(h, reach, state, count);
+    dead_release(h, reach, state.marked, count);
+}

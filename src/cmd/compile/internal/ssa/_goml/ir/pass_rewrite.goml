@@ -1,0 +1,366 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Matchers can create new blocks and values in the middle of a scan.
+// Borrow the current slices at loop entry, as in Go's range. A borrow
+// never survives this pass or a call to freeValue on the same object.
+
+#[go_type("cmd/compile/internal/ssa", "LocalSlot")]
+extern type RewriteSlot;
+
+type RWSlot = ffi::Ptr[RewriteSlot];
+
+#[go_method("RewriteValues")]
+extern fn rw_values(b: LiveBlock) -> MutSlice[LiveValue];
+
+#[go_method("ReplaceControl")]
+extern fn rw_replace_control(b: LiveBlock, i: isize, v: LiveValue) -> ();
+
+#[go_method("AddArg")]
+extern fn rw_add_arg(v: LiveValue, a: LiveValue) -> ();
+
+#[go_method("RewriteRemovable")]
+extern fn rw_removable(v: LiveValue) -> bool;
+
+#[go_method("RewriteSame")]
+extern fn rw_same(v: LiveValue, w: LiveValue) -> bool;
+
+#[go_method("RewriteReset")]
+extern fn rw_reset(v: LiveValue, op: isize) -> ();
+
+#[go_method("RewritePhiCopy")]
+extern fn rw_phi_copy(v: LiveValue, w: LiveValue) -> ();
+
+#[go_method("RewriteNames")]
+extern fn rw_names(h: Host) -> MutSlice[RWSlot];
+
+#[go_method("RewriteNamed")]
+extern fn rw_named(h: Host, slot: RWSlot) -> MutSlice[LiveValue];
+
+// Unreachable blocks can contain cycles of copies. Detect them with a
+// half-speed cursor, then compress the whole path, updating use counts.
+
+fn rw_copy_source(v: LiveValue) -> LiveValue {
+    let mut w = live_args(v)[0];
+    let mut slow = w;
+    let mut advance = false;
+    while code_of(w) == OpCopy {
+        w = live_args(w)[0];
+        if rw_same(w, slow) {
+            rw_reset(w, OpUnknown);
+            break
+        }
+        if advance {
+            slow = live_args(slow)[0];
+        }
+        advance = !advance;
+    }
+    let mut cursor = v;
+    while !rw_same(cursor, w) {
+        let next = live_args(cursor)[0];
+        set_arg(cursor, 0, w);
+        cursor = next;
+    }
+    w
+}
+
+fn rw_eliminate_phi(v: LiveValue) -> bool {
+    if code_of(v) != OpPhi {
+        return false
+    }
+    let mut candidate: LiveValue = ffi::null();
+    for x in live_args(v) {
+        if rw_same(v, x) || rw_same(x, candidate) {
+            continue
+        }
+        if !ffi::is_nil(candidate) {
+            return false
+        }
+        candidate = x;
+    }
+    if ffi::is_nil(candidate) {
+        return false
+    }
+    rw_phi_copy(v, candidate);
+    true
+}
+
+fn rw_redirect_controls(b: LiveBlock, follow_chain: bool) -> () {
+    let ctrl = controls(b);
+    for i in 0..ctrl.len() {
+        let mut c = ctrl[i];
+        while code_of(c) == OpCopy {
+            c = live_args(c)[0];
+            rw_replace_control(b, i, c);
+            if !follow_chain {
+                break
+            }
+        }
+    }
+}
+
+fn rewrite_copyelim(h: Host) -> () {
+    loop {
+        let mut changed = false;
+        for b in live_blocks(h) {
+            for v in rw_values(b) {
+                let t = ty_of(v);
+                if (rw_struct(t) || rw_array(t)) && int_byte_size(t) == 0 {
+                    rw_reset(v, OpEmpty);
+                }
+                let args = live_args(v);
+                for i in 0..args.len() {
+                    let a = args[i];
+                    if code_of(a) == OpCopy {
+                        set_arg(v, i, rw_copy_source(a));
+                    }
+                }
+                if rw_eliminate_phi(v) {
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break
+        }
+    }
+    for b in live_blocks(h) {
+        rw_redirect_controls(b, false);
+    }
+    for slot in rw_names(h) {
+        let values = rw_named(h, slot);
+        for i in 0..values.len() {
+            let v = values[i];
+            if code_of(v) == OpCopy {
+                values[i] = live_args(v)[0];
+            }
+        }
+    }
+}
+
+#[go_type("cmd/compile/internal/ssa", "GoMLRewrite")]
+extern type RewriteRules;
+
+type Rules = ffi::Ptr[RewriteRules];
+
+#[go_method("RewriteStart")]
+extern fn rw_start(h: Host, rules: string) -> (Rules, isize, isize);
+
+#[go_method("RewriteBlock")]
+extern fn rw_match_block(r: Rules, b: LiveBlock) -> bool;
+
+#[go_method("RewriteValue")]
+extern fn rw_match_value(r: Rules, v: LiveValue) -> bool;
+
+#[go_method("RewriteIteration")]
+extern fn rw_iteration(r: Rules, i: isize) -> ();
+
+#[go_method("RewriteTraceBlock")]
+extern fn rw_trace_block(r: Rules, b: LiveBlock, before: bool) -> ();
+
+#[go_method("RewriteTraceValue")]
+extern fn rw_trace_value(r: Rules, v: LiveValue, before: bool) -> ();
+
+#[go_method("RewriteHash")]
+extern fn rw_hash(r: Rules) -> string;
+
+#[go_method("RewriteCycle")]
+extern fn rw_cycle(r: Rules) -> ();
+
+#[go_method("RewriteIsStmt")]
+extern fn rw_statement(v: LiveValue) -> bool;
+
+#[go_method("RewriteTakeStmt")]
+extern fn rw_take(v: LiveValue, from: LiveValue) -> bool;
+
+#[go_method("RewriteDeferStmt")]
+extern fn rw_defer(v: LiveValue) -> ();
+
+#[go_method("RewriteNextStmt")]
+extern fn rw_next_stmt(v: LiveValue, index: isize, b: LiveBlock) -> ();
+
+#[go_method("RewriteFree")]
+extern fn rw_free(b: LiveBlock, v: LiveValue) -> ();
+
+#[go_method("RewriteRestoreStmt")]
+extern fn rw_restore(b: LiveBlock, v: LiveValue) -> ();
+
+#[go_method("RewriteTruncate")]
+extern fn rw_truncate(b: LiveBlock, n: isize) -> ();
+
+fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool {
+    let mut changed = rw_eliminate_phi(v);
+    if trace && changed {
+        rw_trace_value(r, v, false);
+    }
+    let args = live_args(v);
+    for i in 0..args.len() {
+        let mut a = args[i];
+        if code_of(a) != OpCopy {
+            continue
+        }
+        let src = rw_copy_source(a);
+        set_arg(v, i, src);
+        if rw_statement(a) && !rw_take(src, a) && !rw_take(v, a) {
+            rw_defer(a);
+        }
+        changed = true;
+        // Remove dead copies now. Many rules depend on Uses == 1.
+        while uses_of(a) == 0 {
+            let next = live_args(a)[0];
+            rw_reset(a, OpInvalid);
+            a = next;
+        }
+    }
+    if trace && changed {
+        rw_trace_value(r, v, false);
+    }
+    if rw_match_value(r, v) {
+        changed = true;
+        if rw_statement(v) {
+            rw_next_stmt(v, j, b);
+        }
+    }
+    if trace && changed {
+        rw_trace_value(r, v, false);
+    }
+    changed
+}
+
+fn rw_compact(h: Host) -> () {
+    for b in live_blocks(h) {
+        let values = rw_values(b);
+        let mut n = 0;
+        for i in 0..values.len() {
+            let v = values[i];
+            if code_of(v) == OpInvalid {
+                rw_free(b, v);
+                continue
+            }
+            rw_restore(b, v);
+            if i != n {
+                values[n] = v;
+            }
+            n += 1;
+        }
+        rw_truncate(b, n);
+    }
+}
+
+// Deleted values can enable another round but cannot cause a cycle on
+// their own. Start hashing only after the size-dependent iteration limit.
+
+fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
+    let (rules, debug, size) = rw_start(h, name);
+    if ffi::is_nil(rules) {
+        return ()
+    }
+    let limit = if size < 20 {
+        20
+    } else {
+        size
+    };
+    let mut trace = debug >= 2;
+    let mut iterations = 0;
+    let mut seen: ffi::RawMap[string, bool] = ffi::map_nil();
+    loop {
+        if trace {
+            rw_iteration(rules, iterations);
+        }
+        let mut changed = false;
+        let mut deleted = false;
+        for b in live_blocks(h) {
+            if trace {
+                rw_trace_block(rules, b, true);
+            }
+            rw_redirect_controls(b, true);
+            if rw_match_block(rules, b) {
+                changed = true;
+                if trace {
+                    rw_trace_block(rules, b, false);
+                }
+            }
+            let values = rw_values(b);
+            for j in 0..values.len() {
+                let v = values[j];
+                if trace {
+                    rw_trace_value(rules, v, true);
+                }
+                if uses_of(v) == 0 && rw_removable(v) {
+                    if remove_dead && code_of(v) != OpInvalid {
+                        rw_reset(v, OpInvalid);
+                        deleted = true;
+                    }
+                    continue
+                }
+                if rw_value(rules, b, j, v, trace) {
+                    changed = true;
+                }
+            }
+        }
+        if !changed && !deleted {
+            break
+        }
+        iterations += 1;
+        if changed && (iterations > limit || trace) {
+            if ffi::map_is_nil(seen) {
+                seen = ffi::map_new();
+            }
+            let hash = rw_hash(rules);
+            if ffi::map_get(seen, hash).is_some() {
+                if trace {
+                    rw_cycle(rules);
+                }
+                trace = true;
+                seen = ffi::map_new();
+            }
+            ffi::map_set(seen, hash, true);
+        }
+    }
+    rw_compact(h)
+}
+
+#[go_method("RewriteNotLowered")]
+extern fn rw_not_lowered(v: LiveValue) -> ();
+
+fn rw_check_lower(h: Host) -> () {
+    for b in live_blocks(h) {
+        for v in rw_values(b) {
+            let op = code_of(v);
+            if !is_generic_op(op) {
+                continue
+            }
+            let ok = match op {
+                OpMakeResult => {
+                    let ctrl = controls(b);
+                    ctrl.len() > 0 && rw_same(ctrl[0], v)
+                },
+                OpGetG => has_g_register(h),
+                _ => is_structural_op(op),
+            };
+            if !ok {
+                rw_not_lowered(v);
+            }
+        }
+    }
+}
+
+fn pass_rewrite(h: Host, name: string) -> () {
+    match name {
+        "early phielim and copyelim" | "late phielim and copyelim" => rewrite_copyelim(h),
+        "opt" | "middle opt" | "late opt" => apply_rewrite(h, "generic", true),
+        "divisible" | "divmod" | "lower" | "late lower" => apply_rewrite(h, name, true),
+        "checkLower" => rw_check_lower(h),
+        "decompose user" => rw_decompose_user(h),
+        "decompose builtin" => {
+            rw_decompose_user(h);
+            rw_decompose_builtin(h);
+        },
+        "softfloat" => rw_softfloat(h),
+        _ => reject(h, -1, -1, "unknown rewrite pass"),
+    }
+}

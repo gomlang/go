@@ -166,18 +166,8 @@ func writebarrier(f *Func) {
 		return
 	}
 
-	// Number of write buffer entries we can request at once.
-	// Must match runtime/mwbbuf.go:wbMaxEntriesPerCall.
-	// It must also match the number of instances of runtime.gcWriteBarrier{X}.
-	const maxEntries = 8
-
-	var sb, sp, wbaddr, const0 *Value
-	var cgoCheckPtrWrite, cgoCheckMemmove *obj.LSym
-	var wbZero, wbMove *obj.LSym
-	var stores, after []*Value
-	var sset, sset2 *sparseSet
-	var storeNumber []int32
-
+	s := barrierState{f: f}
+	defer s.release()
 	// Compute map from a value to the SelectN [1] value that uses it.
 	select1 := f.Cache.allocValueSlice(f.NumValues())
 	defer func() { f.Cache.freeValueSlice(select1) }()
@@ -194,6 +184,7 @@ func writebarrier(f *Func) {
 	}
 
 	zeroes := f.computeZeroMap(select1)
+	s.zeroes = zeroes
 	for _, b := range f.Blocks { // range loop is safe since the blocks we added contain no stores to expand
 		// first, identify all the stores that need to insert a write barrier.
 		// mark them with WB ops temporarily. record presence of WB ops.
@@ -218,32 +209,7 @@ func writebarrier(f *Func) {
 			continue
 		}
 
-		if wbaddr == nil {
-			// lazily initialize global values for write barrier test and calls
-			// find SB and SP values in entry block
-			initpos := f.Entry.Pos
-			sp, sb = f.spSb()
-			wbsym := f.fe.Syslook("writeBarrier")
-			wbaddr = f.Entry.NewValue1A(initpos, OpAddr, f.Config.Types.UInt32Ptr, wbsym, sb)
-			wbZero = f.fe.Syslook("wbZero")
-			wbMove = f.fe.Syslook("wbMove")
-			if buildcfg.Experiment.CgoCheck2 {
-				cgoCheckPtrWrite = f.fe.Syslook("cgoCheckPtrWrite")
-				cgoCheckMemmove = f.fe.Syslook("cgoCheckMemmove")
-			}
-			const0 = f.ConstInt32(f.Config.Types.UInt32, 0)
-
-			// allocate auxiliary data structures for computing store order
-			sset = f.newSparseSet(f.NumValues())
-			defer f.retSparseSet(sset)
-			sset2 = f.newSparseSet(f.NumValues())
-			defer f.retSparseSet(sset2)
-			storeNumber = f.Cache.allocInt32Slice(f.NumValues())
-			defer f.Cache.freeInt32Slice(storeNumber)
-		}
-
-		// order values in store order
-		b.Values = storeOrder(b.Values, sset, storeNumber)
+		s.order(b)
 	again:
 		// find the start and end of the last contiguous WB store sequence.
 		// a branch will be inserted there. values after it will be moved
@@ -295,305 +261,372 @@ func writebarrier(f *Func) {
 				break FindSeq
 			}
 		}
-		stores = append(stores[:0], b.Values[start:end]...) // copy to avoid aliasing
-		after = append(after[:0], b.Values[end:]...)
-		b.Values = b.Values[:start]
-
-		// find the memory before the WB stores
-		mem := stores[0].MemoryArg()
-		pos := stores[0].Pos
-
-		// If there is a nil check before the WB store, duplicate it to
-		// the two branches, where the store and the WB load occur. So
-		// they are more likely be removed by late nilcheck removal (which
-		// is block-local).
-		var nilcheck, nilcheckThen, nilcheckEnd *Value
-		if a := stores[0].Args[0]; a.Op == OpNilCheck && a.Args[1] == mem {
-			nilcheck = a
-		}
-
-		// If the source of a MoveWB is volatile (will be clobbered by a
-		// function call), we need to copy it to a temporary location, as
-		// marshaling the args of wbMove might clobber the value we're
-		// trying to move.
-		// Look for volatile source, copy it to temporary before we check
-		// the write barrier flag.
-		// It is unlikely to have more than one of them. Just do a linear
-		// search instead of using a map.
-		// See issue 15854.
-		type volatileCopy struct {
-			src *Value // address of original volatile value
-			tmp *Value // address of temporary we've copied the volatile value into
-		}
-		var volatiles []volatileCopy
-
-		if !(f.ABIDefault == f.ABI1 && len(f.Config.intParamRegs) >= 3) {
-			// We don't need to do this if the calls we're going to do take
-			// all their arguments in registers.
-			// 3 is the magic number because it covers wbZero, wbMove, cgoCheckMemmove.
-		copyLoop:
-			for _, w := range stores {
-				if w.Op == OpMoveWB {
-					val := w.Args[1]
-					if isVolatile(val) {
-						for _, c := range volatiles {
-							if val == c.src {
-								continue copyLoop // already copied
-							}
-						}
-
-						t := val.Type.Elem()
-						tmp := f.NewLocal(w.Pos, t)
-						mem = b.NewValue1A(w.Pos, OpVarDef, types.TypeMem, tmp, mem)
-						tmpaddr := b.NewValue2A(w.Pos, OpLocalAddr, t.PtrTo(), tmp, sp, mem)
-						siz := t.Size()
-						mem = b.NewValue3I(w.Pos, OpMove, types.TypeMem, siz, tmpaddr, val, mem)
-						mem.Aux = t
-						volatiles = append(volatiles, volatileCopy{val, tmpaddr})
-					}
-				}
-			}
-		}
-
-		// Build branch point.
-		bThen := f.NewBlock(BlockPlain)
-		bEnd := f.NewBlock(b.Kind)
-		bThen.Pos = pos
-		bEnd.Pos = b.Pos
-		b.Pos = pos
-
-		// Set up control flow for end block.
-		bEnd.CopyControls(b)
-		bEnd.Likely = b.Likely
-		for _, e := range b.Succs {
-			bEnd.Succs = append(bEnd.Succs, e)
-			e.b.Preds[e.i].b = bEnd
-		}
-
-		// set up control flow for write barrier test
-		// load word, test word, avoiding partial register write from load byte.
-		cfgtypes := &f.Config.Types
-		flag := b.NewValue2(pos, OpLoad, cfgtypes.UInt32, wbaddr, mem)
-		flag = b.NewValue2(pos, OpNeq32, cfgtypes.Bool, flag, const0)
-		b.Kind = BlockIf
-		b.SetControl(flag)
-		b.Likely = BranchUnlikely
-		b.Succs = b.Succs[:0]
-		b.AddEdgeTo(bThen)
-		b.AddEdgeTo(bEnd)
-		bThen.AddEdgeTo(bEnd)
-
-		// For each write barrier store, append write barrier code to bThen.
-		memThen := mem
-
-		if nilcheck != nil {
-			nilcheckThen = bThen.NewValue2(nilcheck.Pos, OpNilCheck, nilcheck.Type, nilcheck.Args[0], memThen)
-		}
-
-		// Note: we can issue the write barrier code in any order. In particular,
-		// it doesn't matter if they are in a different order *even if* they end
-		// up referring to overlapping memory regions. For instance if an OpStore
-		// stores to a location that is later read by an OpMove. In all cases
-		// any pointers we must get into the write barrier buffer still make it,
-		// possibly in a different order and possibly a different (but definitely
-		// more than 0) number of times.
-		// In light of that, we process all the OpStoreWBs first. This minimizes
-		// the amount of spill/restore code we need around the Zero/Move calls.
-
-		// srcs contains the value IDs of pointer values we've put in the write barrier buffer.
-		srcs := sset
-		srcs.clear()
-		// dsts contains the value IDs of locations which we've read a pointer out of
-		// and put the result in the write barrier buffer.
-		dsts := sset2
-		dsts.clear()
-
-		// Buffer up entries that we need to put in the write barrier buffer.
-		type write struct {
-			ptr *Value   // value to put in write barrier buffer
-			pos src.XPos // location to use for the write
-		}
-		var writeStore [maxEntries]write
-		writes := writeStore[:0]
-
-		flush := func() {
-			if len(writes) == 0 {
-				return
-			}
-			// Issue a call to get a write barrier buffer.
-			t := types.NewTuple(types.Types[types.TUINTPTR].PtrTo(), types.TypeMem)
-			call := bThen.NewValue1I(pos, OpWB, t, int64(len(writes)), memThen)
-			curPtr := bThen.NewValue1(pos, OpSelect0, types.Types[types.TUINTPTR].PtrTo(), call)
-			memThen = bThen.NewValue1(pos, OpSelect1, types.TypeMem, call)
-			// Write each pending pointer to a slot in the buffer.
-			for i, write := range writes {
-				wbuf := bThen.NewValue1I(write.pos, OpOffPtr, types.Types[types.TUINTPTR].PtrTo(), int64(i)*f.Config.PtrSize, curPtr)
-				memThen = bThen.NewValue3A(write.pos, OpStore, types.TypeMem, types.Types[types.TUINTPTR], wbuf, write.ptr, memThen)
-			}
-			writes = writes[:0]
-		}
-		addEntry := func(pos src.XPos, ptr *Value) {
-			writes = append(writes, write{ptr: ptr, pos: pos})
-			if len(writes) == maxEntries {
-				flush()
-			}
-		}
-
-		// Find all the pointers we need to write to the buffer.
-		for _, w := range stores {
-			if w.Op != OpStoreWB {
-				continue
-			}
-			pos := w.Pos
-			ptr := w.Args[0]
-			val := w.Args[1]
-			if !srcs.contains(val.ID) && needWBsrc(val) {
-				srcs.add(val.ID)
-				addEntry(pos, val)
-			}
-			if !dsts.contains(ptr.ID) && needWBdst(ptr, w.Args[2], zeroes) {
-				dsts.add(ptr.ID)
-				// Load old value from store target.
-				// Note: This turns bad pointer writes into bad
-				// pointer reads, which could be confusing. We could avoid
-				// reading from obviously bad pointers, which would
-				// take care of the vast majority of these. We could
-				// patch this up in the signal handler, or use XCHG to
-				// combine the read and the write.
-				if ptr == nilcheck {
-					ptr = nilcheckThen
-				}
-				oldVal := bThen.NewValue2(pos, OpLoad, types.Types[types.TUINTPTR], ptr, memThen)
-				// Save old value to write buffer.
-				addEntry(pos, oldVal)
-			}
-			f.fe.Func().SetWBPos(pos)
-			nWBops--
-		}
-		flush()
-
-		// Now do the rare cases, Zeros and Moves.
-		for _, w := range stores {
-			pos := w.Pos
-			dst := w.Args[0]
-			if dst == nilcheck {
-				dst = nilcheckThen
-			}
-			switch w.Op {
-			case OpZeroWB:
-				typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
-				// zeroWB(&typ, dst)
-				taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
-				memThen = wbcall(pos, bThen, wbZero, sp, memThen, taddr, dst)
-				f.fe.Func().SetWBPos(pos)
-				nWBops--
-			case OpMoveWB:
-				src := w.Args[1]
-				if isVolatile(src) {
-					for _, c := range volatiles {
-						if src == c.src {
-							src = c.tmp
-							break
-						}
-					}
-				}
-				typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
-				// moveWB(&typ, dst, src)
-				taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
-				memThen = wbcall(pos, bThen, wbMove, sp, memThen, taddr, dst, src)
-				f.fe.Func().SetWBPos(pos)
-				nWBops--
-			}
-		}
-
-		// merge memory
-		mem = bEnd.NewValue2(pos, OpPhi, types.TypeMem, mem, memThen)
-
-		if nilcheck != nil {
-			nilcheckEnd = bEnd.NewValue2(nilcheck.Pos, OpNilCheck, nilcheck.Type, nilcheck.Args[0], mem)
-		}
-
-		// Do raw stores after merge point.
-		for _, w := range stores {
-			pos := w.Pos
-			dst := w.Args[0]
-			if dst == nilcheck {
-				dst = nilcheckEnd
-			}
-			switch w.Op {
-			case OpStoreWB:
-				val := w.Args[1]
-				if buildcfg.Experiment.CgoCheck2 {
-					// Issue cgo checking code.
-					mem = wbcall(pos, bEnd, cgoCheckPtrWrite, sp, mem, dst, val)
-				}
-				mem = bEnd.NewValue3A(pos, OpStore, types.TypeMem, w.Aux, dst, val, mem)
-			case OpZeroWB:
-				mem = bEnd.NewValue2I(pos, OpZero, types.TypeMem, w.AuxInt, dst, mem)
-				mem.Aux = w.Aux
-			case OpMoveWB:
-				src := w.Args[1]
-				if isVolatile(src) {
-					for _, c := range volatiles {
-						if src == c.src {
-							src = c.tmp
-							break
-						}
-					}
-				}
-				if buildcfg.Experiment.CgoCheck2 {
-					// Issue cgo checking code.
-					typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
-					taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
-					mem = wbcall(pos, bEnd, cgoCheckMemmove, sp, mem, taddr, dst, src)
-				}
-				mem = bEnd.NewValue3I(pos, OpMove, types.TypeMem, w.AuxInt, dst, src, mem)
-				mem.Aux = w.Aux
-			case OpVarDef, OpVarLive:
-				mem = bEnd.NewValue1A(pos, w.Op, types.TypeMem, w.Aux, mem)
-			case OpStore:
-				val := w.Args[1]
-				mem = bEnd.NewValue3A(pos, OpStore, types.TypeMem, w.Aux, dst, val, mem)
-			}
-		}
-
-		// The last store becomes the WBend marker. This marker is used by the liveness
-		// pass to determine what parts of the code are preemption-unsafe.
-		// All subsequent memory operations use this memory, so we have to sacrifice the
-		// previous last memory op to become this new value.
-		bEnd.Values = append(bEnd.Values, last)
-		last.Block = bEnd
-		last.reset(OpWBend)
-		last.Pos = last.Pos.WithNotStmt()
-		last.Type = types.TypeMem
-		last.AddArg(mem)
-
-		// Free all the old stores, except last which became the WBend marker.
-		for _, w := range stores {
-			if w != last {
-				w.resetArgs()
-			}
-		}
-		for _, w := range stores {
-			if w != last {
-				f.freeValue(w)
-			}
-		}
-		if nilcheck != nil && nilcheck.Uses == 0 {
-			nilcheck.reset(OpInvalid)
-		}
-
-		// put values after the store sequence into the end block
-		bEnd.Values = append(bEnd.Values, after...)
-		for _, w := range after {
-			w.Block = bEnd
-		}
+		nWBops -= s.expand(b, start, end)
 
 		// if we have more stores in this block, do this block again
 		if nWBops > 0 {
 			goto again
 		}
 	}
+}
+
+// barrierState holds the runtime symbols and scratch space shared by the
+// sequences of a function. Both drivers use the same runtime ABI emitter.
+type barrierState struct {
+	f                                 *Func
+	zeroes                            map[ID]ZeroRegion
+	sb, sp, wbaddr, const0            *Value
+	cgoCheckPtrWrite, cgoCheckMemmove *obj.LSym
+	wbZero, wbMove                    *obj.LSym
+	stores, after                     []*Value
+	sset, sset2                       *sparseSet
+	storeNumber                       []int32
+}
+
+func (s *barrierState) release() {
+	if s.sset != nil {
+		s.f.Cache.freeInt32Slice(s.storeNumber)
+		s.f.retSparseSet(s.sset2)
+		s.f.retSparseSet(s.sset)
+	}
+}
+
+func (s *barrierState) order(b *Block) {
+	f := s.f
+	if s.wbaddr == nil {
+		// lazily initialize global values for write barrier test and calls
+		// find SB and SP values in entry block
+		initpos := f.Entry.Pos
+		s.sp, s.sb = f.spSb()
+		wbsym := f.fe.Syslook("writeBarrier")
+		s.wbaddr = f.Entry.NewValue1A(initpos, OpAddr, f.Config.Types.UInt32Ptr, wbsym, s.sb)
+		s.wbZero = f.fe.Syslook("wbZero")
+		s.wbMove = f.fe.Syslook("wbMove")
+		if buildcfg.Experiment.CgoCheck2 {
+			s.cgoCheckPtrWrite = f.fe.Syslook("cgoCheckPtrWrite")
+			s.cgoCheckMemmove = f.fe.Syslook("cgoCheckMemmove")
+		}
+		s.const0 = f.ConstInt32(f.Config.Types.UInt32, 0)
+
+		// allocate auxiliary data structures for computing store order
+		s.sset = f.newSparseSet(f.NumValues())
+		s.sset2 = f.newSparseSet(f.NumValues())
+		s.storeNumber = f.Cache.allocInt32Slice(f.NumValues())
+	}
+
+	// order values in store order
+	b.Values = storeOrder(b.Values, s.sset, s.storeNumber)
+}
+
+func (s *barrierState) expand(b *Block, start, end int) int {
+	f, zeroes := s.f, s.zeroes
+	sb, sp, wbaddr, const0 := s.sb, s.sp, s.wbaddr, s.const0
+	cgoCheckPtrWrite, cgoCheckMemmove := s.cgoCheckPtrWrite, s.cgoCheckMemmove
+	wbZero, wbMove := s.wbZero, s.wbMove
+	sset, sset2 := s.sset, s.sset2
+	stores, after := s.stores, s.after
+	last := b.Values[end-1]
+	emitted := 0
+	// Number of write buffer entries we can request at once.
+	// Must match runtime/mwbbuf.go:wbMaxEntriesPerCall.
+	// It must also match the number of instances of runtime.gcWriteBarrier{X}.
+	const maxEntries = 8
+	stores = append(stores[:0], b.Values[start:end]...) // copy to avoid aliasing
+	after = append(after[:0], b.Values[end:]...)
+	b.Values = b.Values[:start]
+
+	// find the memory before the WB stores
+	mem := stores[0].MemoryArg()
+	pos := stores[0].Pos
+
+	// If there is a nil check before the WB store, duplicate it to
+	// the two branches, where the store and the WB load occur. So
+	// they are more likely be removed by late nilcheck removal (which
+	// is block-local).
+	var nilcheck, nilcheckThen, nilcheckEnd *Value
+	if a := stores[0].Args[0]; a.Op == OpNilCheck && a.Args[1] == mem {
+		nilcheck = a
+	}
+
+	// If the source of a MoveWB is volatile (will be clobbered by a
+	// function call), we need to copy it to a temporary location, as
+	// marshaling the args of wbMove might clobber the value we're
+	// trying to move.
+	// Look for volatile source, copy it to temporary before we check
+	// the write barrier flag.
+	// It is unlikely to have more than one of them. Just do a linear
+	// search instead of using a map.
+	// See issue 15854.
+	type volatileCopy struct {
+		src *Value // address of original volatile value
+		tmp *Value // address of temporary we've copied the volatile value into
+	}
+	var volatiles []volatileCopy
+
+	if !(f.ABIDefault == f.ABI1 && len(f.Config.intParamRegs) >= 3) {
+		// We don't need to do this if the calls we're going to do take
+		// all their arguments in registers.
+		// 3 is the magic number because it covers wbZero, wbMove, cgoCheckMemmove.
+	copyLoop:
+		for _, w := range stores {
+			if w.Op == OpMoveWB {
+				val := w.Args[1]
+				if isVolatile(val) {
+					for _, c := range volatiles {
+						if val == c.src {
+							continue copyLoop // already copied
+						}
+					}
+
+					t := val.Type.Elem()
+					tmp := f.NewLocal(w.Pos, t)
+					mem = b.NewValue1A(w.Pos, OpVarDef, types.TypeMem, tmp, mem)
+					tmpaddr := b.NewValue2A(w.Pos, OpLocalAddr, t.PtrTo(), tmp, sp, mem)
+					siz := t.Size()
+					mem = b.NewValue3I(w.Pos, OpMove, types.TypeMem, siz, tmpaddr, val, mem)
+					mem.Aux = t
+					volatiles = append(volatiles, volatileCopy{val, tmpaddr})
+				}
+			}
+		}
+	}
+
+	// Build branch point.
+	bThen := f.NewBlock(BlockPlain)
+	bEnd := f.NewBlock(b.Kind)
+	bThen.Pos = pos
+	bEnd.Pos = b.Pos
+	b.Pos = pos
+
+	// Set up control flow for end block.
+	bEnd.CopyControls(b)
+	bEnd.Likely = b.Likely
+	for _, e := range b.Succs {
+		bEnd.Succs = append(bEnd.Succs, e)
+		e.b.Preds[e.i].b = bEnd
+	}
+
+	// set up control flow for write barrier test
+	// load word, test word, avoiding partial register write from load byte.
+	cfgtypes := &f.Config.Types
+	flag := b.NewValue2(pos, OpLoad, cfgtypes.UInt32, wbaddr, mem)
+	flag = b.NewValue2(pos, OpNeq32, cfgtypes.Bool, flag, const0)
+	b.Kind = BlockIf
+	b.SetControl(flag)
+	b.Likely = BranchUnlikely
+	b.Succs = b.Succs[:0]
+	b.AddEdgeTo(bThen)
+	b.AddEdgeTo(bEnd)
+	bThen.AddEdgeTo(bEnd)
+
+	// For each write barrier store, append write barrier code to bThen.
+	memThen := mem
+
+	if nilcheck != nil {
+		nilcheckThen = bThen.NewValue2(nilcheck.Pos, OpNilCheck, nilcheck.Type, nilcheck.Args[0], memThen)
+	}
+
+	// Note: we can issue the write barrier code in any order. In particular,
+	// it doesn't matter if they are in a different order *even if* they end
+	// up referring to overlapping memory regions. For instance if an OpStore
+	// stores to a location that is later read by an OpMove. In all cases
+	// any pointers we must get into the write barrier buffer still make it,
+	// possibly in a different order and possibly a different (but definitely
+	// more than 0) number of times.
+	// In light of that, we process all the OpStoreWBs first. This minimizes
+	// the amount of spill/restore code we need around the Zero/Move calls.
+
+	// srcs contains the value IDs of pointer values we've put in the write barrier buffer.
+	srcs := sset
+	srcs.clear()
+	// dsts contains the value IDs of locations which we've read a pointer out of
+	// and put the result in the write barrier buffer.
+	dsts := sset2
+	dsts.clear()
+
+	// Buffer up entries that we need to put in the write barrier buffer.
+	type write struct {
+		ptr *Value   // value to put in write barrier buffer
+		pos src.XPos // location to use for the write
+	}
+	var writeStore [maxEntries]write
+	writes := writeStore[:0]
+
+	flush := func() {
+		if len(writes) == 0 {
+			return
+		}
+		// Issue a call to get a write barrier buffer.
+		t := types.NewTuple(types.Types[types.TUINTPTR].PtrTo(), types.TypeMem)
+		call := bThen.NewValue1I(pos, OpWB, t, int64(len(writes)), memThen)
+		curPtr := bThen.NewValue1(pos, OpSelect0, types.Types[types.TUINTPTR].PtrTo(), call)
+		memThen = bThen.NewValue1(pos, OpSelect1, types.TypeMem, call)
+		// Write each pending pointer to a slot in the buffer.
+		for i, write := range writes {
+			wbuf := bThen.NewValue1I(write.pos, OpOffPtr, types.Types[types.TUINTPTR].PtrTo(), int64(i)*f.Config.PtrSize, curPtr)
+			memThen = bThen.NewValue3A(write.pos, OpStore, types.TypeMem, types.Types[types.TUINTPTR], wbuf, write.ptr, memThen)
+		}
+		writes = writes[:0]
+	}
+	addEntry := func(pos src.XPos, ptr *Value) {
+		writes = append(writes, write{ptr: ptr, pos: pos})
+		if len(writes) == maxEntries {
+			flush()
+		}
+	}
+
+	// Find all the pointers we need to write to the buffer.
+	for _, w := range stores {
+		if w.Op != OpStoreWB {
+			continue
+		}
+		pos := w.Pos
+		ptr := w.Args[0]
+		val := w.Args[1]
+		if !srcs.contains(val.ID) && needWBsrc(val) {
+			srcs.add(val.ID)
+			addEntry(pos, val)
+		}
+		if !dsts.contains(ptr.ID) && needWBdst(ptr, w.Args[2], zeroes) {
+			dsts.add(ptr.ID)
+			// Load old value from store target.
+			// Note: This turns bad pointer writes into bad
+			// pointer reads, which could be confusing. We could avoid
+			// reading from obviously bad pointers, which would
+			// take care of the vast majority of these. We could
+			// patch this up in the signal handler, or use XCHG to
+			// combine the read and the write.
+			if ptr == nilcheck {
+				ptr = nilcheckThen
+			}
+			oldVal := bThen.NewValue2(pos, OpLoad, types.Types[types.TUINTPTR], ptr, memThen)
+			// Save old value to write buffer.
+			addEntry(pos, oldVal)
+		}
+		f.fe.Func().SetWBPos(pos)
+		emitted++
+	}
+	flush()
+
+	// Now do the rare cases, Zeros and Moves.
+	for _, w := range stores {
+		pos := w.Pos
+		dst := w.Args[0]
+		if dst == nilcheck {
+			dst = nilcheckThen
+		}
+		switch w.Op {
+		case OpZeroWB:
+			typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
+			// zeroWB(&typ, dst)
+			taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
+			memThen = wbcall(pos, bThen, wbZero, sp, memThen, taddr, dst)
+			f.fe.Func().SetWBPos(pos)
+			emitted++
+		case OpMoveWB:
+			src := w.Args[1]
+			if isVolatile(src) {
+				for _, c := range volatiles {
+					if src == c.src {
+						src = c.tmp
+						break
+					}
+				}
+			}
+			typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
+			// moveWB(&typ, dst, src)
+			taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
+			memThen = wbcall(pos, bThen, wbMove, sp, memThen, taddr, dst, src)
+			f.fe.Func().SetWBPos(pos)
+			emitted++
+		}
+	}
+
+	// merge memory
+	mem = bEnd.NewValue2(pos, OpPhi, types.TypeMem, mem, memThen)
+
+	if nilcheck != nil {
+		nilcheckEnd = bEnd.NewValue2(nilcheck.Pos, OpNilCheck, nilcheck.Type, nilcheck.Args[0], mem)
+	}
+
+	// Do raw stores after merge point.
+	for _, w := range stores {
+		pos := w.Pos
+		dst := w.Args[0]
+		if dst == nilcheck {
+			dst = nilcheckEnd
+		}
+		switch w.Op {
+		case OpStoreWB:
+			val := w.Args[1]
+			if buildcfg.Experiment.CgoCheck2 {
+				// Issue cgo checking code.
+				mem = wbcall(pos, bEnd, cgoCheckPtrWrite, sp, mem, dst, val)
+			}
+			mem = bEnd.NewValue3A(pos, OpStore, types.TypeMem, w.Aux, dst, val, mem)
+		case OpZeroWB:
+			mem = bEnd.NewValue2I(pos, OpZero, types.TypeMem, w.AuxInt, dst, mem)
+			mem.Aux = w.Aux
+		case OpMoveWB:
+			src := w.Args[1]
+			if isVolatile(src) {
+				for _, c := range volatiles {
+					if src == c.src {
+						src = c.tmp
+						break
+					}
+				}
+			}
+			if buildcfg.Experiment.CgoCheck2 {
+				// Issue cgo checking code.
+				typ := reflectdata.TypeLinksym(w.Aux.(*types.Type))
+				taddr := b.NewValue1A(pos, OpAddr, b.Func.Config.Types.Uintptr, typ, sb)
+				mem = wbcall(pos, bEnd, cgoCheckMemmove, sp, mem, taddr, dst, src)
+			}
+			mem = bEnd.NewValue3I(pos, OpMove, types.TypeMem, w.AuxInt, dst, src, mem)
+			mem.Aux = w.Aux
+		case OpVarDef, OpVarLive:
+			mem = bEnd.NewValue1A(pos, w.Op, types.TypeMem, w.Aux, mem)
+		case OpStore:
+			val := w.Args[1]
+			mem = bEnd.NewValue3A(pos, OpStore, types.TypeMem, w.Aux, dst, val, mem)
+		}
+	}
+
+	// The last store becomes the WBend marker. This marker is used by the liveness
+	// pass to determine what parts of the code are preemption-unsafe.
+	// All subsequent memory operations use this memory, so we have to sacrifice the
+	// previous last memory op to become this new value.
+	bEnd.Values = append(bEnd.Values, last)
+	last.Block = bEnd
+	last.reset(OpWBend)
+	last.Pos = last.Pos.WithNotStmt()
+	last.Type = types.TypeMem
+	last.AddArg(mem)
+
+	// Free all the old stores, except last which became the WBend marker.
+	for _, w := range stores {
+		if w != last {
+			w.resetArgs()
+		}
+	}
+	for _, w := range stores {
+		if w != last {
+			f.freeValue(w)
+		}
+	}
+	if nilcheck != nil && nilcheck.Uses == 0 {
+		nilcheck.reset(OpInvalid)
+	}
+
+	// put values after the store sequence into the end block
+	bEnd.Values = append(bEnd.Values, after...)
+	for _, w := range after {
+		w.Block = bEnd
+	}
+
+	s.stores, s.after = stores, after
+	return emitted
 }
 
 // computeZeroMap returns a map from an ID of a memory value to

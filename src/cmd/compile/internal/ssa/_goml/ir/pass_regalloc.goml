@@ -1,0 +1,210 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLRegAllocator")]
+extern type RegAllocatorData;
+
+type RegAllocator = ffi::Ptr[RegAllocatorData];
+
+#[go_method("PassRegisters")]
+extern fn reg_new(h: Host) -> RegAllocator;
+
+#[go_method("Order")]
+extern fn reg_order(s: RegAllocator) -> Slice[LiveBlock];
+
+#[go_method("Begin")]
+extern fn reg_begin(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("Kill")]
+extern fn reg_kill(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("Call")]
+extern fn reg_call(s: RegAllocator) -> ();
+
+#[go_method("Use")]
+extern fn reg_use(s: RegAllocator, v: LiveValue, index: isize, pos: Pos) -> ();
+
+#[go_method("NextCall")]
+extern fn reg_next(s: RegAllocator, i: isize, next: isize) -> ();
+
+#[go_method("PassResize")]
+extern fn reg_resize(b: LiveBlock, n: isize) -> ();
+
+#[go_method("Inherit")]
+extern fn reg_inherit(s: RegAllocator, p: LiveBlock) -> ();
+
+#[go_method("Drop")]
+extern fn reg_drop(s: RegAllocator, i: isize, v: LiveValue) -> ();
+
+#[go_method("Preferences")]
+extern fn reg_preferences(s: RegAllocator, b: LiveBlock, n: isize) -> ();
+
+#[go_method("Successor")]
+extern fn reg_successor(s: RegAllocator, b: LiveBlock, i: isize) -> ();
+
+#[go_method("Prefer")]
+extern fn reg_prefer(s: RegAllocator, v: LiveValue, i: isize) -> ();
+
+#[go_method("Assign")]
+extern fn reg_assign(s: RegAllocator, b: LiveBlock, v: LiveValue, i: isize, idx: isize) -> ();
+
+#[go_method("Control")]
+extern fn reg_control(s: RegAllocator, b: LiveBlock, i: isize, v: LiveValue) -> ();
+
+#[go_method("Advance")]
+extern fn reg_advance(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("Promote")]
+extern fn reg_promote(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("Save")]
+extern fn reg_save(s: RegAllocator, b: LiveBlock) -> ();
+
+#[go_method("Spill")]
+extern fn reg_spills(s: RegAllocator) -> ();
+
+#[go_method("Stack")]
+extern fn reg_stack(s: RegAllocator) -> ();
+
+#[go_method("Shuffle")]
+extern fn reg_shuffle(s: RegAllocator) -> ();
+
+#[go_method("Copies")]
+extern fn reg_copies(s: RegAllocator) -> Slice[LiveValue];
+
+#[go_method("Erase")]
+extern fn reg_erase(s: RegAllocator, v: LiveValue) -> ();
+
+#[go_method("Close")]
+extern fn reg_close(s: RegAllocator) -> ();
+
+// Uses after the block and the controls are pseudo-uses. Walking backwards
+// puts the nearest use at the front of each list. A call kills all
+// register candidates except the dedicated base and stack pointers.
+
+fn reg_liveness(s: RegAllocator, b: LiveBlock) -> () {
+    reg_begin(s, b);
+    let vs = members(b);
+    for c in controls(b) {
+        reg_use(s, c, vs.len(), block_position(b));
+    }
+    let mut next = 2147483647;
+    for k in 0..vs.len() {
+        let i = vs.len() - 1 - k;
+        let v = vs[i];
+        reg_kill(s, v);
+        if code_of(v) != OpPhi {
+            let (_, call, _, _) = op_effects(code_of(v));
+            if call {
+                reg_call(s);
+                next = i;
+            }
+            for a in live_args(v) {
+                reg_use(s, a, i, value_position(v));
+            }
+        }
+        reg_next(s, i, next);
+    }
+}
+
+fn pass_regalloc(h: Host) -> () {
+    let s = reg_new(h);
+    let entry = bid(live_entry(h));
+    if entry != bid(live_blocks(h)[0]) {
+        reject(h, entry, -1, "entry block must be first");
+    }
+    let phis: Vec[LiveValue] = Vec::new();
+    let regs: Vec[isize] = Vec::new();
+    let body: Vec[LiveValue] = Vec::new();
+    let saved: Vec[LiveValue] = Vec::new();
+    for b in reg_order(s) {
+        reg_liveness(s, b);
+        phis.truncate(0);
+        body.truncate(0);
+        for v in members(b) {
+            if code_of(v) == OpPhi {
+                if body.len() != 0 {
+                    reject(h, bid(b), vid(v), "phi outside block prefix");
+                }
+                phis.push(v);
+            } else {
+                body.push(v);
+            }
+        }
+        reg_resize(b, 0);
+        if bid(b) == entry || pred_count(b) == 1 {
+            if phis.len() != 0 {
+                reject(h, bid(b), -1, "phi without a merge");
+            }
+            if bid(b) != entry {
+                let (p, _) = pred_at(b, 0);
+                reg_inherit(s, p);
+            }
+        } else {
+            reg_merge(h, s, b, phis, regs);
+        }
+        for i in 0..phis.len() {
+            reg_drop(s, i, phis[i]);
+        }
+
+        // Resolve dynamic preferences from successors after assigning
+        // phis. This order matters for blocks that jump to themselves.
+        reg_preferences(s, b, body.len());
+        for i in 0..successors_count(b) {
+            reg_successor(s, b, i);
+        }
+        for k in 0..body.len() {
+            let i = body.len() - 1 - k;
+            reg_prefer(s, body[i], i);
+        }
+        for i in 0..body.len() {
+            reg_assign(s, b, body[i], i, i + phis.len());
+        }
+        saved.truncate(0);
+        for v in controls(b) {
+            saved.push(v);
+        }
+        for i in 0..saved.len() {
+            reg_control(s, b, i, saved[i]);
+        }
+        for v in saved {
+            reg_advance(s, v);
+        }
+        if successors_count(b) == 1 {
+            reg_promote(s, b);
+        }
+        reg_save(s, b);
+    }
+    reg_spills(s);
+    reg_stack(s);
+    reg_shuffle(s);
+    // Deleting an unused copy can make its source redundant.
+    loop {
+        let mut progress = false;
+        for v in reg_copies(s) {
+            if uses_of(v) == 0 {
+                reg_erase(s, v);
+                progress = true;
+            }
+        }
+        if !progress {
+            break
+        }
+    }
+    for b in reg_order(s) {
+        let vs = rw_values(b);
+        let mut n = 0;
+        for i in 0..vs.len() {
+            if code_of(vs[i]) != OpInvalid {
+                vs[n] = vs[i];
+                n = n + 1;
+            }
+        }
+        reg_resize(b, n);
+    }
+    reg_close(s);
+}

@@ -1,0 +1,111 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("PassUnaligned")]
+extern fn unaligned(h: Host) -> bool;
+
+#[go_method("PassWidenLoads")]
+extern fn widen_loads(v: LiveValue, width: i64) -> bool;
+
+#[go_method("PassWidenStores")]
+extern fn widen_stores(v: LiveValue) -> ();
+
+#[go_method("PassStoreSize")]
+extern fn store_size(v: LiveValue) -> i64;
+
+fn or_width(op: isize, reg: i64) -> i64 {
+    match op {
+        OpOr16 => 2,
+        OpOr32 => 4,
+        OpOr64 => reg,
+        _ => 0,
+    }
+}
+
+fn pass_combine(h: Host) -> () {
+    if !unaligned(h) {
+        return ()
+    }
+    let reg = register_size(h);
+    let mark: Vec[isize] = Vec::new();
+    let order: Vec[LiveValue] = Vec::new();
+    for _ in 0..live_count(h) {
+        mark.push(-1);
+    }
+    for b in live_blocks(h) {
+        for v in members(b) {
+            if or_width(code_of(v), reg) != 0 {
+                for a in live_args(v) {
+                    mark[vid(a)] = 0;
+                }
+            }
+        }
+    }
+    // Visit roots before their children to prefer wider combinations.
+    for b in live_blocks(h) {
+        order.truncate(0);
+        for v in members(b) {
+            if or_width(code_of(v), reg) == 0 || mark[vid(v)] == 0 {
+                continue
+            }
+            let mut i = order.len();
+            order.push(v);
+            while i < order.len() {
+                for a in live_args(order[i]) {
+                    if or_width(code_of(a), reg) != 0 {
+                        order.push(a);
+                    }
+                }
+                i = i + 1;
+            }
+        }
+        for v in order {
+            let mut n = or_width(code_of(v), reg);
+            while n > 1 {
+                if widen_loads(v, n) {
+                    break
+                }
+                n = n / 2;
+            }
+        }
+    }
+    // Load combining may have created more values. Use the block ID as
+    // an epoch so that an earlier chain cannot mark another block's root.
+    while mark.len() < live_count(h) {
+        mark.push(-1);
+    }
+    for b in live_blocks(h) {
+        let epoch = bid(b) + 1;
+        for v in members(b) {
+            if code_of(v) == OpStore {
+                mark[vid(live_args(v)[2])] = epoch;
+            }
+        }
+        order.truncate(0);
+        for v in members(b) {
+            if code_of(v) != OpStore || mark[vid(v)] == epoch {
+                continue
+            }
+            let mut x = v;
+            loop {
+                order.push(x);
+                x = live_args(x)[2];
+                if bid(def_block(x)) != bid(b) || code_of(x) != OpStore {
+                    break
+                }
+            }
+        }
+        for v in order {
+            if code_of(v) == OpStore {
+                let n = store_size(v);
+                if n != 0 && n < reg {
+                    widen_stores(v);
+                }
+            }
+        }
+    }
+}

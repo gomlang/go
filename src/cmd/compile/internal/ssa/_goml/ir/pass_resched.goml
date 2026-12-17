@@ -1,0 +1,305 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLResched")]
+extern type ReschedData;
+
+type Resched = ffi::Ptr[ReschedData];
+
+#[go_method("ReschedNoSplit")]
+extern fn resched_nosplit(h: Host) -> bool;
+
+#[go_method("ReschedPlan")]
+extern fn resched_plan(h: Host) -> Resched;
+
+#[go_method("ReschedInit")]
+extern fn resched_init(b: LiveBlock) -> LiveValue;
+
+#[go_method("ReschedSelect")]
+extern fn resched_select(b: LiveBlock, v: LiveValue, tuple: bool) -> LiveValue;
+
+#[go_method("ReschedParent")]
+extern fn resched_parent(p: Resched, b: LiveBlock) -> LiveBlock;
+
+#[go_method("ReschedChild")]
+extern fn resched_child(p: Resched, b: LiveBlock) -> LiveBlock;
+
+#[go_method("ReschedSibling")]
+extern fn resched_sibling(p: Resched, b: LiveBlock) -> LiveBlock;
+
+#[go_method("ReschedDominates")]
+extern fn resched_dominates(p: Resched, a: LiveBlock, b: LiveBlock) -> bool;
+
+#[go_method("ReschedPhi")]
+extern fn resched_phi(p: Resched, b: LiveBlock, old: LiveValue) -> LiveValue;
+
+#[go_method("ReschedChange")]
+extern fn resched_change(p: Resched, b: LiveBlock) -> (LiveValue, LiveValue, isize);
+
+#[go_method("ReschedReserved")]
+extern fn resched_reserved(p: Resched, v: LiveValue, slot: isize) -> bool;
+
+#[go_method("ReschedTarget")]
+extern fn resched_target(
+    p: Resched,
+    header: LiveBlock,
+    from: LiveBlock,
+    v: LiveValue,
+    slot: isize,
+    phi: bool,
+) -> ();
+
+#[go_method("ReschedUse")]
+extern fn resched_use(p: Resched, header: LiveBlock, i: isize) -> (LiveValue, isize);
+
+#[go_method("ReschedTrace")]
+extern fn resched_trace(p: Resched, b: LiveBlock, mem: LiveValue) -> ();
+
+#[go_method("ReschedDump")]
+extern fn resched_dump(p: Resched, stage: string) -> ();
+
+#[go_method("ReschedSplit")]
+extern fn resched_split(h: Host, header: LiveBlock, slot: isize, mem: LiveValue) -> ();
+
+#[go_method("ReschedAfter")]
+extern fn resched_after(h: Host) -> ();
+
+// DFS records edges to ancestors in discovery order. Keep the incoming
+// slot rather than a block pair so parallel backedges remain distinct.
+
+fn resched_edges(h: Host, entry: isize, nb: isize) -> Vec[EdgeId] {
+    let edges: Vec[EdgeId] = Vec::new();
+    let marks = graph_indices(nb, 0);
+    let stack: Vec[(isize, isize)] = Vec::new();
+    stack.push((entry, 0));
+    marks[entry] = 1;
+    while let Some(node) = stack.pop() {
+        let (b, i) = node;
+        if i == successors_count(live_block(h, b)) {
+            marks[b] = 2;
+            continue
+        }
+        stack.push((b, i + 1));
+        let (dest, slot) = edge_at(h, b, false, i);
+        if marks[dest] == 0 {
+            marks[dest] = 1;
+            stack.push((dest, 0));
+        } else if marks[dest] == 1 {
+            edges.push(EdgeId { block: BlockId { index: dest }, slot });
+        }
+    }
+    edges
+}
+
+fn resched_last_mem(h: Host, nb: isize) -> Vec[LiveValue] {
+    let last: Vec[LiveValue] = Vec::with_capacity(nb);
+    for _ in 0..nb {
+        last.push(ffi::null());
+    }
+    let used = graph_indices(live_count(h), -1);
+    let stores: Vec[LiveValue] = Vec::new();
+    for b in live_blocks(h) {
+        stores.truncate(0);
+        for v in members(b) {
+            if !graph_memory(ty_of(v)) {
+                continue
+            }
+            if code_of(v) == OpPhi {
+                last[bid(b)] = v;
+                continue
+            }
+            stores.push(v);
+            for a in live_args(v) {
+                if bid(def_block(a)) == bid(b) && graph_memory(ty_of(a)) {
+                    used[vid(a)] = bid(b);
+                }
+            }
+        }
+        if stores.is_empty() {
+            continue
+        }
+        let mut mem: LiveValue = ffi::null();
+        for v in stores {
+            if used[vid(v)] == bid(b) {
+                continue
+            }
+            if !ffi::is_nil(mem) {
+                reject(h, bid(b), vid(v), "two final stores");
+            }
+            mem = v;
+        }
+        if ffi::is_nil(mem) {
+            reject(h, bid(b), -1, "no last store found - cycle?");
+        }
+        let tuple = graph_tuple(ty_of(mem));
+        if tuple || is_results(ty_of(mem)) {
+            mem = resched_select(b, mem, tuple);
+        }
+        last[bid(b)] = mem;
+    }
+    last
+}
+
+fn resched_propagate(h: Host, p: Resched, local: Vec[LiveValue]) -> Vec[LiveValue] {
+    let entry = live_entry(h);
+    if ffi::is_nil(local[bid(entry)]) {
+        local[bid(entry)] = resched_init(entry);
+    }
+    let last: Vec[LiveValue] = Vec::with_capacity(local.len());
+    for _ in 0..local.len() {
+        last.push(ffi::null());
+    }
+    let po = live_postorder(h);
+    let mut i = po.len();
+    while i > 0 {
+        i -= 1;
+        let b = po[i];
+        last[bid(b)] = local[bid(b)];
+        if ffi::is_nil(last[bid(b)]) {
+            // With no local definition or phi, all predecessors agree.
+            // At least one non-backedge predecessor has already been seen.
+            for j in 0..pred_count(b) {
+                let (pred, _) = pred_at(b, j);
+                if !ffi::is_nil(last[bid(pred)]) {
+                    last[bid(b)] = last[bid(pred)];
+                    break
+                }
+            }
+        }
+        resched_trace(p, b, last[bid(b)]);
+    }
+    last
+}
+
+// A new header definition may require additional phis at its iterated
+// dominance frontier. Stop at an intervening definition or an existing phi.
+
+fn resched_frontier(
+    h: Host,
+    p: Resched,
+    last: Vec[LiveValue],
+    x: LiveValue,
+    header: LiveBlock,
+    b: LiveBlock,
+) -> () {
+    if !rw_same(last[bid(b)], x) {
+        return ()
+    }
+    for i in 0..successors_count(b) {
+        let (target, slot) = edge_at(h, bid(b), false, i);
+        let succ = live_block(h, target);
+        if resched_dominates(p, header, succ) || !ffi::is_nil(resched_change(p, succ).1) {
+            continue
+        }
+        let mut exists = false;
+        for v in members(succ) {
+            if code_of(v) == OpPhi && rw_same(live_args(v)[slot], x) {
+                exists = true;
+                break
+            }
+        }
+        if exists {
+            continue
+        }
+        let old = last[bid(resched_parent(p, succ))];
+        let _ = resched_phi(p, succ, old);
+        resched_frontier(h, p, last, old, succ, succ);
+    }
+    let mut c = resched_child(p, b);
+    while !ffi::is_nil(c) {
+        resched_frontier(h, p, last, x, header, c);
+        c = resched_sibling(p, c);
+    }
+}
+
+// Visit the ordered dominator tree in preorder. Reserve each frontier phi
+// input for its predecessor's rewrite before an outer definition can claim it.
+
+fn resched_collect(h: Host, p: Resched, last: Vec[LiveValue], parent: LiveBlock, b: LiveBlock) -> () {
+    let header = if ffi::is_nil(resched_change(p, b).1) {
+        parent
+    } else {
+        b
+    };
+    let (x, y, _) = resched_change(p, header);
+    if !ffi::is_nil(x) {
+        for v in members(b) {
+            if rw_same(v, y) {
+                continue
+            }
+            let args = live_args(v);
+            for i in 0..args.len() {
+                if rw_same(args[i], x) && !resched_reserved(p, v, i) {
+                    resched_target(p, header, b, v, i, false);
+                }
+            }
+        }
+        let def = last[bid(b)];
+        if !ffi::is_nil(def) && bid(def_block(def)) != bid(b) {
+            for i in 0..successors_count(b) {
+                let (target, slot) = edge_at(h, bid(b), false, i);
+                for v in members(live_block(h, target)) {
+                    if code_of(v) == OpPhi && rw_same(live_args(v)[slot], x) {
+                        resched_target(p, header, b, v, slot, true);
+                        break
+                    }
+                }
+            }
+        }
+    }
+    let mut c = resched_child(p, b);
+    while !ffi::is_nil(c) {
+        resched_collect(h, p, last, header, c);
+        c = resched_sibling(p, c);
+    }
+}
+
+fn pass_resched(h: Host) -> () {
+    if resched_nosplit(h) {
+        return ()
+    }
+    let (entry, _, nb, _, _) = dead_shape(h);
+    let edges = resched_edges(h, entry, nb);
+    if edges.is_empty() {
+        return ()
+    }
+    let local = resched_last_mem(h, nb);
+    let p = resched_plan(h);
+    let last = resched_propagate(h, p, local);
+    let phis: Vec[LiveValue] = Vec::with_capacity(edges.len());
+    for edge in edges {
+        let header = live_block(h, edge.block.index);
+        let mut phi: LiveValue = ffi::null();
+        for v in members(header) {
+            if code_of(v) == OpPhi && graph_memory(ty_of(v)) {
+                phi = v;
+            }
+        }
+        if ffi::is_nil(phi) {
+            let old = last[bid(resched_parent(p, header))];
+            phi = resched_phi(p, header, old);
+            resched_frontier(h, p, last, old, header, header);
+        }
+        phis.push(phi);
+    }
+    resched_dump(p, "before");
+    resched_collect(h, p, last, live_entry(h), live_entry(h));
+    resched_dump(p, "after");
+    for b in live_blocks(h) {
+        let (_, value, n) = resched_change(p, b);
+        for i in 0..n {
+            let (user, slot) = resched_use(p, b, i);
+            set_arg(user, slot, value);
+        }
+    }
+    for i in 0..edges.len() {
+        let e = edges[i];
+        resched_split(h, live_block(h, e.block.index), e.slot, phis[i]);
+    }
+    invalidate_cfg(h);
+    resched_after(h);
+}
