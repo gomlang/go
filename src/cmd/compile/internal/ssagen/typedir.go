@@ -17,6 +17,7 @@ import (
 	"cmd/internal/src"
 )
 
+//go:generate goml bind-go --project _typedir --in-package
 //go:generate goml export-go --in-package _typedir
 
 // typedBody translates the entire walked body before emitting any of its SSA.

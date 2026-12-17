@@ -2,99 +2,9 @@ package tir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ssagen", "CallOperands")]
-extern type GoOperands;
-
-type Operands = ffi::Ptr[GoOperands];
-
 type Emit = ffi::Func[() -> Value];
 
 type EmitArg = ffi::Func[(isize, bool) -> Value];
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedOperandsForCall")]
-extern fn call_operands(
-    id: ValueID,
-    pos: Pos,
-    signature: Ty,
-    result: Ty,
-    keep_alive: Slice[Name],
-    static_name: Name,
-    count: isize,
-    inter: bool,
-    target: Emit,
-    extra: Emit,
-    offset: i64,
-    arg: EmitArg,
-) -> Operands;
-
-#[go_method("Call")]
-extern fn call(b: Backend, c: Operands, addr: bool) -> Value;
-
-#[go_method("Intrinsic")]
-extern fn intrinsic(b: Backend, c: Operands) -> Value;
-
-#[go_method("Invoke")]
-extern fn invoke(b: Backend, c: Operands) -> ();
-
-#[go_method("TailCall")]
-extern fn tail_call(b: Backend, c: Operands) -> ();
-
-#[go_method("Spawn")]
-extern fn spawn(b: Backend, c: Operands) -> ();
-
-#[go_method("Defer")]
-extern fn defer_call(b: Backend, c: Operands, pos: Pos, stack: bool, token: bool) -> ();
-
-#[go_method("InlineMark")]
-extern fn inline_mark(b: Backend, index: i64) -> ();
-
-#[go_method("JumpTable")]
-extern fn emit_table(
-    b: Backend,
-    pos: Pos,
-    cases: Slice[Constant],
-    targets: Slice[Label],
-    index: Emit,
-) -> ();
-
-#[go_method("InterfaceSwitch")]
-extern fn emit_switch(b: Backend, t: Value, h: Value, index: Name, itab: Name, d: Link) -> ();
-
-#[go_method("ReflectType")]
-extern fn reflect_type(b: Backend, t: Ty) -> Value;
-
-#[go_method("IsEmptyInterface")]
-extern fn empty_interface(t: Ty) -> bool;
-
-#[go_method("IsInterface")]
-extern fn is_interface(t: Ty) -> bool;
-
-#[go_method("StaticAssertion")]
-extern fn static_assert(
-    b: Backend,
-    pos: Pos,
-    src: Ty,
-    dst: Ty,
-    iface: Value,
-    target: Value,
-    itab: Value,
-    ok: bool,
-    d: Link,
-    nil_panic: bool,
-) -> (Value, Value);
-
-#[go_method("DynamicAssertion")]
-extern fn dynamic_assert(
-    b: Backend,
-    pos: Pos,
-    src: Ty,
-    dst: Ty,
-    iface: Value,
-    source: Value,
-    target: Value,
-    itab: Value,
-    ok: bool,
-) -> (Value, Value);
 
 fn arg_emitter(b: Backend, args: Vec[Expr]) -> EmitArg {
     ffi::func_from_closure(

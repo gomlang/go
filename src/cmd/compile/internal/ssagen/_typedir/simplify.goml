@@ -2,9 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_ffi("cmd/compile/internal/ssagen", "TypedLocal")]
-extern fn local_variable(n: Name) -> bool;
-
 type Facts = Ref[ffi::RawMap[Name, Constant]];
 
 fn forget(facts: Facts) -> () {

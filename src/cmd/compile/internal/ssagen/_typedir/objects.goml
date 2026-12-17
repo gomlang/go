@@ -1,54 +1,8 @@
 package tir;
 
-use std::ffi;
-
 // A projection of the typed, pre-escape function for one allocation.
 // Site numbers identify uses in the frontend. Only types and indices
 // cross into the virtual object analysis.
-
-#[go_type("cmd/compile/internal/ssagen", "TypedObject")]
-extern type GoObject;
-
-type ObjectPlan = ffi::Ptr[GoObject];
-
-#[go_method("ObjectType")]
-extern fn object_type(o: ObjectPlan) -> Ty;
-
-#[go_method("NumFields")]
-extern fn num_fields(t: Ty) -> isize;
-
-#[go_method("FieldType")]
-extern fn field_type(o: ObjectPlan, i: isize) -> Ty;
-
-#[go_method("IsScalar")]
-extern fn is_scalar(t: Ty) -> bool;
-
-#[go_method("Counts")]
-extern fn object_counts(o: ObjectPlan) -> (isize, isize);
-
-#[go_method("UseInfo")]
-extern fn use_info(o: ObjectPlan, site: isize) -> (Op, isize, Ty);
-
-#[go_method("Body")]
-extern fn object_body(o: ObjectPlan) -> Slice[Node];
-
-#[go_method("AtUse")]
-extern fn at_use(o: ObjectPlan, site: isize, n: Node) -> bool;
-
-#[go_method("OwnField")]
-extern fn own_field(o: ObjectPlan, n: Node) -> bool;
-
-#[go_method("PlainLocal")]
-extern fn plain_local(o: ObjectPlan, n: Node) -> bool;
-
-#[go_method("StartFields")]
-extern fn start_fields(o: ObjectPlan) -> ();
-
-#[go_method("UseField")]
-extern fn use_field(o: ObjectPlan, site: isize, field: isize) -> ();
-
-#[go_method("Materialize")]
-extern fn materialize(o: ObjectPlan, site: isize, result: isize) -> ();
 
 enum ObjectUse {
     ScalarField(isize),
@@ -66,7 +20,7 @@ struct VirtualObject {
 // only if the tail cannot modify the published object through that alias.
 
 fn snapshot_result(o: ObjectPlan, n: Node) -> bool {
-    if initializers(n).len() != 0 {
+    if n.Init().len() != 0 {
         return false
     }
     match op_name(op(n)) {
@@ -91,7 +45,7 @@ fn terminal_publication(o: ObjectPlan, site: isize, top: isize) -> bool {
         return false
     }
     let ret = body[top + 1];
-    if op_name(op(ret)) != "RETURN" || initializers(ret).len() != 0 {
+    if op_name(op(ret)) != "RETURN" || ret.Init().len() != 0 {
         return false
     }
     for result in list(ret) {

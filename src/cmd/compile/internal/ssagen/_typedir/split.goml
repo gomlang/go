@@ -1,16 +1,5 @@
 package tir;
 
-use std::ffi;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSplitName")]
-extern fn split_name(n: Name) -> string;
-
-#[go_method("InlFormal")]
-extern fn inline_formal(n: Name) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSameLabel")]
-extern fn same_label(a: Label, b: Label) -> bool;
-
 fn expr_like(e: Expr, kind: Expression) -> Expr {
     Expr { pos: e.pos, unique: false, ty: e.ty, init: Vec::new(), kind: Ref::new(kind) }
 }

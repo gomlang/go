@@ -15,12 +15,6 @@ fn tail_branch(pos: Pos, init: Block, test: Expr, yes: Tail, no: Tail, likely: i
     Tail { pos, init, kind: Ref::new(BranchJoin(test, yes, no, likely)) }
 }
 
-#[go_ffi("cmd/compile/internal/ssagen", "TypedEmptyStorage")]
-extern fn empty_storage() -> Storage;
-
-#[go_method("Number")]
-extern fn id_number(id: ValueID) -> isize;
-
 fn named_param(n: Name) -> Place {
     Place { pos: name_position(n), ty: name_type(n), storage: empty_storage(), kind: Local(n) }
 }

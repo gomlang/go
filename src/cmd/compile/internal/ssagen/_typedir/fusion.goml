@@ -2,12 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_method("AutoTemp")]
-extern fn auto_temp(n: Name) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSameName")]
-extern fn same_name(a: Name, b: Name) -> bool;
-
 fn local_of(p: Place) -> Option[Name] {
     match p.kind {
         Local(n) => Some(n),
@@ -29,9 +23,6 @@ fn stored(s: Stmt) -> Option[(Name, Expr)] {
     }
     None
 }
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSliceInput")]
-extern fn slice_input(n: Name) -> bool;
 
 fn reads(e: Expr, n: Name) -> bool {
     match read_local(e) {

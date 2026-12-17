@@ -54,16 +54,16 @@ func tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffa
 	return (_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node).Pos(arg0)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node {
-	return typedInitializers(arg0)
+func tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes {
+	return (_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node).Init(arg0)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_t_Node_r__q__h41838da8517a9b7beb22a32ae5dd4f6f(arg0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name) tir_Tuple3_80Slice_80_goml_go_poin_h6b434ba1540e031c1ed5220651de509a_84459f0438b70d7 {
+func tir__goml_ffi_cmd_f_compile_f_interna___t_Nodes_q__hb8b84997dc5abb987a61a58a522e2081(arg0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name) tir_Tuple3_80Slice_80_goml_go_poin_h478e9dee9160311dbc49672531d2e803_bf7b9370f332a28 {
 	var result0 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name
 	var result1 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name
-	var result2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	result0, result1, result2 = TypedChildBody(arg0)
-	return tir_Tuple3_80Slice_80_goml_go_poin_h6b434ba1540e031c1ed5220651de509a_84459f0438b70d7{
+	return tir_Tuple3_80Slice_80_goml_go_poin_h478e9dee9160311dbc49672531d2e803_bf7b9370f332a28{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -235,17 +235,17 @@ func tir__goml_ffi_method_IsEmptyInterface_x__m__z_bool_hadb59709dca9c50cf64c85f
 	return (*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type).IsEmptyInterface(arg0)
 }
 
-func tir__goml_ffi_method_Body_x00__o_ffi_p___t_Node_r__hf116e60fa9643d14b95d4e70f8d592bf(arg0 *TypedObject) []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node {
+func tir__goml_ffi_method_Body_x00__o_ffi_p__r__t_Nodes_h202698488716e877e85bb3ad31d2c208(arg0 *TypedObject) _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes {
 	return (*TypedObject).Body(arg0)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_e_r__c_i8_q__hf45a220af44375513be9f2bc1515e30e(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_type_Go__23c_h9f279763dab8bce1d8e097762556c82e_0438b70d7_4int8 {
+func tir__goml_ffi_cmd_f_compile_f_interna_odes_c_i8_q__h6c32c8730ceb77f9f126070609122864(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_type_Go__23c_h63e9ac53f065a23555b1eab8e54af7e8_70f332a28_4int8 {
 	var result0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	var result1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	var result2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
+	var result2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	var result3 int8
 	result0, result1, result2, result3 = TypedIf(arg0)
-	return tir_Tuple4_80_goml_go_type_Go__23c_h9f279763dab8bce1d8e097762556c82e_0438b70d7_4int8{
+	return tir_Tuple4_80_goml_go_type_Go__23c_h63e9ac53f065a23555b1eab8e54af7e8_70f332a28_4int8{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -257,7 +257,7 @@ func tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05
 	return (_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node).Op(arg0)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node {
+func tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes {
 	return TypedList(arg0)
 }
 
@@ -447,11 +447,11 @@ func tir__goml_ffi_cmd_f_compile_f_interna__r__t_Sym_r__h349700d2a355fb4dfbf1bde
 	return TypedLabel(arg0)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_t_Node_r__q__h78f737becf2423e498190066845e5468(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple2_80_goml_go_pointer_GoPo_h5c4d259c09e1482298bc9eb8b622144c_84459f0438b70d7 {
+func tir__goml_ffi_cmd_f_compile_f_interna___t_Nodes_q__h89cd37f110f785645df5ade2d0f7d955(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple2_80_goml_go_pointer_GoPo_h326796ff85479e81dc736fa445604bf5_bf7b9370f332a28 {
 	var result0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym
-	var result1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	result0, result1 = CompiledCases(arg0)
-	return tir_Tuple2_80_goml_go_pointer_GoPo_h5c4d259c09e1482298bc9eb8b622144c_84459f0438b70d7{
+	return tir_Tuple2_80_goml_go_pointer_GoPo_h326796ff85479e81dc736fa445604bf5_bf7b9370f332a28{
 		_0: result0,
 		_1: result1,
 	}
@@ -521,13 +521,13 @@ func tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__h149a8d774842246ab1605d7
 	}
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__h0b2803d1dcd762fd52952bfbb6361d47(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_pointer_GoPo_h10510d02cce76de5c2b134d171ba6279_84459f0438b70d7 {
+func tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__h87dde003bde20e3ee57a896b19938083(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_pointer_GoPo_h260239270fb6ac959ee2257d77fa1103_84459f0438b70d7 {
 	var result0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym
 	var result1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	var result2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	var result3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 	result0, result1, result2, result3 = TypedLoop(arg0)
-	return tir_Tuple4_80_goml_go_pointer_GoPo_h10510d02cce76de5c2b134d171ba6279_84459f0438b70d7{
+	return tir_Tuple4_80_goml_go_pointer_GoPo_h260239270fb6ac959ee2257d77fa1103_84459f0438b70d7{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -625,16 +625,16 @@ func tir__goml_ffi_cmd_f_compile_f_interna_lOperands_r__h56822bf42d3fbcf7043f7c1
 	return TypedOperandsForCall(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11)
 }
 
-func tir__goml_ffi_cmd_f_compile_f_interna__t_Sym_r__q__h6d76fd1b3ad5a349ea207f57436e4b0e(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple7_80_goml_go_pointer_GoPo_h07a37b27b55de04a6e9f7ac85e55cd7c_d86f8603f25a31f {
+func tir__goml_ffi_cmd_f_compile_f_interna__t_Sym_r__q__h418b78ad8675aab74bf52a4d92075437(arg0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple7_80_goml_go_pointer_GoPo_hcf6084a377808f907ab97e94d011d82e_d86f8603f25a31f {
 	var result0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type
 	var result1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	var result2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	var result3 bool
 	var result4 bool
 	var result5 int64
 	var result6 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym
 	result0, result1, result2, result3, result4, result5, result6 = TypedCall(arg0)
-	return tir_Tuple7_80_goml_go_pointer_GoPo_h07a37b27b55de04a6e9f7ac85e55cd7c_d86f8603f25a31f{
+	return tir_Tuple7_80_goml_go_pointer_GoPo_hcf6084a377808f907ab97e94d011d82e_d86f8603f25a31f{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -932,13 +932,13 @@ func tir__goml_ffi_method_NonNil_x00__o_go_l__m__z_bool_h66279d1fa521e60fa26ad58
 	return (_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node).NonNil(arg0)
 }
 
-func tir__goml_ffi_method_AppendParts_x00__o_Node_r__q__h535d337bb8078d9c343126ed904a4090(arg0 *ASTIDs, arg1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_type_Go__27c_h79456871c4380607467663da4f9d0912_84459f0438b70d7 {
+func tir__goml_ffi_method_AppendParts_x00__o_t_Nodes_q__h7dc20c5648700cfea1ab189a20c20bb0(arg0 *ASTIDs, arg1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Tuple4_80_goml_go_type_Go__27c_h11791c69078c22308bbfc066dbdd9add_bf7b9370f332a28 {
 	var result0 AppendInfo
 	var result1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 	var result2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	var result3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	var result3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	result0, result1, result2, result3 = (*ASTIDs).AppendParts(arg0, arg1)
-	return tir_Tuple4_80_goml_go_type_Go__27c_h79456871c4380607467663da4f9d0912_84459f0438b70d7{
+	return tir_Tuple4_80_goml_go_type_Go__27c_h11791c69078c22308bbfc066dbdd9add_bf7b9370f332a28{
 		_0: result0,
 		_1: result1,
 		_2: result2,
@@ -1657,10 +1657,10 @@ func tir_missing___goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Valu
 	return ret
 }
 
-type tir_Tuple3_80Slice_80_goml_go_poin_h6b434ba1540e031c1ed5220651de509a_84459f0438b70d7 struct {
+type tir_Tuple3_80Slice_80_goml_go_poin_h478e9dee9160311dbc49672531d2e803_bf7b9370f332a28 struct {
 	_0 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name
 	_1 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name
-	_2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 }
 
 type tir_Tuple2_3int_3int struct {
@@ -1684,10 +1684,10 @@ type tir_Tuple2_78_goml_go_type_Go__11g_h3d100b9c71a3562851b3cdcf94606ffb_3db9ad
 	_1 bool
 }
 
-type tir_Tuple4_80_goml_go_type_Go__23c_h9f279763dab8bce1d8e097762556c82e_0438b70d7_4int8 struct {
+type tir_Tuple4_80_goml_go_type_Go__23c_h63e9ac53f065a23555b1eab8e54af7e8_70f332a28_4int8 struct {
 	_0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	_1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	_2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
+	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	_3 int8
 }
 
@@ -1717,9 +1717,9 @@ type tir_Tuple3_80_goml_go_type_Go__23c_hce7fb34947b94fb3b55b7be9fcb64197_84459f
 	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 }
 
-type tir_Tuple2_80_goml_go_pointer_GoPo_h5c4d259c09e1482298bc9eb8b622144c_84459f0438b70d7 struct {
+type tir_Tuple2_80_goml_go_pointer_GoPo_h326796ff85479e81dc736fa445604bf5_bf7b9370f332a28 struct {
 	_0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym
-	_1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 }
 
 type tir_Tuple3_80_goml_go_type_Go__23c_h16a0a98c46f2086f08a4af6560ec40c6_d86f8603f25a31f struct {
@@ -1748,10 +1748,10 @@ type tir_Tuple3_80_goml_go_type_Go__23c_h004f0015aa7a87124b383c23faaabe89_84459f
 	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 }
 
-type tir_Tuple4_80_goml_go_pointer_GoPo_h10510d02cce76de5c2b134d171ba6279_84459f0438b70d7 struct {
+type tir_Tuple4_80_goml_go_pointer_GoPo_h260239270fb6ac959ee2257d77fa1103_84459f0438b70d7 struct {
 	_0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym
 	_1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	_2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	_3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 }
 
@@ -1780,10 +1780,10 @@ type tir_Tuple2_4bool_5int64 struct {
 	_1 int64
 }
 
-type tir_Tuple7_80_goml_go_pointer_GoPo_h07a37b27b55de04a6e9f7ac85e55cd7c_d86f8603f25a31f struct {
+type tir_Tuple7_80_goml_go_pointer_GoPo_hcf6084a377808f907ab97e94d011d82e_d86f8603f25a31f struct {
 	_0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type
 	_1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	_2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 	_3 bool
 	_4 bool
 	_5 int64
@@ -1828,11 +1828,11 @@ type tir_Tuple5_80_goml_go_type_Go__23c_h76519cfe061307ec99a6f50203269b07_0438b7
 	_4 bool
 }
 
-type tir_Tuple4_80_goml_go_type_Go__27c_h79456871c4380607467663da4f9d0912_84459f0438b70d7 struct {
+type tir_Tuple4_80_goml_go_type_Go__27c_h11791c69078c22308bbfc066dbdd9add_bf7b9370f332a28 struct {
 	_0 AppendInfo
 	_1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
 	_2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
-	_3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node
+	_3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes
 }
 
 type tir_Tuple3_4bool_80_goml_go_type_G_h93257410185a551ddb006aaec91f6a60_84459f0438b70d7 struct {
@@ -3078,7 +3078,7 @@ type tir__goml_m_Option____tir_p_Stmt_Some struct {
 
 func (_ tir__goml_m_Option____tir_p_Stmt_Some) is_goml_m_Option____tir_p_Stmt() {}
 
-func tir_from__ast(name__0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, locals__0 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, nodes__0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Function {
+func tir_from__ast(name__0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, locals__0 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, nodes__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes) tir_Function {
 	var ids__0 *ASTIDs = tir__goml_ffi_cmd_f_compile_f_interna__t_ASTIDs_r__h8fec2f3508f7bb3aae25a09e6b1f8c5c()
 	var body__0 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, nodes__0)
 	var children__0 *tir__goml_vec__goml_m_tir_p_LocalFunction
@@ -3107,10 +3107,10 @@ Loop_loop0:
 			break Loop_loop0
 		}
 	}
-	var struct_literal_field__4827__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_ffi_p___t_Type_r__h5ba7c3a24235467cb54322912adb09e6(name__0)
+	var struct_literal_field__435__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_ffi_p___t_Type_r__h5ba7c3a24235467cb54322912adb09e6(name__0)
 	var t0 tir_Function = tir_Function{
 		name:      name__0,
-		signature: struct_literal_field__4827__0,
+		signature: struct_literal_field__435__0,
 		locals:    locals__0,
 		children:  children__0,
 		body:      body__0,
@@ -3300,7 +3300,7 @@ func tir_simplify(f__0 tir_Function) struct{} {
 		labels_1:   labels__0,
 		branches_2: branches__0,
 	}
-	var struct_literal_field__4067__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__3968__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h83b7959c4fa9ebfaf2d4ae0796949df1_ield__0_i_apply(t4, p0, p1)
 	}
 	var t5 tir_closure_env_struct_literal_field_1 = tir_closure_env_struct_literal_field_1{
@@ -3308,7 +3308,7 @@ func tir_simplify(f__0 tir_Function) struct{} {
 		candidates_1: candidates__0,
 		facts_2:      facts__0,
 	}
-	var struct_literal_field__4790__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__4691__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hdffcff3bd85b737cb60384e0c8d39e23_ield__1_i_apply(t5, p0)
 	}
 	var t6 tir_closure_env_struct_literal_field_2 = tir_closure_env_struct_literal_field_2{
@@ -3316,59 +3316,59 @@ func tir_simplify(f__0 tir_Function) struct{} {
 		branches_1: branches__0,
 		labels_2:   labels__0,
 	}
-	var struct_literal_field__5056__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__4957__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h6b288eef9c927a1ee65f7a79aafb4f0f_ield__2_i_apply(t6, p0)
 	}
 	var t7 tir_closure_env_struct_literal_field_3 = tir_closure_env_struct_literal_field_3{}
-	var struct_literal_field__5654__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__5555__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h1bab0691a151a483133511770229bd0e_ield__3_i_apply(t7, p0, p1)
 	}
 	var t8 tir_closure_env_struct_literal_field_4 = tir_closure_env_struct_literal_field_4{
 		facts_0: facts__0,
 	}
-	var struct_literal_field__5691__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__5592__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h15d7a8b3ba28e550f68bf42102dd1f0a_ield__4_i_apply(t8, p0)
 	}
 	var t9 tir_closure_env_struct_literal_field_5 = tir_closure_env_struct_literal_field_5{}
-	var struct_literal_field__5735__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__5636__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h06486d31f5c1c9c1cb4b48ff4c8176ac_ield__5_i_apply(t9, p0, p1)
 	}
 	var t10 tir_closure_env_struct_literal_field_6 = tir_closure_env_struct_literal_field_6{}
-	var struct_literal_field__5760__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__5661__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hcc3f16d1a6aea7d38dbaf789de34bb3c_ield__6_i_apply(t10, p0, p1)
 	}
 	var t11 tir_closure_env_struct_literal_field_7 = tir_closure_env_struct_literal_field_7{}
-	var struct_literal_field__5790__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__5691__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h26c416d5784f18a2d5697bdbbfdd99f2_ield__7_i_apply(t11, p0, p1)
 	}
 	var t12 tir_closure_env_struct_literal_field_8 = tir_closure_env_struct_literal_field_8{
 		facts_0: facts__0,
 	}
-	var struct_literal_field__5816__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5717__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hb4ab980af32f07fcbfde6cd21533fda0_ield__8_i_apply(t12, p0, p1, p2)
 	}
 	var t13 tir_closure_env_struct_literal_field_9 = tir_closure_env_struct_literal_field_9{
 		facts_0: facts__0,
 	}
-	var struct_literal_field__5859__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5760__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hdd60cc7d82bfa9620b75f9dec91c5764_ield__9_i_apply(t13, p0, p1, p2)
 	}
 	var t14 tir_closure_env_struct_literal_field_10 = tir_closure_env_struct_literal_field_10{}
-	var struct_literal_field__5901__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__5802__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hdd4e31934fc01c645aecbfddf74037a9_eld__10_i_apply(t14, p0, p1)
 	}
 	var t15 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__4067__0,
-		expression:       struct_literal_field__5654__0,
-		after_block:      struct_literal_field__4790__0,
-		after_statement:  struct_literal_field__5056__0,
-		after_expression: struct_literal_field__5691__0,
-		place:            struct_literal_field__5735__0,
-		call:             struct_literal_field__5760__0,
-		assertion:        struct_literal_field__5790__0,
-		point:            struct_literal_field__5816__0,
-		transfer:         struct_literal_field__5859__0,
-		section:          struct_literal_field__5901__0,
+		statement:        struct_literal_field__3968__0,
+		expression:       struct_literal_field__5555__0,
+		after_block:      struct_literal_field__4691__0,
+		after_statement:  struct_literal_field__4957__0,
+		after_expression: struct_literal_field__5592__0,
+		place:            struct_literal_field__5636__0,
+		call:             struct_literal_field__5661__0,
+		assertion:        struct_literal_field__5691__0,
+		point:            struct_literal_field__5717__0,
+		transfer:         struct_literal_field__5760__0,
+		section:          struct_literal_field__5802__0,
 	}
 	var t16 *tir__goml_vec__goml_m_tir_p_Stmt = f__0.body
 	tir_visit__block(&t15, t16, 0)
@@ -3391,25 +3391,27 @@ func tir_emit__function(b__0 *TypedBuilder, f__0 tir_Function, out__0 *_goml_ffi
 	return struct{}{}
 }
 
-func tir_lower__block(ids__0 *ASTIDs, nodes__0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) *tir__goml_vec__goml_m_tir_p_Stmt {
-	var t0 int
-	var inline8 int = len(nodes__0)
-	t0 = inline8
+func tir_lower__block(ids__0 *ASTIDs, nodes__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes) *tir__goml_vec__goml_m_tir_p_Stmt {
+	var t0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(nodes__0))
+	var t1 int
+	var inline8 int = len(t0)
+	t1 = inline8
 	var block__0 *tir__goml_vec__goml_m_tir_p_Stmt
-	var inline7 *tir__goml_vec__goml_m_tir_p_Stmt = tir_vec_with_capacity___goml_m_Vec__9tir_p_Stmt(t0)
+	var inline7 *tir__goml_vec__goml_m_tir_p_Stmt = tir_vec_with_capacity___goml_m_Vec__9tir_p_Stmt(t1)
 	block__0 = inline7
-	var for_limit0 int = len(nodes__0)
+	var for_source0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(nodes__0))
+	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t1 bool = for_index0 < for_limit0
-		if t1 {
-			var for_item0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = nodes__0[for_index0]
-			var t2 int = for_index0 + 1
-			for_index0 = t2
-			var t3 tir_Stmt
+		var t2 bool = for_index0 < for_limit0
+		if t2 {
+			var for_item0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = for_source0[for_index0]
+			var t3 int = for_index0 + 1
+			for_index0 = t3
+			var t4 tir_Stmt
 			var inline1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(for_item0)
-			var inline2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(for_item0)
+			var inline2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(for_item0)
 			var inline3 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline2)
 			var inline4 tir_Statement = tir_lower__stmt__kind(ids__0, for_item0)
 			var inline5 *tir_ref__goml_m_tir_p_Statement_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Statement(inline4)
@@ -3418,8 +3420,8 @@ Loop_loop0:
 				init: inline3,
 				kind: inline5,
 			}
-			t3 = inline6
-			tir_vec_push___goml_m_Vec__9tir_p_Stmt(block__0, t3)
+			t4 = inline6
+			tir_vec_push___goml_m_Vec__9tir_p_Stmt(block__0, t4)
 			continue
 		} else {
 			break Loop_loop0
@@ -3429,10 +3431,10 @@ Loop_loop0:
 }
 
 func tir_lower__child(ids__0 *ASTIDs, code__0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name) tir__goml_m_Option____tir_p_LocalFunction {
-	var mtmp0 tir_Tuple3_80Slice_80_goml_go_poin_h6b434ba1540e031c1ed5220651de509a_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_t_Node_r__q__h41838da8517a9b7beb22a32ae5dd4f6f(code__0)
+	var mtmp0 tir_Tuple3_80Slice_80_goml_go_poin_h478e9dee9160311dbc49672531d2e803_bf7b9370f332a28 = tir__goml_ffi_cmd_f_compile_f_interna___t_Nodes_q__hb8b84997dc5abb987a61a58a522e2081(code__0)
 	var x0 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name = mtmp0._0
 	var x1 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name = mtmp0._1
-	var x2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp0._2
+	var x2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp0._2
 	var t0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_ffi_p___t_Type_r__h5ba7c3a24235467cb54322912adb09e6(code__0)
 	var arity__0 int = tir__goml_ffi_method_NumParams_x00__o_f_m__z_isize_hea98c22a214a9b285d4e35c8a28d686e(t0)
 	var t1 int
@@ -3443,11 +3445,12 @@ func tir_lower__child(ids__0 *ASTIDs, code__0 *_goml_ffi_import_cmd_f_compile_f_
 	if t2 {
 		jp0 = true
 	} else {
-		var t29 int
-		var inline24 int = len(x2)
-		t29 = inline24
-		var t30 bool = t29 == 0
-		jp0 = t30
+		var t29 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(x2))
+		var t30 int
+		var inline24 int = len(t29)
+		t30 = inline24
+		var t31 bool = t30 == 0
+		jp0 = t31
 	}
 	if jp0 {
 		return tir__goml_m_Option____tir_p_LocalFunction_None{}
@@ -3678,61 +3681,61 @@ Loop_loop0:
 		}
 	}
 	var t4 tir_closure_env_struct_literal_field_11 = tir_closure_env_struct_literal_field_11{}
-	var struct_literal_field__5509__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__4901__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h308612712a136ea21eaf97b6e4644ad3_eld__11_i_apply(t4, p0)
 	}
 	var t5 tir_closure_env_struct_literal_field_12 = tir_closure_env_struct_literal_field_12{}
-	var struct_literal_field__5542__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__4934__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h3dcf1153ad1dad231177511776702c71_eld__12_i_apply(t5, p0)
 	}
 	var t6 tir_closure_env_struct_literal_field_13 = tir_closure_env_struct_literal_field_13{}
-	var struct_literal_field__5576__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__4968__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h0b24170ec6f27a1f89ec2ea642312c27_eld__13_i_apply(t6, p0)
 	}
 	var t7 tir_closure_env_struct_literal_field_14 = tir_closure_env_struct_literal_field_14{}
-	var struct_literal_field__5603__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__4995__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hcf487af243b7c111f659bc41d9edad94_eld__14_i_apply(t7, p0, p1)
 	}
 	var t8 tir_closure_env_struct_literal_field_15 = tir_closure_env_struct_literal_field_15{}
-	var struct_literal_field__5646__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__5038__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h006051c885af3e4f6e4e8ef87da63cdf_eld__15_i_apply(t8, p0, p1)
 	}
 	var t9 tir_closure_env_struct_literal_field_16 = tir_closure_env_struct_literal_field_16{}
-	var struct_literal_field__5684__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__5076__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hbae93b4928f3bf3c72f46703efa80ce1_eld__16_i_apply(t9, p0, p1)
 	}
 	var t10 tir_closure_env_struct_literal_field_17 = tir_closure_env_struct_literal_field_17{}
-	var struct_literal_field__5722__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__5114__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hb8678921bdc9b1f5662025fce110e6be_eld__17_i_apply(t10, p0, p1)
 	}
 	var t11 tir_closure_env_struct_literal_field_18 = tir_closure_env_struct_literal_field_18{}
-	var struct_literal_field__5764__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__5156__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h985dc5d7869d12cab0683664fd0c940a_eld__18_i_apply(t11, p0, p1)
 	}
 	var t12 tir_closure_env_struct_literal_field_19 = tir_closure_env_struct_literal_field_19{}
-	var struct_literal_field__5807__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5199__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h7bf22f7693c92e254b610cc47cdedcc5_eld__19_i_apply(t12, p0, p1, p2)
 	}
 	var t13 tir_closure_env_struct_literal_field_20 = tir_closure_env_struct_literal_field_20{}
-	var struct_literal_field__6717__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__6109__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h8eaf5cd07dee0669d069d6e05c32a818_eld__20_i_apply(t13, p0, p1, p2)
 	}
 	var t14 tir_closure_env_struct_literal_field_21 = tir_closure_env_struct_literal_field_21{}
-	var struct_literal_field__6773__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__6165__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h0788ce9d0209065ff2f5c587c4783655_eld__21_i_apply(t14, p0, p1)
 	}
 	var t15 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__5603__0,
-		expression:       struct_literal_field__5646__0,
-		after_block:      struct_literal_field__5509__0,
-		after_statement:  struct_literal_field__5542__0,
-		after_expression: struct_literal_field__5576__0,
-		place:            struct_literal_field__5684__0,
-		call:             struct_literal_field__5722__0,
-		assertion:        struct_literal_field__5764__0,
-		point:            struct_literal_field__5807__0,
-		transfer:         struct_literal_field__6717__0,
-		section:          struct_literal_field__6773__0,
+		statement:        struct_literal_field__4995__0,
+		expression:       struct_literal_field__5038__0,
+		after_block:      struct_literal_field__4901__0,
+		after_statement:  struct_literal_field__4934__0,
+		after_expression: struct_literal_field__4968__0,
+		place:            struct_literal_field__5076__0,
+		call:             struct_literal_field__5114__0,
+		assertion:        struct_literal_field__5156__0,
+		point:            struct_literal_field__5199__0,
+		transfer:         struct_literal_field__6109__0,
+		section:          struct_literal_field__6165__0,
 	}
 	var t16 *tir__goml_vec__goml_m_tir_p_Stmt = f__0.body
 	tir_visit__block(&t15, t16, 1)
@@ -3963,70 +3966,70 @@ Loop_loop0:
 		safe_0:    safe__0,
 		aliases_1: aliases__0,
 	}
-	var struct_literal_field__3872__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__3767__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h40d0a18871784ca2fed91618bca51d88_eld__22_i_apply(t1, p0, p1)
 	}
 	var t2 tir_closure_env_struct_literal_field_23 = tir_closure_env_struct_literal_field_23{
 		allowed_0: allowed__0,
 		safe_1:    safe__0,
 	}
-	var struct_literal_field__4745__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__4640__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_he121bbb4740c1cc4cf8457a91f9d9a47_eld__23_i_apply(t2, p0, p1)
 	}
 	var t3 tir_closure_env_struct_literal_field_24 = tir_closure_env_struct_literal_field_24{
 		uses_0:    uses__0,
 		allowed_1: allowed__0,
 	}
-	var struct_literal_field__5125__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__5020__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hb84557e1c004ad2a2358774e002929e4_eld__24_i_apply(t3, p0, p1)
 	}
 	var t4 tir_closure_env_struct_literal_field_25 = tir_closure_env_struct_literal_field_25{
 		allowed_0: allowed__0,
 		safe_1:    safe__0,
 	}
-	var struct_literal_field__5330__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__5225__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h2e306f3af2d6c909aa8667670687d992_eld__25_i_apply(t4, p0, p1)
 	}
 	var t5 tir_closure_env_struct_literal_field_26 = tir_closure_env_struct_literal_field_26{}
-	var struct_literal_field__5457__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__5352__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h84b5ffa6d20fc1c97583ca0a5c7a623e_eld__26_i_apply(t5, p0, p1)
 	}
 	var t6 tir_closure_env_struct_literal_field_27 = tir_closure_env_struct_literal_field_27{}
-	var struct_literal_field__5494__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__5389__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_ha55c65523ec7434a4daf654a022f1dba_eld__27_i_apply(t6, p0)
 	}
 	var t7 tir_closure_env_struct_literal_field_28 = tir_closure_env_struct_literal_field_28{}
-	var struct_literal_field__5527__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__5422__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hc7b7b676c5792f4248977962af8e0ee4_eld__28_i_apply(t7, p0)
 	}
 	var t8 tir_closure_env_struct_literal_field_29 = tir_closure_env_struct_literal_field_29{}
-	var struct_literal_field__5556__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__5451__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_he2105310bc9d1cda4f4f99e8d15985c8_eld__29_i_apply(t8, p0)
 	}
 	var t9 tir_closure_env_struct_literal_field_30 = tir_closure_env_struct_literal_field_30{}
-	var struct_literal_field__5579__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5474__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h17f5002dd6a8d284b0738e4bb37e4d24_eld__30_i_apply(t9, p0, p1, p2)
 	}
 	var t10 tir_closure_env_struct_literal_field_31 = tir_closure_env_struct_literal_field_31{}
-	var struct_literal_field__5611__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5506__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h2c593d8c59fb3ba3159515cf6636385e_eld__31_i_apply(t10, p0, p1, p2)
 	}
 	var t11 tir_closure_env_struct_literal_field_32 = tir_closure_env_struct_literal_field_32{}
-	var struct_literal_field__5642__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__5537__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h4526a44bb7fead83b9ce8b3fe731a9e8_eld__32_i_apply(t11, p0, p1)
 	}
 	var t12 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__3872__0,
-		expression:       struct_literal_field__4745__0,
-		after_block:      struct_literal_field__5556__0,
-		after_statement:  struct_literal_field__5527__0,
-		after_expression: struct_literal_field__5494__0,
-		place:            struct_literal_field__5125__0,
-		call:             struct_literal_field__5330__0,
-		assertion:        struct_literal_field__5457__0,
-		point:            struct_literal_field__5579__0,
-		transfer:         struct_literal_field__5611__0,
-		section:          struct_literal_field__5642__0,
+		statement:        struct_literal_field__3767__0,
+		expression:       struct_literal_field__4640__0,
+		after_block:      struct_literal_field__5451__0,
+		after_statement:  struct_literal_field__5422__0,
+		after_expression: struct_literal_field__5389__0,
+		place:            struct_literal_field__5020__0,
+		call:             struct_literal_field__5225__0,
+		assertion:        struct_literal_field__5352__0,
+		point:            struct_literal_field__5474__0,
+		transfer:         struct_literal_field__5506__0,
+		section:          struct_literal_field__5537__0,
 	}
 	tir_visit__block(&t12, xs__0, 0)
 	var t13 bool
@@ -5646,77 +5649,77 @@ func tir_form__joins(f__0 tir_Function, blocks__0 *tir__goml_vec__goml_m_Vec__9t
 
 func tir_dump(out__0 *_goml_ffi_import_bytes_h8b602c690b31687ddc25b4203cace66f.Buffer, f__0 tir_Function) struct{} {
 	var t0 tir_closure_env_struct_literal_field_33 = tir_closure_env_struct_literal_field_33{}
-	var struct_literal_field__5012__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__4519__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h75998830e423898d294ab8d61b4161a9_eld__33_i_apply(t0, p0)
 	}
 	var t1 tir_closure_env_struct_literal_field_34 = tir_closure_env_struct_literal_field_34{}
-	var struct_literal_field__5045__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__4552__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hd83ec5aba443a3e5402eeaccea1f5f6f_eld__34_i_apply(t1, p0)
 	}
 	var t2 tir_closure_env_struct_literal_field_35 = tir_closure_env_struct_literal_field_35{}
-	var struct_literal_field__5079__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__4586__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_ha04167c85be8800f8683181ae0c24d08_eld__35_i_apply(t2, p0)
 	}
 	var t3 tir_closure_env_struct_literal_field_36 = tir_closure_env_struct_literal_field_36{
 		out_0: out__0,
 	}
-	var struct_literal_field__5106__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__4613__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h84592133d7fa092a87015f59b4a2c0c4_eld__36_i_apply(t3, p0, p1)
 	}
 	var t4 tir_closure_env_struct_literal_field_37 = tir_closure_env_struct_literal_field_37{
 		out_0: out__0,
 	}
-	var struct_literal_field__5161__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__4668__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hd2fba4ddcb326056c6bf93f6e2720fb3_eld__37_i_apply(t4, p0, p1)
 	}
 	var t5 tir_closure_env_struct_literal_field_38 = tir_closure_env_struct_literal_field_38{
 		out_0: out__0,
 	}
-	var struct_literal_field__5225__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__4732__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h692778f2930ecc3a3b577aea1527e5d3_eld__38_i_apply(t5, p0, p1)
 	}
 	var t6 tir_closure_env_struct_literal_field_39 = tir_closure_env_struct_literal_field_39{
 		out_0: out__0,
 	}
-	var struct_literal_field__5289__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__4796__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h1d8a3cb63ee2d1aa709f9e061c9433d8_eld__39_i_apply(t6, p0, p1)
 	}
 	var t7 tir_closure_env_struct_literal_field_40 = tir_closure_env_struct_literal_field_40{
 		out_0: out__0,
 	}
-	var struct_literal_field__5369__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__4876__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hd26204a55ce0eee7ffbf05c7611d47ad_eld__40_i_apply(t7, p0, p1)
 	}
 	var t8 tir_closure_env_struct_literal_field_41 = tir_closure_env_struct_literal_field_41{
 		out_0: out__0,
 	}
-	var struct_literal_field__5424__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__4931__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hd1b86d55935b4ec723499ece93978e7d_eld__41_i_apply(t8, p0, p1, p2)
 	}
 	var t9 tir_closure_env_struct_literal_field_42 = tir_closure_env_struct_literal_field_42{
 		out_0: out__0,
 	}
-	var struct_literal_field__5934__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__5441__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_ha1f6e5fedae797aaf9efa4962c9e5c03_eld__42_i_apply(t9, p0, p1, p2)
 	}
 	var t10 tir_closure_env_struct_literal_field_43 = tir_closure_env_struct_literal_field_43{
 		out_0: out__0,
 	}
-	var struct_literal_field__6125__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__5632__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h984601dbfa0233cd0e59c49fe44e4995_eld__43_i_apply(t10, p0, p1)
 	}
 	var t11 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__5106__0,
-		expression:       struct_literal_field__5161__0,
-		after_block:      struct_literal_field__5012__0,
-		after_statement:  struct_literal_field__5045__0,
-		after_expression: struct_literal_field__5079__0,
-		place:            struct_literal_field__5225__0,
-		call:             struct_literal_field__5289__0,
-		assertion:        struct_literal_field__5369__0,
-		point:            struct_literal_field__5424__0,
-		transfer:         struct_literal_field__5934__0,
-		section:          struct_literal_field__6125__0,
+		statement:        struct_literal_field__4613__0,
+		expression:       struct_literal_field__4668__0,
+		after_block:      struct_literal_field__4519__0,
+		after_statement:  struct_literal_field__4552__0,
+		after_expression: struct_literal_field__4586__0,
+		place:            struct_literal_field__4732__0,
+		call:             struct_literal_field__4796__0,
+		assertion:        struct_literal_field__4876__0,
+		point:            struct_literal_field__4931__0,
+		transfer:         struct_literal_field__5441__0,
+		section:          struct_literal_field__5632__0,
 	}
 	var t12 *tir__goml_vec__goml_m_tir_p_Stmt = f__0.body
 	tir_visit__block(&t11, t12, 1)
@@ -5792,7 +5795,7 @@ Loop_loop0:
 
 func tir_lower__stmt(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Stmt {
 	var t0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(n__0)
-	var t1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(n__0)
+	var t1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(n__0)
 	var t2 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, t1)
 	var t3 tir_Statement = tir_lower__stmt__kind(ids__0, n__0)
 	var t4 *tir_ref__goml_m_tir_p_Statement_x
@@ -6685,90 +6688,99 @@ func tir_verify__tail(t__0 tir_Tail, points__0 *tir__goml_vec__goml_m_tir_p_Join
 }
 
 func tir_terminal__publication(o__0 *TypedObject, site__0 int, top__0 int) bool {
-	var body__0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_method_Body_x00__o_ffi_p___t_Node_r__hf116e60fa9643d14b95d4e70f8d592bf(o__0)
+	var body__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Body_x00__o_ffi_p__r__t_Nodes_h202698488716e877e85bb3ad31d2c208(o__0)
 	var t0 int = top__0 + 2
-	var t1 int
-	var inline3 int = len(body__0)
-	t1 = inline3
-	var t2 bool = t0 != t1
+	var t1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(body__0))
+	var t2 int
+	var inline3 int = len(t1)
+	t2 = inline3
+	var t3 bool = t0 != t2
 	var jp0 bool
-	if t2 {
+	if t3 {
 		jp0 = true
 	} else {
-		var t22 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = body__0[top__0]
-		var t23 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(t22)
-		var t24 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t23)
-		var t25 bool = t24 != "IF"
-		jp0 = t25
+		var t30 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(body__0))
+		var t31 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = t30[top__0]
+		var t32 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(t31)
+		var t33 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t32)
+		var t34 bool = t33 != "IF"
+		jp0 = t34
 	}
 	if jp0 {
 		return false
 	} else {
 	}
-	var t3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = body__0[top__0]
-	var mtmp0 tir_Tuple4_80_goml_go_type_Go__23c_h9f279763dab8bce1d8e097762556c82e_0438b70d7_4int8 = tir__goml_ffi_cmd_f_compile_f_interna_e_r__c_i8_q__hf45a220af44375513be9f2bc1515e30e(t3)
-	var x0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp0._1
-	var x1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp0._2
-	var t4 int
-	var inline2 int = len(x0)
-	t4 = inline2
-	var t5 bool = t4 != 1
+	var t4 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(body__0))
+	var t5 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = t4[top__0]
+	var mtmp0 tir_Tuple4_80_goml_go_type_Go__23c_h63e9ac53f065a23555b1eab8e54af7e8_70f332a28_4int8 = tir__goml_ffi_cmd_f_compile_f_interna_odes_c_i8_q__h6c32c8730ceb77f9f126070609122864(t5)
+	var x0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp0._1
+	var x1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp0._2
+	var t6 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(x0))
+	var t7 int
+	var inline2 int = len(t6)
+	t7 = inline2
+	var t8 bool = t7 != 1
 	var jp1 bool
-	if t5 {
+	if t8 {
 		jp1 = true
 	} else {
-		var t20 int
-		var inline1 int = len(x1)
-		t20 = inline1
-		var t21 bool = t20 != 0
-		jp1 = t21
+		var t27 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(x1))
+		var t28 int
+		var inline1 int = len(t27)
+		t28 = inline1
+		var t29 bool = t28 != 0
+		jp1 = t29
 	}
 	var jp2 bool
 	if jp1 {
 		jp2 = true
 	} else {
-		var t17 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = x0[0]
-		var t18 bool = tir__goml_ffi_method_AtUse_x00__o_ffi_p__m__z_bool_h77c06f15c0396253bfdc5e39ad9eddf0(o__0, site__0, t17)
-		var t19 bool = !t18
-		jp2 = t19
+		var t23 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(x0))
+		var t24 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = t23[0]
+		var t25 bool = tir__goml_ffi_method_AtUse_x00__o_ffi_p__m__z_bool_h77c06f15c0396253bfdc5e39ad9eddf0(o__0, site__0, t24)
+		var t26 bool = !t25
+		jp2 = t26
 	}
 	if jp2 {
 		return false
 	} else {
 	}
-	var t6 int = top__0 + 1
-	var ret__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = body__0[t6]
-	var t7 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(ret__0)
-	var t8 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t7)
-	var t9 bool = t8 != "RETURN"
+	var t9 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(body__0))
+	var t10 int = top__0 + 1
+	var ret__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = t9[t10]
+	var t11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(ret__0)
+	var t12 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t11)
+	var t13 bool = t12 != "RETURN"
 	var jp3 bool
-	if t9 {
+	if t13 {
 		jp3 = true
 	} else {
-		var t14 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(ret__0)
-		var t15 int
-		var inline0 int = len(t14)
-		t15 = inline0
-		var t16 bool = t15 != 0
-		jp3 = t16
+		var t19 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(ret__0)
+		var t20 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(t19))
+		var t21 int
+		var inline0 int = len(t20)
+		t21 = inline0
+		var t22 bool = t21 != 0
+		jp3 = t22
 	}
 	if jp3 {
 		return false
 	} else {
 	}
-	var for_source0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(ret__0)
+	var t14 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(ret__0)
+	var for_source0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(t14))
 	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t10 bool = for_index0 < for_limit0
-		if t10 {
+		var t15 bool = for_index0 < for_limit0
+		if t15 {
 			var for_item0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = for_source0[for_index0]
-			var t11 int = for_index0 + 1
-			for_index0 = t11
-			var t12 bool = tir_snapshot__result(o__0, for_item0)
-			var t13 bool = !t12
-			if t13 {
+			var t16 int = for_index0 + 1
+			for_index0 = t16
+			var t17 bool = tir_snapshot__result(o__0, for_item0)
+			var t18 bool = !t17
+			if t18 {
 				return false
 			} else {
 				continue
@@ -7171,67 +7183,67 @@ func tir_name__uses(xs__0 *tir__goml_vec__goml_m_tir_p_Stmt) tir__goml_m_Option_
 		labels_0: labels__0,
 		uses_1:   uses__0,
 	}
-	var struct_literal_field__10306__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__10035__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hc4aabee36ed2acb4382e2746e8d6a992_eld__44_i_apply(t0, p0, p1)
 	}
 	var t1 tir_closure_env_struct_literal_field_45 = tir_closure_env_struct_literal_field_45{
 		uses_0: uses__0,
 	}
-	var struct_literal_field__10550__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__10279__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hd719deb22206b61225904d6ecab442f5_eld__45_i_apply(t1, p0, p1)
 	}
 	var t2 tir_closure_env_struct_literal_field_46 = tir_closure_env_struct_literal_field_46{
 		uses_0: uses__0,
 	}
-	var struct_literal_field__10670__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__10399__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h278adae6d3003f0b8befab6a6cf2f20c_eld__46_i_apply(t2, p0, p1)
 	}
 	var t3 tir_closure_env_struct_literal_field_47 = tir_closure_env_struct_literal_field_47{}
-	var struct_literal_field__10798__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__10527__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hc9269f3f8cd31a182a43b27edb44f5e6_eld__47_i_apply(t3, p0, p1)
 	}
 	var t4 tir_closure_env_struct_literal_field_48 = tir_closure_env_struct_literal_field_48{}
-	var struct_literal_field__10835__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__10564__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h0e30ceece24238802717549875e5cf0c_eld__48_i_apply(t4, p0)
 	}
 	var t5 tir_closure_env_struct_literal_field_49 = tir_closure_env_struct_literal_field_49{}
-	var struct_literal_field__10868__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__10597__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h69a66417cc30a7117acdfa0c32a6a1af_eld__49_i_apply(t5, p0)
 	}
 	var t6 tir_closure_env_struct_literal_field_50 = tir_closure_env_struct_literal_field_50{}
-	var struct_literal_field__10897__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__10626__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h6cfeab3984a91649dbb1276c0212b0b9_eld__50_i_apply(t6, p0)
 	}
 	var t7 tir_closure_env_struct_literal_field_51 = tir_closure_env_struct_literal_field_51{}
-	var struct_literal_field__10924__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__10653__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h73eec52c49a75e0f927992fc0a868109_eld__51_i_apply(t7, p0, p1)
 	}
 	var t8 tir_closure_env_struct_literal_field_52 = tir_closure_env_struct_literal_field_52{
 		uses_0: uses__0,
 	}
-	var struct_literal_field__10950__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__10679__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hf5f762de7d99fd60af30a08c392acdce_eld__52_i_apply(t8, p0, p1, p2)
 	}
 	var t9 tir_closure_env_struct_literal_field_53 = tir_closure_env_struct_literal_field_53{}
-	var struct_literal_field__11143__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__10872__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hc16e91675da01830d3573ef49354b9b8_eld__53_i_apply(t9, p0, p1, p2)
 	}
 	var t10 tir_closure_env_struct_literal_field_54 = tir_closure_env_struct_literal_field_54{}
-	var struct_literal_field__11174__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__10903__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h4778602f1575379b868ed58e9f8baf9f_eld__54_i_apply(t10, p0, p1)
 	}
 	var t11 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__10306__0,
-		expression:       struct_literal_field__10798__0,
-		after_block:      struct_literal_field__10897__0,
-		after_statement:  struct_literal_field__10868__0,
-		after_expression: struct_literal_field__10835__0,
-		place:            struct_literal_field__10550__0,
-		call:             struct_literal_field__10670__0,
-		assertion:        struct_literal_field__10924__0,
-		point:            struct_literal_field__10950__0,
-		transfer:         struct_literal_field__11143__0,
-		section:          struct_literal_field__11174__0,
+		statement:        struct_literal_field__10035__0,
+		expression:       struct_literal_field__10527__0,
+		after_block:      struct_literal_field__10626__0,
+		after_statement:  struct_literal_field__10597__0,
+		after_expression: struct_literal_field__10564__0,
+		place:            struct_literal_field__10279__0,
+		call:             struct_literal_field__10399__0,
+		assertion:        struct_literal_field__10653__0,
+		point:            struct_literal_field__10679__0,
+		transfer:         struct_literal_field__10872__0,
+		section:          struct_literal_field__10903__0,
 	}
 	tir_visit__block(&t11, xs__0, 0)
 	var t12 bool
@@ -8869,13 +8881,13 @@ func tir_project__split(root__0 *tir__goml_vec__goml_m_tir_p_Stmt, xs__0 *tir__g
 			depth_1: depth__0,
 			loops_2: loops__0,
 		}
-		var struct_literal_field__10522__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+		var struct_literal_field__10227__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_hb199c860c712a2f679d296c18a936646_eld__56_i_apply(t9, p0, p1)
 		}
 		var t10 tir_closure_env_struct_literal_field_57 = tir_closure_env_struct_literal_field_57{
 			see_0: see__0,
 		}
-		var struct_literal_field__10878__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+		var struct_literal_field__10583__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h12a16983ae1464fa34c478c7271633e3_eld__57_i_apply(t10, p0, p1)
 		}
 		var t11 tir_closure_env_struct_literal_field_58 = tir_closure_env_struct_literal_field_58{
@@ -8885,57 +8897,57 @@ func tir_project__split(root__0 *tir__goml_vec__goml_m_tir_p_Stmt, xs__0 *tir__g
 			source_3: jp1,
 			safe_4:   safe__0,
 		}
-		var struct_literal_field__10995__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+		var struct_literal_field__10700__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h8d008e6678d71a8e405429fe4b9e1cd0_eld__58_i_apply(t11, p0, p1)
 		}
 		var t12 tir_closure_env_struct_literal_field_59 = tir_closure_env_struct_literal_field_59{
 			see_0: see__0,
 		}
-		var struct_literal_field__11491__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+		var struct_literal_field__11196__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h69a14532a2284fb05fd3c01cd54ae526_eld__59_i_apply(t12, p0, p1)
 		}
 		var t13 tir_closure_env_struct_literal_field_60 = tir_closure_env_struct_literal_field_60{}
-		var struct_literal_field__11616__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+		var struct_literal_field__11321__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h764063d774dc5d2b710de4b39808a4ed_eld__60_i_apply(t13, p0)
 		}
 		var t14 tir_closure_env_struct_literal_field_61 = tir_closure_env_struct_literal_field_61{
 			loops_0: loops__0,
 		}
-		var struct_literal_field__11649__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+		var struct_literal_field__11354__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h85470804f4de72861de6fad34374bd45_eld__61_i_apply(t14, p0)
 		}
 		var t15 tir_closure_env_struct_literal_field_62 = tir_closure_env_struct_literal_field_62{}
-		var struct_literal_field__11798__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+		var struct_literal_field__11503__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h864d244db4b2fc5cbe268ffb7db7d062_eld__62_i_apply(t15, p0)
 		}
 		var t16 tir_closure_env_struct_literal_field_63 = tir_closure_env_struct_literal_field_63{}
-		var struct_literal_field__11825__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+		var struct_literal_field__11530__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h73dfa2dcd78354a6db5ea12e9ae5a0c6_eld__63_i_apply(t16, p0, p1)
 		}
 		var t17 tir_closure_env_struct_literal_field_64 = tir_closure_env_struct_literal_field_64{}
-		var struct_literal_field__11851__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+		var struct_literal_field__11556__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h7459120878405b2badb52df3cde71250_eld__64_i_apply(t17, p0, p1, p2)
 		}
 		var t18 tir_closure_env_struct_literal_field_65 = tir_closure_env_struct_literal_field_65{}
-		var struct_literal_field__11883__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+		var struct_literal_field__11588__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_h45c9dd17763532d9a83416931040908a_eld__65_i_apply(t18, p0, p1, p2)
 		}
 		var t19 tir_closure_env_struct_literal_field_66 = tir_closure_env_struct_literal_field_66{}
-		var struct_literal_field__11914__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+		var struct_literal_field__11619__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 			return tir__goml_m_inherent_i_closure__en_hbeb6522c0e31fdeb9cc129ec9ef71ed9_eld__66_i_apply(t19, p0, p1)
 		}
 		var t20 tir_Visitor = tir_Visitor{
-			statement:        struct_literal_field__10522__0,
-			expression:       struct_literal_field__10995__0,
-			after_block:      struct_literal_field__11798__0,
-			after_statement:  struct_literal_field__11649__0,
-			after_expression: struct_literal_field__11616__0,
-			place:            struct_literal_field__10878__0,
-			call:             struct_literal_field__11491__0,
-			assertion:        struct_literal_field__11825__0,
-			point:            struct_literal_field__11851__0,
-			transfer:         struct_literal_field__11883__0,
-			section:          struct_literal_field__11914__0,
+			statement:        struct_literal_field__10227__0,
+			expression:       struct_literal_field__10700__0,
+			after_block:      struct_literal_field__11503__0,
+			after_statement:  struct_literal_field__11354__0,
+			after_expression: struct_literal_field__11321__0,
+			place:            struct_literal_field__10583__0,
+			call:             struct_literal_field__11196__0,
+			assertion:        struct_literal_field__11530__0,
+			point:            struct_literal_field__11556__0,
+			transfer:         struct_literal_field__11588__0,
+			section:          struct_literal_field__11619__0,
 		}
 		tir_visit__block(&t20, root__0, 0)
 		var t21 bool
@@ -9365,65 +9377,65 @@ func tir_independent__window(xs__0 *tir__goml_vec__goml_m_tir_p_Stmt, start__0 i
 		see_0:  see__0,
 		stop_1: stop__0,
 	}
-	var struct_literal_field__1835__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
+	var struct_literal_field__1732__0 func(tir_Stmt, int) struct{} = func(p0 tir_Stmt, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hb15dad6fdae2650e46e83ab81ba491b9_eld__68_i_apply(t1, p0, p1)
 	}
 	var t2 tir_closure_env_struct_literal_field_69 = tir_closure_env_struct_literal_field_69{
 		see_0: see__0,
 	}
-	var struct_literal_field__2228__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
+	var struct_literal_field__2125__0 func(tir_Place, int) struct{} = func(p0 tir_Place, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h205be0e4b13fec13a9588e30fbf57a0b_eld__69_i_apply(t2, p0, p1)
 	}
 	var t3 tir_closure_env_struct_literal_field_70 = tir_closure_env_struct_literal_field_70{
 		see_0: see__0,
 	}
-	var struct_literal_field__2339__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
+	var struct_literal_field__2236__0 func(tir_Call, int) struct{} = func(p0 tir_Call, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h6b44570475387887b91c25caa56c5736_eld__70_i_apply(t3, p0, p1)
 	}
 	var t4 tir_closure_env_struct_literal_field_71 = tir_closure_env_struct_literal_field_71{}
-	var struct_literal_field__2458__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
+	var struct_literal_field__2355__0 func(tir_Expr, int) struct{} = func(p0 tir_Expr, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h29bc637f2f1299903d538416c4946c32_eld__71_i_apply(t4, p0, p1)
 	}
 	var t5 tir_closure_env_struct_literal_field_72 = tir_closure_env_struct_literal_field_72{}
-	var struct_literal_field__2495__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
+	var struct_literal_field__2392__0 func(tir_Expr) struct{} = func(p0 tir_Expr) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h726cc30a46d67c281ea2dce71db219ed_eld__72_i_apply(t5, p0)
 	}
 	var t6 tir_closure_env_struct_literal_field_73 = tir_closure_env_struct_literal_field_73{}
-	var struct_literal_field__2528__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
+	var struct_literal_field__2425__0 func(tir_Stmt) struct{} = func(p0 tir_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_hc04a709a7659334efc4a185789a7bb8c_eld__73_i_apply(t6, p0)
 	}
 	var t7 tir_closure_env_struct_literal_field_74 = tir_closure_env_struct_literal_field_74{}
-	var struct_literal_field__2557__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
+	var struct_literal_field__2454__0 func(*tir__goml_vec__goml_m_tir_p_Stmt) struct{} = func(p0 *tir__goml_vec__goml_m_tir_p_Stmt) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h15cb9f8f89b3a12b839814f3b1313593_eld__74_i_apply(t7, p0)
 	}
 	var t8 tir_closure_env_struct_literal_field_75 = tir_closure_env_struct_literal_field_75{}
-	var struct_literal_field__2584__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
+	var struct_literal_field__2481__0 func(tir_Assertion, int) struct{} = func(p0 tir_Assertion, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h07c8cc79e57568930ebd96d3a80501a6_eld__75_i_apply(t8, p0, p1)
 	}
 	var t9 tir_closure_env_struct_literal_field_76 = tir_closure_env_struct_literal_field_76{}
-	var struct_literal_field__2610__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__2507__0 func(int, tir_JoinPoint, int) struct{} = func(p0 int, p1 tir_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h31cbde6f6d0f26bff995180f8a5c0057_eld__76_i_apply(t9, p0, p1, p2)
 	}
 	var t10 tir_closure_env_struct_literal_field_77 = tir_closure_env_struct_literal_field_77{}
-	var struct_literal_field__2642__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
+	var struct_literal_field__2539__0 func(tir_Tail, *tir__goml_vec__goml_m_tir_p_JoinPoint, int) struct{} = func(p0 tir_Tail, p1 *tir__goml_vec__goml_m_tir_p_JoinPoint, p2 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h24d1a467171d5ad9ee8925e7ece19b2f_eld__77_i_apply(t10, p0, p1, p2)
 	}
 	var t11 tir_closure_env_struct_literal_field_78 = tir_closure_env_struct_literal_field_78{}
-	var struct_literal_field__2673__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
+	var struct_literal_field__2570__0 func(string, int) struct{} = func(p0 string, p1 int) struct{} {
 		return tir__goml_m_inherent_i_closure__en_h0cbe3f3fe8bcb2991786fff961fce31a_eld__78_i_apply(t11, p0, p1)
 	}
 	var t12 tir_Visitor = tir_Visitor{
-		statement:        struct_literal_field__1835__0,
-		expression:       struct_literal_field__2458__0,
-		after_block:      struct_literal_field__2557__0,
-		after_statement:  struct_literal_field__2528__0,
-		after_expression: struct_literal_field__2495__0,
-		place:            struct_literal_field__2228__0,
-		call:             struct_literal_field__2339__0,
-		assertion:        struct_literal_field__2584__0,
-		point:            struct_literal_field__2610__0,
-		transfer:         struct_literal_field__2642__0,
-		section:          struct_literal_field__2673__0,
+		statement:        struct_literal_field__1732__0,
+		expression:       struct_literal_field__2355__0,
+		after_block:      struct_literal_field__2454__0,
+		after_statement:  struct_literal_field__2425__0,
+		after_expression: struct_literal_field__2392__0,
+		place:            struct_literal_field__2125__0,
+		call:             struct_literal_field__2236__0,
+		assertion:        struct_literal_field__2481__0,
+		point:            struct_literal_field__2507__0,
+		transfer:         struct_literal_field__2539__0,
+		section:          struct_literal_field__2570__0,
 	}
 	var one__0 *tir__goml_vec__goml_m_tir_p_Stmt
 	var inline19 *tir__goml_vec__goml_m_tir_p_Stmt = tir_vec_new___goml_m_Vec__9tir_p_Stmt()
@@ -12478,7 +12490,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 	var mtmp0 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t0)
 	switch mtmp0 {
 	case "BLOCK":
-		var t1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(n__0)
+		var t1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(n__0)
 		var t2 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, t1)
 		var t3 tir_Statement = tir_Block{
 			_0: t2,
@@ -12487,7 +12499,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 	case "FALL":
 		return tir_Nop{}
 	case "RETURN":
-		var t4 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(n__0)
+		var t4 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(n__0)
 		var t5 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, t4)
 		var t6 tir_Statement = tir_Return{
 			_0: t5,
@@ -12580,9 +12592,9 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t31
 	case "SWITCH":
-		var mtmp3 tir_Tuple2_80_goml_go_pointer_GoPo_h5c4d259c09e1482298bc9eb8b622144c_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_t_Node_r__q__h78f737becf2423e498190066845e5468(n__0)
+		var mtmp3 tir_Tuple2_80_goml_go_pointer_GoPo_h326796ff85479e81dc736fa445604bf5_bf7b9370f332a28 = tir__goml_ffi_cmd_f_compile_f_interna___t_Nodes_q__h89cd37f110f785645df5ade2d0f7d955(n__0)
 		var x4 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym = mtmp3._0
-		var x5 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._1
+		var x5 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp3._1
 		var t32 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, x5)
 		var t33 tir_Statement = tir_Breakable{
 			_0: x4,
@@ -12590,9 +12602,9 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t33
 	case "SELECT":
-		var mtmp4 tir_Tuple2_80_goml_go_pointer_GoPo_h5c4d259c09e1482298bc9eb8b622144c_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_t_Node_r__q__h78f737becf2423e498190066845e5468(n__0)
+		var mtmp4 tir_Tuple2_80_goml_go_pointer_GoPo_h326796ff85479e81dc736fa445604bf5_bf7b9370f332a28 = tir__goml_ffi_cmd_f_compile_f_interna___t_Nodes_q__h89cd37f110f785645df5ade2d0f7d955(n__0)
 		var x6 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym = mtmp4._0
-		var x7 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp4._1
+		var x7 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp4._1
 		var t34 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, x7)
 		var t35 tir_Statement = tir_Breakable{
 			_0: x6,
@@ -12608,7 +12620,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x8)
 		var inline4 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x8)
 		var inline5 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x8)
-		var inline6 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x8)
+		var inline6 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x8)
 		var inline7 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline6)
 		var inline8 tir_Expression = tir_lower__expr__kind(ids__0, x8)
 		var inline9 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline8)
@@ -12637,7 +12649,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline19 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x11)
 		var inline20 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x11)
 		var inline21 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x11)
-		var inline22 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x11)
+		var inline22 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x11)
 		var inline23 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline22)
 		var inline24 tir_Expression = tir_lower__expr__kind(ids__0, x11)
 		var inline25 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline24)
@@ -12653,7 +12665,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline11 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x12)
 		var inline12 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x12)
 		var inline13 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x12)
-		var inline14 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x12)
+		var inline14 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x12)
 		var inline15 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline14)
 		var inline16 tir_Expression = tir_lower__expr__kind(ids__0, x12)
 		var inline17 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline16)
@@ -12685,7 +12697,7 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline27 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t43)
 		var inline28 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t43)
 		var inline29 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t43)
-		var inline30 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t43)
+		var inline30 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t43)
 		var inline31 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline30)
 		var inline32 tir_Expression = tir_lower__expr__kind(ids__0, t43)
 		var inline33 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline32)
@@ -12799,10 +12811,10 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t68
 	case "IF":
-		var mtmp10 tir_Tuple4_80_goml_go_type_Go__23c_h9f279763dab8bce1d8e097762556c82e_0438b70d7_4int8 = tir__goml_ffi_cmd_f_compile_f_interna_e_r__c_i8_q__hf45a220af44375513be9f2bc1515e30e(n__0)
+		var mtmp10 tir_Tuple4_80_goml_go_type_Go__23c_h63e9ac53f065a23555b1eab8e54af7e8_70f332a28_4int8 = tir__goml_ffi_cmd_f_compile_f_interna_odes_c_i8_q__h6c32c8730ceb77f9f126070609122864(n__0)
 		var x25 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp10._0
-		var x26 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp10._1
-		var x27 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp10._2
+		var x26 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp10._1
+		var x27 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp10._2
 		var x28 int8 = mtmp10._3
 		var t73 tir_Expr = tir_lower__expr(ids__0, x25)
 		var t74 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, x26)
@@ -12815,10 +12827,10 @@ func tir_lower__stmt__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t76
 	case "FOR":
-		var mtmp11 tir_Tuple4_80_goml_go_pointer_GoPo_h10510d02cce76de5c2b134d171ba6279_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__h0b2803d1dcd762fd52952bfbb6361d47(n__0)
+		var mtmp11 tir_Tuple4_80_goml_go_pointer_GoPo_h260239270fb6ac959ee2257d77fa1103_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__h87dde003bde20e3ee57a896b19938083(n__0)
 		var x29 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Sym = mtmp11._0
 		var x30 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp11._1
-		var x31 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp11._2
+		var x31 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp11._2
 		var x32 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp11._3
 		var step__0 *tir__goml_vec__goml_m_tir_p_Stmt = tir__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_new____T__tir_p_Stmt()
 		var t77 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h865a25501f5e88e91679cee10da4c9b2(x32)
@@ -12886,36 +12898,37 @@ func tir__goml_m_inherent_i_Option_i_Option_l_T_r__i_is__some____T__tir_p_Expr(s
 }
 
 func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) bool {
-	var t0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(n__0)
-	var t1 int
-	var inline0 int = len(t0)
-	t1 = inline0
-	var t2 bool = t1 != 0
-	if t2 {
+	var t0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(n__0)
+	var t1 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(t0))
+	var t2 int
+	var inline0 int = len(t1)
+	t2 = inline0
+	var t3 bool = t2 != 0
+	if t3 {
 		return false
 	} else {
 	}
-	var t3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(n__0)
-	var mtmp0 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t3)
+	var t4 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Op = tir__goml_ffi_method_Op_x00__o_go_l_cmd_ir_r__t_Op_h7b32f36732d54ab422cac05b08a0e1f9(n__0)
+	var mtmp0 string = tir__goml_ffi_method_String_x00__o_go_l___z_string_h276a24bb2e4021b1ed7a76a649cc3bae(t4)
 	switch mtmp0 {
 	case "LITERAL":
 		return true
 	case "NIL":
 		return true
 	case "NAME":
-		var t4 bool = tir__goml_ffi_method_PlainLocal_x00__o___m__z_bool_hce348823f7462510f46fc437541f4222(o__0, n__0)
-		return t4
-	case "DOTPTR":
-		var t5 bool = tir__goml_ffi_method_OwnField_x00__o_ff__m__z_bool_h6ff4d946734b96873c19cf0cda50bdc3(o__0, n__0)
+		var t5 bool = tir__goml_ffi_method_PlainLocal_x00__o___m__z_bool_hce348823f7462510f46fc437541f4222(o__0, n__0)
 		return t5
+	case "DOTPTR":
+		var t6 bool = tir__goml_ffi_method_OwnField_x00__o_ff__m__z_bool_h6ff4d946734b96873c19cf0cda50bdc3(o__0, n__0)
+		return t6
 	case "EQ":
 		var mtmp1 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp1._0
 		var x1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp1._1
-		var t6 bool = tir_snapshot__result(o__0, x0)
-		if t6 {
-			var t7 bool = tir_snapshot__result(o__0, x1)
-			return t7
+		var t7 bool = tir_snapshot__result(o__0, x0)
+		if t7 {
+			var t8 bool = tir_snapshot__result(o__0, x1)
+			return t8
 		} else {
 			return false
 		}
@@ -12923,10 +12936,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp2 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp2._0
 		var x3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp2._1
-		var t8 bool = tir_snapshot__result(o__0, x2)
-		if t8 {
-			var t9 bool = tir_snapshot__result(o__0, x3)
-			return t9
+		var t9 bool = tir_snapshot__result(o__0, x2)
+		if t9 {
+			var t10 bool = tir_snapshot__result(o__0, x3)
+			return t10
 		} else {
 			return false
 		}
@@ -12934,10 +12947,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp3 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x4 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._0
 		var x5 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._1
-		var t10 bool = tir_snapshot__result(o__0, x4)
-		if t10 {
-			var t11 bool = tir_snapshot__result(o__0, x5)
-			return t11
+		var t11 bool = tir_snapshot__result(o__0, x4)
+		if t11 {
+			var t12 bool = tir_snapshot__result(o__0, x5)
+			return t12
 		} else {
 			return false
 		}
@@ -12945,10 +12958,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp4 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x6 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp4._0
 		var x7 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp4._1
-		var t12 bool = tir_snapshot__result(o__0, x6)
-		if t12 {
-			var t13 bool = tir_snapshot__result(o__0, x7)
-			return t13
+		var t13 bool = tir_snapshot__result(o__0, x6)
+		if t13 {
+			var t14 bool = tir_snapshot__result(o__0, x7)
+			return t14
 		} else {
 			return false
 		}
@@ -12956,10 +12969,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp5 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x8 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp5._0
 		var x9 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp5._1
-		var t14 bool = tir_snapshot__result(o__0, x8)
-		if t14 {
-			var t15 bool = tir_snapshot__result(o__0, x9)
-			return t15
+		var t15 bool = tir_snapshot__result(o__0, x8)
+		if t15 {
+			var t16 bool = tir_snapshot__result(o__0, x9)
+			return t16
 		} else {
 			return false
 		}
@@ -12967,10 +12980,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp6 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x10 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp6._0
 		var x11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp6._1
-		var t16 bool = tir_snapshot__result(o__0, x10)
-		if t16 {
-			var t17 bool = tir_snapshot__result(o__0, x11)
-			return t17
+		var t17 bool = tir_snapshot__result(o__0, x10)
+		if t17 {
+			var t18 bool = tir_snapshot__result(o__0, x11)
+			return t18
 		} else {
 			return false
 		}
@@ -12978,10 +12991,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp7 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x12 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp7._0
 		var x13 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp7._1
-		var t18 bool = tir_snapshot__result(o__0, x12)
-		if t18 {
-			var t19 bool = tir_snapshot__result(o__0, x13)
-			return t19
+		var t19 bool = tir_snapshot__result(o__0, x12)
+		if t19 {
+			var t20 bool = tir_snapshot__result(o__0, x13)
+			return t20
 		} else {
 			return false
 		}
@@ -12989,10 +13002,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp8 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x14 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp8._0
 		var x15 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp8._1
-		var t20 bool = tir_snapshot__result(o__0, x14)
-		if t20 {
-			var t21 bool = tir_snapshot__result(o__0, x15)
-			return t21
+		var t21 bool = tir_snapshot__result(o__0, x14)
+		if t21 {
+			var t22 bool = tir_snapshot__result(o__0, x15)
+			return t22
 		} else {
 			return false
 		}
@@ -13000,10 +13013,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp9 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x16 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp9._0
 		var x17 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp9._1
-		var t22 bool = tir_snapshot__result(o__0, x16)
-		if t22 {
-			var t23 bool = tir_snapshot__result(o__0, x17)
-			return t23
+		var t23 bool = tir_snapshot__result(o__0, x16)
+		if t23 {
+			var t24 bool = tir_snapshot__result(o__0, x17)
+			return t24
 		} else {
 			return false
 		}
@@ -13011,10 +13024,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp10 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x18 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp10._0
 		var x19 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp10._1
-		var t24 bool = tir_snapshot__result(o__0, x18)
-		if t24 {
-			var t25 bool = tir_snapshot__result(o__0, x19)
-			return t25
+		var t25 bool = tir_snapshot__result(o__0, x18)
+		if t25 {
+			var t26 bool = tir_snapshot__result(o__0, x19)
+			return t26
 		} else {
 			return false
 		}
@@ -13022,10 +13035,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp11 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x20 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp11._0
 		var x21 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp11._1
-		var t26 bool = tir_snapshot__result(o__0, x20)
-		if t26 {
-			var t27 bool = tir_snapshot__result(o__0, x21)
-			return t27
+		var t27 bool = tir_snapshot__result(o__0, x20)
+		if t27 {
+			var t28 bool = tir_snapshot__result(o__0, x21)
+			return t28
 		} else {
 			return false
 		}
@@ -13033,10 +13046,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp12 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x22 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp12._0
 		var x23 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp12._1
-		var t28 bool = tir_snapshot__result(o__0, x22)
-		if t28 {
-			var t29 bool = tir_snapshot__result(o__0, x23)
-			return t29
+		var t29 bool = tir_snapshot__result(o__0, x22)
+		if t29 {
+			var t30 bool = tir_snapshot__result(o__0, x23)
+			return t30
 		} else {
 			return false
 		}
@@ -13044,10 +13057,10 @@ func tir_snapshot__result(o__0 *TypedObject, n__0 _goml_ffi_import_cmd_f_compile
 		var mtmp13 tir_Tuple2_80_goml_go_type_Go__23c_h515ddc8295e097663d1e8c4c0f93cb43_84459f0438b70d7 = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_q__hf9f9bfc9aa9cc58754dfa801ed3baa62(n__0)
 		var x24 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp13._0
 		var x25 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp13._1
-		var t30 bool = tir_snapshot__result(o__0, x24)
-		if t30 {
-			var t31 bool = tir_snapshot__result(o__0, x25)
-			return t31
+		var t31 bool = tir_snapshot__result(o__0, x24)
+		if t31 {
+			var t32 bool = tir_snapshot__result(o__0, x25)
+			return t32
 		} else {
 			return false
 		}
@@ -19069,10 +19082,10 @@ func tir__goml_m_std_p_ffi_p_func__from_h12746a9c2e1cb5fc9ab61a5072aad528_a_r__t
 }
 
 func tir_lower__call(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Call {
-	var mtmp0 tir_Tuple7_80_goml_go_pointer_GoPo_h07a37b27b55de04a6e9f7ac85e55cd7c_d86f8603f25a31f = tir__goml_ffi_cmd_f_compile_f_interna__t_Sym_r__q__h6d76fd1b3ad5a349ea207f57436e4b0e(n__0)
+	var mtmp0 tir_Tuple7_80_goml_go_pointer_GoPo_hcf6084a377808f907ab97e94d011d82e_d86f8603f25a31f = tir__goml_ffi_cmd_f_compile_f_interna__t_Sym_r__q__h418b78ad8675aab74bf52a4d92075437(n__0)
 	var x0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = mtmp0._0
 	var x1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp0._1
-	var x2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp0._2
+	var x2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp0._2
 	var x3 bool = mtmp0._3
 	var x4 bool = mtmp0._4
 	var x5 int64 = mtmp0._5
@@ -19100,7 +19113,7 @@ func tir_lower__call(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inter
 				var inline0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x1)
 				var inline1 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x1)
 				var inline2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x1)
-				var inline3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x1)
+				var inline3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x1)
 				var inline4 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline3)
 				var inline5 tir_Expression = tir_lower__expr__kind(ids__0, x1)
 				var inline6 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline5)
@@ -19123,7 +19136,7 @@ func tir_lower__call(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inter
 				var inline8 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x1)
 				var inline9 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x1)
 				var inline10 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x1)
-				var inline11 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x1)
+				var inline11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x1)
 				var inline12 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline11)
 				var inline13 tir_Expression = tir_lower__expr__kind(ids__0, x1)
 				var inline14 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline13)
@@ -19171,7 +19184,7 @@ func tir_optional(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_internal
 		var inline0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(n__0)
 		var inline1 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(n__0)
 		var inline2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(n__0)
-		var inline3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(n__0)
+		var inline3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(n__0)
 		var inline4 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline3)
 		var inline5 tir_Expression = tir_lower__expr__kind(ids__0, n__0)
 		var inline6 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline5)
@@ -19194,7 +19207,7 @@ func tir_lower__expr(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inter
 	var t0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(n__0)
 	var t1 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(n__0)
 	var t2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(n__0)
-	var t3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(n__0)
+	var t3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(n__0)
 	var t4 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, t3)
 	var t5 tir_Expression = tir_lower__expr__kind(ids__0, n__0)
 	var t6 *tir_ref__goml_m_tir_p_Expression_x
@@ -19236,7 +19249,7 @@ func tir_lower__place(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inte
 		var inline0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t8)
 		var inline1 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t8)
 		var inline2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t8)
-		var inline3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t8)
+		var inline3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t8)
 		var inline4 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline3)
 		var inline5 tir_Expression = tir_lower__expr__kind(ids__0, t8)
 		var inline6 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline5)
@@ -19263,7 +19276,7 @@ func tir_lower__place(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inte
 		var inline8 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x2)
 		var inline9 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x2)
 		var inline10 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x2)
-		var inline11 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x2)
+		var inline11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x2)
 		var inline12 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline11)
 		var inline13 tir_Expression = tir_lower__expr__kind(ids__0, x2)
 		var inline14 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline13)
@@ -19289,7 +19302,7 @@ func tir_lower__place(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inte
 		var inline16 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x5)
 		var inline17 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x5)
 		var inline18 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x5)
-		var inline19 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x5)
+		var inline19 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x5)
 		var inline20 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline19)
 		var inline21 tir_Expression = tir_lower__expr__kind(ids__0, x5)
 		var inline22 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline21)
@@ -19316,7 +19329,7 @@ func tir_lower__place(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inte
 		var inline32 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x7)
 		var inline33 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x7)
 		var inline34 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x7)
-		var inline35 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x7)
+		var inline35 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x7)
 		var inline36 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline35)
 		var inline37 tir_Expression = tir_lower__expr__kind(ids__0, x7)
 		var inline38 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline37)
@@ -19332,7 +19345,7 @@ func tir_lower__place(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_inte
 		var inline24 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x8)
 		var inline25 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x8)
 		var inline26 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x8)
-		var inline27 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x8)
+		var inline27 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x8)
 		var inline28 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline27)
 		var inline29 tir_Expression = tir_lower__expr__kind(ids__0, x8)
 		var inline30 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline29)
@@ -19388,11 +19401,11 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 		var x1 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp1._1
 		var x2 *_goml_ffi_import_cmd_f_internal_f_obj_hb284bb36570adc5ca09c4368292002d0.LSym = mtmp1._2
 		var x3 bool = mtmp1._3
-		var struct_literal_field__10290__0 tir_Expr
+		var struct_literal_field__5879__0 tir_Expr
 		var inline3 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x0)
 		var inline4 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x0)
 		var inline5 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x0)
-		var inline6 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x0)
+		var inline6 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x0)
 		var inline7 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline6)
 		var inline8 tir_Expression = tir_lower__expr__kind(ids__0, x0)
 		var inline9 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline8)
@@ -19403,7 +19416,7 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 			init:   inline7,
 			kind:   inline9,
 		}
-		struct_literal_field__10290__0 = inline10
+		struct_literal_field__5879__0 = inline10
 		var t1 tir__goml_m_Option____tir_p_Expr
 		var inline0 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h865a25501f5e88e91679cee10da4c9b2(x1)
 		if inline0 {
@@ -19415,16 +19428,16 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 			}
 			t1 = inline2
 		}
-		var struct_literal_field__10332__0 tir_AssertionKind = tir_Static{
+		var struct_literal_field__5921__0 tir_AssertionKind = tir_Static{
 			_0: t1,
 			_1: x2,
 			_2: x3,
 		}
 		var t2 tir_Assertion = tir_Assertion{
 			pos:    pos__0,
-			value:  struct_literal_field__10290__0,
+			value:  struct_literal_field__5879__0,
 			target: target__0,
-			kind:   struct_literal_field__10332__0,
+			kind:   struct_literal_field__5921__0,
 		}
 		return t2
 	case "DOTTYPE2":
@@ -19433,11 +19446,11 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 		var x5 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp2._1
 		var x6 *_goml_ffi_import_cmd_f_internal_f_obj_hb284bb36570adc5ca09c4368292002d0.LSym = mtmp2._2
 		var x7 bool = mtmp2._3
-		var struct_literal_field__10290__0 tir_Expr
+		var struct_literal_field__5879__0 tir_Expr
 		var inline14 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(x4)
 		var inline15 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(x4)
 		var inline16 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(x4)
-		var inline17 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(x4)
+		var inline17 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(x4)
 		var inline18 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline17)
 		var inline19 tir_Expression = tir_lower__expr__kind(ids__0, x4)
 		var inline20 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline19)
@@ -19448,7 +19461,7 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 			init:   inline18,
 			kind:   inline20,
 		}
-		struct_literal_field__10290__0 = inline21
+		struct_literal_field__5879__0 = inline21
 		var t3 tir__goml_m_Option____tir_p_Expr
 		var inline11 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h865a25501f5e88e91679cee10da4c9b2(x5)
 		if inline11 {
@@ -19460,16 +19473,16 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 			}
 			t3 = inline13
 		}
-		var struct_literal_field__10332__0 tir_AssertionKind = tir_Static{
+		var struct_literal_field__5921__0 tir_AssertionKind = tir_Static{
 			_0: t3,
 			_1: x6,
 			_2: x7,
 		}
 		var t4 tir_Assertion = tir_Assertion{
 			pos:    pos__0,
-			value:  struct_literal_field__10290__0,
+			value:  struct_literal_field__5879__0,
 			target: target__0,
-			kind:   struct_literal_field__10332__0,
+			kind:   struct_literal_field__5921__0,
 		}
 		return t4
 	default:
@@ -19478,7 +19491,7 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 		var x9 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._1
 		var x10 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._2
 		var x11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp3._3
-		var struct_literal_field__10578__0 tir_Expr = tir_lower__expr(ids__0, x8)
+		var struct_literal_field__6167__0 tir_Expr = tir_lower__expr(ids__0, x8)
 		var t5 tir__goml_m_Option____tir_p_Expr
 		var inline28 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h865a25501f5e88e91679cee10da4c9b2(x9)
 		if inline28 {
@@ -19512,16 +19525,16 @@ func tir_lower__assertion(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f_
 			}
 			t7 = inline24
 		}
-		var struct_literal_field__10620__0 tir_AssertionKind = tir_Dynamic{
+		var struct_literal_field__6209__0 tir_AssertionKind = tir_Dynamic{
 			_0: t5,
 			_1: t6,
 			_2: t7,
 		}
 		var t8 tir_Assertion = tir_Assertion{
 			pos:    pos__0,
-			value:  struct_literal_field__10578__0,
+			value:  struct_literal_field__6167__0,
 			target: target__0,
-			kind:   struct_literal_field__10620__0,
+			kind:   struct_literal_field__6209__0,
 		}
 		return t8
 	}
@@ -22687,27 +22700,29 @@ func tir_arg__emitter(b__0 *TypedBuilder, args__0 *tir__goml_vec__goml_m_tir_p_E
 	return inline0
 }
 
-func tir_lower__list(ids__0 *ASTIDs, nodes__0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) *tir__goml_vec__goml_m_tir_p_Expr {
-	var t0 int
-	var inline10 int = len(nodes__0)
-	t0 = inline10
+func tir_lower__list(ids__0 *ASTIDs, nodes__0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes) *tir__goml_vec__goml_m_tir_p_Expr {
+	var t0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(nodes__0))
+	var t1 int
+	var inline10 int = len(t0)
+	t1 = inline10
 	var args__0 *tir__goml_vec__goml_m_tir_p_Expr
-	var inline9 *tir__goml_vec__goml_m_tir_p_Expr = tir_vec_with_capacity___goml_m_Vec__9tir_p_Expr(t0)
+	var inline9 *tir__goml_vec__goml_m_tir_p_Expr = tir_vec_with_capacity___goml_m_Vec__9tir_p_Expr(t1)
 	args__0 = inline9
-	var for_limit0 int = len(nodes__0)
+	var for_source0 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node(_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes(nodes__0))
+	var for_limit0 int = len(for_source0)
 	var for_index0 int = 0
 Loop_loop0:
 	for {
-		var t1 bool = for_index0 < for_limit0
-		if t1 {
-			var for_item0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = nodes__0[for_index0]
-			var t2 int = for_index0 + 1
-			for_index0 = t2
-			var t3 tir_Expr
+		var t2 bool = for_index0 < for_limit0
+		if t2 {
+			var for_item0 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = for_source0[for_index0]
+			var t3 int = for_index0 + 1
+			for_index0 = t3
+			var t4 tir_Expr
 			var inline1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(for_item0)
 			var inline2 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(for_item0)
 			var inline3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(for_item0)
-			var inline4 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(for_item0)
+			var inline4 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(for_item0)
 			var inline5 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline4)
 			var inline6 tir_Expression = tir_lower__expr__kind(ids__0, for_item0)
 			var inline7 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline6)
@@ -22718,8 +22733,8 @@ Loop_loop0:
 				init:   inline5,
 				kind:   inline7,
 			}
-			t3 = inline8
-			tir_vec_push___goml_m_Vec__9tir_p_Expr(args__0, t3)
+			t4 = inline8
+			tir_vec_push___goml_m_Vec__9tir_p_Expr(args__0, t4)
 			continue
 		} else {
 			break Loop_loop0
@@ -22780,7 +22795,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline0 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t14)
 		var inline1 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t14)
 		var inline2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t14)
-		var inline3 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t14)
+		var inline3 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t14)
 		var inline4 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline3)
 		var inline5 tir_Expression = tir_lower__expr__kind(ids__0, t14)
 		var inline6 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline5)
@@ -22831,7 +22846,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline8 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t23)
 		var inline9 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t23)
 		var inline10 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t23)
-		var inline11 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t23)
+		var inline11 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t23)
 		var inline12 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline11)
 		var inline13 tir_Expression = tir_lower__expr__kind(ids__0, t23)
 		var inline14 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline13)
@@ -22854,7 +22869,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline16 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t26)
 		var inline17 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t26)
 		var inline18 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t26)
-		var inline19 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t26)
+		var inline19 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t26)
 		var inline20 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline19)
 		var inline21 tir_Expression = tir_lower__expr__kind(ids__0, t26)
 		var inline22 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline21)
@@ -22877,7 +22892,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline24 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t29)
 		var inline25 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t29)
 		var inline26 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t29)
-		var inline27 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t29)
+		var inline27 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t29)
 		var inline28 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline27)
 		var inline29 tir_Expression = tir_lower__expr__kind(ids__0, t29)
 		var inline30 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline29)
@@ -22900,7 +22915,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		var inline32 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = tir__goml_ffi_method_Pos_x00__o_go_l_cm__r__t_XPos_h0dd3d7fdc4613616db8cffaaf8aaa0e4(t32)
 		var inline33 bool = tir__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_he6f693ec48679f75878af6e5fb013827(t32)
 		var inline34 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = tir__goml_ffi_method_Type_x00__o_go_l_c__t_Type_r__hbe692b90b9ce1924f868015a172c6b40(t32)
-		var inline35 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__hcae4730081d659396154196d376e155b(t32)
+		var inline35 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_method_Init_x00__o_go_l_c_r__t_Nodes_h8d58cd0edb4c2bff9437b228cee1ddd8(t32)
 		var inline36 *tir__goml_vec__goml_m_tir_p_Stmt = tir_lower__block(ids__0, inline35)
 		var inline37 tir_Expression = tir_lower__expr__kind(ids__0, t32)
 		var inline38 *tir_ref__goml_m_tir_p_Expression_x = tir__goml_m_inherent_i_Ref_i_Ref_l_T_r__i_new____T__tir_p_Expression(inline37)
@@ -23445,11 +23460,11 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t194
 	case "APPEND":
-		var mtmp31 tir_Tuple4_80_goml_go_type_Go__27c_h79456871c4380607467663da4f9d0912_84459f0438b70d7 = tir__goml_ffi_method_AppendParts_x00__o_Node_r__q__h535d337bb8078d9c343126ed904a4090(ids__0, n__0)
+		var mtmp31 tir_Tuple4_80_goml_go_type_Go__27c_h11791c69078c22308bbfc066dbdd9add_bf7b9370f332a28 = tir__goml_ffi_method_AppendParts_x00__o_t_Nodes_q__h7dc20c5648700cfea1ab189a20c20bb0(ids__0, n__0)
 		var x78 AppendInfo = mtmp31._0
 		var x79 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp31._1
 		var x80 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp31._2
-		var x81 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = mtmp31._3
+		var x81 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = mtmp31._3
 		var t195 tir_Expr = tir_lower__expr(ids__0, x79)
 		var t196 tir_Expr = tir_lower__expr(ids__0, x80)
 		var t197 *tir__goml_vec__goml_m_tir_p_Expr = tir_lower__list(ids__0, x81)
@@ -23479,7 +23494,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t203
 	case "MIN":
-		var t204 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(n__0)
+		var t204 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(n__0)
 		var t205 *tir__goml_vec__goml_m_tir_p_Expr = tir_lower__list(ids__0, t204)
 		var t206 tir_Expression = tir_MinMax{
 			_0: operator__0,
@@ -23487,7 +23502,7 @@ func tir_lower__expr__kind(ids__0 *ASTIDs, n__0 _goml_ffi_import_cmd_f_compile_f
 		}
 		return t206
 	case "MAX":
-		var t207 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node = tir__goml_ffi_cmd_f_compile_f_interna_r__t_Node_r__h5974d6fc4783bc257dea4795cd439d81(n__0)
+		var t207 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes = tir__goml_ffi_cmd_f_compile_f_interna_r_r__t_Nodes_hd5befc9ad081904d1a1d63e681ac2690(n__0)
 		var t208 *tir__goml_vec__goml_m_tir_p_Expr = tir_lower__list(ids__0, t207)
 		var t209 tir_Expression = tir_MinMax{
 			_0: operator__0,
@@ -26113,7 +26128,7 @@ func emitTypedFunction(arg0 *TypedBuilder, arg1 tir_Function, arg2 *_goml_ffi_im
 	tir_emit__function(arg0, arg1, arg2)
 }
 
-func lowerTypedFunction(arg0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, arg1 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, arg2 []_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Node) tir_Function {
+func lowerTypedFunction(arg0 *_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, arg1 []*_goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Name, arg2 _goml_ffi_import_cmd_f_compile_f_internal_f_ir_hc93f4a88b7032f992e5e038066a43ac0.Nodes) tir_Function {
 	return tir_from__ast(arg0, arg1, arg2)
 }
 

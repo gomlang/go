@@ -2,50 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ir", "Name")]
-extern type GoName;
-
-#[go_type("cmd/compile/internal/ssagen", "StorageInfo")]
-extern type StorageInfo;
-
-#[go_type("cmd/compile/internal/ssagen", "AppendInfo")]
-extern type AppendInfo;
-
-#[go_type("cmd/compile/internal/ir", "Op")]
-extern type Op;
-
-#[go_type("cmd/compile/internal/types", "Type")]
-extern type GoType;
-
-#[go_type("cmd/compile/internal/types", "Sym")]
-extern type Symbol;
-
-#[go_type("cmd/internal/src", "XPos")]
-extern type Pos;
-
-#[go_type("cmd/internal/obj", "LSym")]
-extern type LinkSymbol;
-
-#[go_type("go/constant", "Value")]
-extern type Constant;
-
-#[go_type("cmd/compile/internal/ssagen", "Storage")]
-extern type Storage;
-
-#[go_type("cmd/compile/internal/ssagen", "WriteFlags")]
-extern type WriteFlags;
-
-#[go_type("cmd/compile/internal/ssagen", "ValueID")]
-extern type ValueID;
-
-type Name = ffi::Ptr[GoName];
-
-type Ty = ffi::Ptr[GoType];
-
-type Label = ffi::Ptr[Symbol];
-
-type Link = ffi::Ptr[LinkSymbol];
-
 type Block = Vec[Stmt];
 
 struct Function {

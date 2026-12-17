@@ -2,145 +2,8 @@ package tir;
 
 use std::ffi;
 
-#[go_type("cmd/compile/internal/ir", "Node")]
-extern type Node;
-
-#[go_method("Op")]
-extern fn op(n: Node) -> Op;
-
-#[go_method("String")]
-extern fn op_name(op: Op) -> string;
-
-#[go_method("Pos")]
-extern fn position(n: Node) -> Pos;
-
-#[go_method("Type")]
-extern fn type_of(n: Node) -> Ty;
-
-#[go_method("Type")]
-extern fn name_type(n: Name) -> Ty;
-
-#[go_method("Name")]
-extern fn as_name(n: Node) -> Name;
-
-#[go_method("Val")]
-extern fn literal(n: Node) -> Constant;
-
-#[go_local_ffi("cmd/compile/internal/ssagen", "typedInitializers")]
-extern fn initializers(n: Node) -> Slice[Node];
-
-#[go_ffi("cmd/compile/internal/ir", "HasUniquePos")]
-extern fn unique_position(n: Node) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedList")]
-extern fn list(n: Node) -> Slice[Node];
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedAssignment")]
-extern fn assignment(n: Node) -> (Node, Node, WriteFlags);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedPair")]
-extern fn pair(n: Node) -> (Node, Node, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedIf")]
-extern fn if_parts(n: Node) -> (Node, Slice[Node], Slice[Node], i8);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedLoop")]
-extern fn loop_parts(n: Node) -> (Label, Node, Slice[Node], Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedDecl")]
-extern fn declaration(n: Node) -> Name;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedLabel")]
-extern fn label_of(n: Node) -> Label;
-
-#[go_ffi("cmd/compile/internal/ssagen", "CompiledCases")]
-extern fn cases(n: Node) -> (Label, Slice[Node]);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedOperand")]
-extern fn operand(n: Node) -> Node;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedOperands")]
-extern fn operands(n: Node) -> (Node, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedMissing")]
-extern fn missing(n: Node) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedCall")]
-extern fn call_parts(n: Node) -> (Ty, Node, Slice[Node], bool, bool, i64, Label);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedAsync")]
-extern fn async_parts(n: Node) -> (Node, bool, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedNumber")]
-extern fn number(n: Node) -> i64;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedTable")]
-extern fn jump_table(n: Node) -> (Node, Slice[Constant], Slice[Label]);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSwitch")]
-extern fn interface_switch(n: Node) -> (Node, Node, Name, Name, Link);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedStorage")]
-extern fn storage(n: Node) -> Storage;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedGlobal")]
-extern fn global_parts(n: Node) -> (Link, i64);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedField")]
-extern fn field_parts(n: Node) -> (Node, isize, i64);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedBounded")]
-extern fn bounded(n: Node) -> bool;
-
-#[go_type("cmd/compile/internal/ssagen", "ASTIDs")]
-extern type ASTIDs;
-
-type Frontend = ffi::Ptr[ASTIDs];
-
-#[go_ffi("cmd/compile/internal/ssagen", "NewASTIDs")]
-extern fn new_ids() -> Frontend;
-
-#[go_method("FreshValue")]
-extern fn fresh_value(ids: Frontend) -> ValueID;
-
-#[go_method("StorageInfo")]
-extern fn storage_info(ids: Frontend, n: Node) -> StorageInfo;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedConversion")]
-extern fn conversion(n: Node) -> (Node, Node, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedAssertion")]
-extern fn assertion(n: Node) -> (Node, Node, Link, bool);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedDynamicAssertion")]
-extern fn dynamic_assertion(n: Node) -> (Node, Node, Node, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedSlice")]
-extern fn slicing(n: Node) -> (Node, Node, Node, Node, bool);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedHeader")]
-extern fn header(n: Node) -> (Node, Node, Node);
-
-#[go_method("AppendParts")]
-extern fn append_parts(ids: Frontend, n: Node) -> (AppendInfo, Node, Node, Slice[Node]);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedMove")]
-extern fn move_parts(n: Node) -> (bool, Node, Node);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedZero")]
-extern fn check_zero(n: Node) -> ();
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedUnsupported")]
-extern fn unsupported(n: Node, context: string) -> ();
-
-#[go_method("NonNil")]
-extern fn non_nil(n: Node) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedKeepAlive")]
-extern fn keep_alive(n: Node) -> Slice[Name];
-
 #[go_local("lowerTypedFunction")]
-fn from_ast(name: Name, locals: Slice[Name], nodes: Slice[Node]) -> Function {
+fn from_ast(name: Name, locals: Slice[Name], nodes: Nodes) -> Function {
     let ids = new_ids();
     let body = lower_block(ids, nodes);
     let children: Vec[LocalFunction] = Vec::new();
@@ -154,7 +17,7 @@ fn from_ast(name: Name, locals: Slice[Name], nodes: Slice[Node]) -> Function {
     f
 }
 
-fn lower_block(ids: Frontend, nodes: Slice[Node]) -> Block {
+fn lower_block(ids: Frontend, nodes: Nodes) -> Block {
     let block: Block = Vec::with_capacity(nodes.len());
     for n in nodes {
         block.push(lower_stmt(ids, n));
@@ -165,7 +28,7 @@ fn lower_block(ids: Frontend, nodes: Slice[Node]) -> Block {
 fn lower_stmt(ids: Frontend, n: Node) -> Stmt {
     Stmt {
         pos: position(n),
-        init: lower_block(ids, initializers(n)),
+        init: lower_block(ids, n.Init()),
         kind: Ref::new(lower_stmt_kind(ids, n)),
     }
 }
@@ -250,7 +113,7 @@ fn optional(ids: Frontend, n: Node) -> Option[Expr] {
     }
 }
 
-fn lower_list(ids: Frontend, nodes: Slice[Node]) -> Vec[Expr] {
+fn lower_list(ids: Frontend, nodes: Nodes) -> Vec[Expr] {
     let args: Vec[Expr] = Vec::with_capacity(nodes.len());
     for arg in nodes {
         args.push(lower_expr(ids, arg));
@@ -338,7 +201,7 @@ fn lower_expr(ids: Frontend, n: Node) -> Expr {
         pos: position(n),
         unique: unique_position(n),
         ty: type_of(n),
-        init: lower_block(ids, initializers(n)),
+        init: lower_block(ids, n.Init()),
         kind: Ref::new(lower_expr_kind(ids, n)),
     }
 }
@@ -447,18 +310,6 @@ fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
         },
     }
 }
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedChildren")]
-extern fn local_children(owner: Name) -> Slice[Name];
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedChildBody")]
-extern fn child_body(code: Name) -> (Slice[Name], Slice[Name], Slice[Node]);
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedScalarLocal")]
-extern fn scalar_local(n: Name) -> bool;
-
-#[go_method("Byval")]
-extern fn captured_by_value(n: Name) -> bool;
 
 fn scalar_type(t: Ty) -> bool {
     is_integer(t) || is_boolean(t)

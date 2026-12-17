@@ -2,9 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_ffi("cmd/compile/internal/ssagen", "TypedRuntimeName")]
-extern fn runtime_name(n: Name) -> string;
-
 fn runtime_call(c: Call) -> string {
     match c.callee {
         Direct(n) if c.info.keep_alive.len() == 0 => runtime_name(n),

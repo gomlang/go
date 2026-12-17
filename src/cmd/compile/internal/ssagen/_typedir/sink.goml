@@ -1,10 +1,5 @@
 package tir;
 
-use std::ffi;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedCanSink")]
-extern fn can_sink() -> bool;
-
 // These definitions are private until a later statement uses them.
 // A composite literal also defines a temporary in the assignment's init.
 

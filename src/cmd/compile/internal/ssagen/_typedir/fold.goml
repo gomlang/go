@@ -1,32 +1,5 @@
 package tir;
 
-#[go_method("IsUnsigned")]
-extern fn is_unsigned(t: Ty) -> bool;
-
-#[go_method("IsPtr")]
-extern fn is_pointer(t: Ty) -> bool;
-
-#[go_method("SameFileAndLine")]
-extern fn same_line(a: Pos, b: Pos) -> bool;
-
-#[go_method("Size")]
-extern fn type_size(t: Ty) -> i64;
-
-#[go_ffi("cmd/compile/internal/ir", "IntVal")]
-extern fn int_value(t: Ty, c: Constant) -> i64;
-
-#[go_ffi("go/constant", "MakeInt64")]
-extern fn signed_constant(x: i64) -> Constant;
-
-#[go_ffi("go/constant", "MakeUint64")]
-extern fn unsigned_constant(x: u64) -> Constant;
-
-#[go_ffi("go/constant", "MakeBool")]
-extern fn make_bool(x: bool) -> Constant;
-
-#[go_ffi("go/constant", "BoolVal")]
-extern fn bool_value(c: Constant) -> bool;
-
 // IntVal preserves all 64 bits of unsigned values. Narrow the result of
 // each operation to its target Go type before folding its parent.
 
@@ -99,9 +72,6 @@ fn fold_int(opcode: string, t: Ty, a: i64, b: i64, rhs: Ty) -> Option[Constant] 
     };
     Some(integer(t, value))
 }
-
-#[go_ffi("go/constant", "StringVal")]
-extern fn string_value(c: Constant) -> string;
 
 // The enclosing expression retains its initializer. Never discard a
 // child's initializer or move a possible panic to a different line.

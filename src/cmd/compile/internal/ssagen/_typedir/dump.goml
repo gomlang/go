@@ -2,26 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_type("bytes", "Buffer")]
-extern type Buffer;
-
-type Output = ffi::Ptr[Buffer];
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedLine")]
-extern fn line(out: Output, depth: isize, text: string) -> ();
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedName")]
-extern fn name(n: Name) -> string;
-
-#[go_method("String")]
-extern fn type_name(t: Ty) -> string;
-
-#[go_method("String")]
-extern fn const_text(c: Constant) -> string;
-
-#[go_method("String")]
-extern fn label_name(label: Label) -> string;
-
 fn operand_name(e: Expr) -> string {
     match e.kind.get() {
         Load(p) => match p.kind {

@@ -370,20 +370,24 @@ and checkptr checks.
 
 The checked-in [generated Go file](../typedir_generated.go) lets the Go
 toolchain bootstrap without GoML. To edit the passes, use a GoML build
-supporting in-package exports and run these commands from the Go tree root.
+supporting in-package exports and binding generation. Run these commands
+from the Go tree root.
 
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
-(cd src/cmd/compile/internal/ssagen/_typedir && goml fmt && goml check --verify-go)
 ./bin/go generate cmd/compile/internal/ssagen
+goml bind-go --project src/cmd/compile/internal/ssagen/_typedir --in-package --check
+(cd src/cmd/compile/internal/ssagen/_typedir && goml fmt --check && goml check --verify-go)
 ./bin/go install cmd/compile
 ./bin/go test -count=1 -run '^TestTypedIR' cmd/compile/internal/ssagen cmd/compile/internal/test
 ./bin/go build -a -gcflags=all=-d=typedir=1,ssa/check/on std cmd/compile
 ```
 
-The `go generate` directive invokes `goml export-go --in-package _typedir`.
-The [manifest](goml.toml) selects the host package. The four `go_local`
+The [manifest](goml.toml) selects the host package and Go declarations.
+`go generate` runs `goml bind-go` to refresh [bindings_generated.goml](bindings_generated.goml)
+before `goml export-go`. The frontend uses the named `ir.Nodes` slice for
+node lists, including the result of `Node.Init()`. The four `go_local`
 entry points pass the internal function representation between lowering,
 simplification and emission within that package. Regenerate all entries
 together and keep the output file with its ownership manifest.

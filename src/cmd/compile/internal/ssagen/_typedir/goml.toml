@@ -7,3 +7,356 @@ import-path = "cmd/compile/internal/ssagen"
 package = "ssagen"
 directory = ".."
 output = "typedir_generated.go"
+
+[bindings.bytes]
+package = "bytes"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.bytes.Buffer]
+name = "Buffer"
+pointer-alias = "Output"
+
+[bindings.ir]
+package = "cmd/compile/internal/ir"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.ir.Name]
+name = "GoName"
+pointer-alias = "Name"
+
+[bindings.ir.Node]
+name = "Node"
+
+[bindings.ir.Nodes]
+name = "Nodes"
+
+[bindings.ir.Op]
+name = "Op"
+
+[bindings.ir.Name.methods]
+AutoTemp = "auto_temp"
+Byval = "captured_by_value"
+InlFormal = "inline_formal"
+Pos = "name_position"
+Type = "name_type"
+
+[bindings.ir.Node.methods]
+Init = ""
+Name = "as_name"
+NonNil = "non_nil"
+Op = "op"
+Pos = "position"
+Type = "type_of"
+Val = "literal"
+
+[bindings.ir.Op.methods]
+String = "op_name"
+
+[bindings.ir.functions]
+HasUniquePos = "unique_position"
+IntVal = "int_value"
+
+[bindings.ssa]
+package = "cmd/compile/internal/ssa"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.ssa.Block]
+name = "SSABlock"
+pointer-alias = "Target"
+
+[bindings.ssa.Value]
+name = "SSAValue"
+pointer-alias = "Value"
+
+[bindings.ssa.functions]
+CanSSA = "can_ssa"
+
+[bindings.ssagen]
+package = "cmd/compile/internal/ssagen"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.ssagen.ASTIDs]
+name = "ASTIDs"
+pointer-alias = "Frontend"
+
+[bindings.ssagen.AppendInfo]
+name = "AppendInfo"
+
+[bindings.ssagen.BranchTargets]
+name = "Targets"
+
+[bindings.ssagen.CallOperands]
+name = "GoOperands"
+pointer-alias = "Operands"
+
+[bindings.ssagen.Storage]
+name = "Storage"
+
+[bindings.ssagen.StorageInfo]
+name = "StorageInfo"
+
+[bindings.ssagen.TypedBuilder]
+name = "Builder"
+pointer-alias = "Backend"
+
+[bindings.ssagen.TypedObject]
+name = "GoObject"
+pointer-alias = "ObjectPlan"
+
+[bindings.ssagen.ValueID]
+name = "ValueID"
+
+[bindings.ssagen.WriteFlags]
+name = "WriteFlags"
+
+[bindings.ssagen.ASTIDs.methods]
+AppendParts = "append_parts"
+FreshValue = "fresh_value"
+StorageInfo = "storage_info"
+
+[bindings.ssagen.Storage.methods]
+Addressable = "addressable"
+
+[bindings.ssagen.TypedBuilder.methods]
+Append = "append_values"
+ArrayPointer = "array_pointer"
+AssertionAddress = "assertion_address"
+Backedge = "backedge"
+BeforeStore = "before_store"
+Binary = "binary"
+Branch = "branch"
+Builtin = "builtin"
+Call = "call"
+CallerSP = "caller_sp"
+CheckAlignment = "check_alignment"
+CheckNil = "check_nil"
+CheckPtrEnabled = "check_ptr_enabled"
+CheckedPointer = "checked_pointer"
+CodePointer = "code_pointer"
+Convert = "convert"
+ConvertedAddress = "converted_address"
+Declare = "declare"
+Defer = "defer_call"
+DynamicAssertion = "dynamic_assert"
+EndCases = "end_cases"
+Enter = "enter"
+GetG = "get_g"
+GlobalAddress = "global_address"
+IndexAddress = "index_address"
+IndexArray = "index_array"
+IndexByte = "index_byte"
+IndexLiteral = "index_literal"
+IndexString = "index_string"
+IndexStringConst = "index_string_const"
+InlineMark = "inline_mark"
+InterfaceData = "interface_data"
+InterfaceSwitch = "emit_switch"
+Intrinsic = "intrinsic"
+Invoke = "invoke"
+Itab = "itab_of"
+Jump = "jump"
+JumpTable = "emit_table"
+JumpTo = "jump_to"
+Leave = "leave"
+Literal = "emit_literal"
+Live = "live"
+Load = "load"
+LocalAddress = "local_address"
+LoopPos = "loop_pos"
+MakeInterface = "make_interface"
+Mark = "mark"
+MinMax = "min_max"
+MoveSlice = "move_slice"
+NewBlock = "new_block"
+NewObject = "new_object"
+NilValue = "nil_value"
+Offset = "offset_ptr"
+Pop = "pop"
+Promoted = "promoted"
+Push = "push"
+Read = "read"
+ReflectType = "reflect_type"
+Result = "call_result"
+Return = "emit_return"
+SelectField = "select_field"
+SelectPair = "select_pair"
+SetTemp = "set_temp"
+Slice = "slice_parts"
+SliceHeader = "slice_header"
+SlicePointer = "slice_pointer"
+Spawn = "spawn"
+SplitCount = "split_count"
+SplitField = "split_field"
+Start = "start"
+StaticAssertion = "static_assert"
+Store = "store"
+StoreName = "store_name"
+StringHeader = "string_header"
+TailCall = "tail_call"
+Temp = "temp"
+TempBytes = "temp_bytes"
+TempString = "temp_string"
+Unary = "unary"
+UnreachableAddress = "unreachable_address"
+UnsafeAdd = "unsafe_add"
+UpdateElement = "update_element"
+UpdateField = "update_field"
+Zero = "zero"
+
+[bindings.ssagen.TypedObject.methods]
+AtUse = "at_use"
+Body = "object_body"
+Counts = "object_counts"
+FieldType = "field_type"
+Materialize = "materialize"
+ObjectType = "object_type"
+OwnField = "own_field"
+PlainLocal = "plain_local"
+StartFields = "start_fields"
+UseField = "use_field"
+UseInfo = "use_info"
+
+[bindings.ssagen.ValueID.methods]
+Number = "id_number"
+
+[bindings.ssagen.WriteFlags.methods]
+ByAddress = "by_address"
+InPlace = "in_place"
+ValueType = "value_type"
+
+[bindings.ssagen.functions]
+CompiledCases = "cases"
+NewASTIDs = "new_ids"
+TypedAssertion = "assertion"
+TypedAssignment = "assignment"
+TypedAsync = "async_parts"
+TypedBlank = "blank"
+TypedBounded = "bounded"
+TypedCall = "call_parts"
+TypedCanSink = "can_sink"
+TypedChildBody = "child_body"
+TypedChildren = "local_children"
+TypedConversion = "conversion"
+TypedDecl = "declaration"
+TypedDynamicAssertion = "dynamic_assertion"
+TypedEmptyStorage = "empty_storage"
+TypedField = "field_parts"
+TypedFunctionType = "function_type"
+TypedGlobal = "global_parts"
+TypedHeader = "header"
+TypedIf = "if_parts"
+TypedInvalid = "invalid"
+TypedKeepAlive = "keep_alive"
+TypedLabel = "label_of"
+TypedLine = "line"
+TypedList = "list"
+TypedLocal = "local_variable"
+TypedLoop = "loop_parts"
+TypedMissing = "missing"
+TypedMove = "move_parts"
+TypedName = "name"
+TypedNumber = "number"
+TypedOperand = "operand"
+TypedOperands = "operands"
+TypedOperandsForCall = "call_operands"
+TypedPair = "pair"
+TypedRuntimeName = "runtime_name"
+TypedSameLabel = "same_label"
+TypedSameName = "same_name"
+TypedScalarLocal = "scalar_local"
+TypedSlice = "slicing"
+TypedSliceInput = "slice_input"
+TypedSplitName = "split_name"
+TypedStorage = "storage"
+TypedSwitch = "interface_switch"
+TypedTable = "jump_table"
+TypedUnsupported = "unsupported"
+TypedWrite = "write_flags"
+TypedZero = "check_zero"
+
+[bindings.types]
+package = "cmd/compile/internal/types"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.types.Sym]
+name = "Symbol"
+pointer-alias = "Label"
+
+[bindings.types.Type]
+name = "GoType"
+pointer-alias = "Ty"
+
+[bindings.types.Sym.methods]
+String = "label_name"
+
+[bindings.types.Type.methods]
+Elem = "element_type"
+IsArray = "is_array"
+IsBoolean = "is_boolean"
+IsEmptyInterface = "empty_interface"
+IsInteger = "is_integer"
+IsInterface = "is_interface"
+IsPtr = "is_pointer"
+IsScalar = "is_scalar"
+IsSlice = "is_slice"
+IsString = "is_string"
+IsUnsigned = "is_unsigned"
+NumFields = "num_fields"
+NumParams = "num_params"
+NumRecvs = "num_recvs"
+Size = "type_size"
+String = "type_name"
+
+[bindings.types.functions]
+Identical = "identical"
+
+[bindings.obj]
+package = "cmd/internal/obj"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.obj.LSym]
+name = "LinkSymbol"
+pointer-alias = "Link"
+
+[bindings.src]
+package = "cmd/internal/src"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.src.XPos]
+name = "Pos"
+
+[bindings.src.XPos.methods]
+SameFileAndLine = "same_line"
+
+[bindings.constant]
+package = "go/constant"
+output = "bindings_generated.goml"
+slice = "Slice"
+string = "string"
+
+[bindings.constant.Value]
+name = "Constant"
+
+[bindings.constant.Value.methods]
+String = "const_text"
+
+[bindings.constant.functions]
+BoolVal = "bool_value"
+MakeBool = "make_bool"
+MakeInt64 = "signed_constant"
+MakeUint64 = "unsigned_constant"
+StringVal = "string_value"

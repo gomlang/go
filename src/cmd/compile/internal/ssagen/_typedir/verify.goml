@@ -2,30 +2,6 @@ package tir;
 
 use std::ffi;
 
-#[go_method("IsBoolean")]
-extern fn is_boolean(t: Ty) -> bool;
-
-#[go_method("IsInteger")]
-extern fn is_integer(t: Ty) -> bool;
-
-#[go_method("NumRecvs")]
-extern fn num_recvs(t: Ty) -> isize;
-
-#[go_method("NumParams")]
-extern fn num_params(t: Ty) -> isize;
-
-#[go_method("Pos")]
-extern fn name_position(n: Name) -> Pos;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedFunctionType")]
-extern fn function_type(t: Ty) -> bool;
-
-#[go_ffi("cmd/compile/internal/ssagen", "TypedBlank")]
-extern fn blank(n: Name) -> bool;
-
-#[go_ffi("cmd/compile/internal/types", "Identical")]
-extern fn identical(t: Ty, u: Ty) -> bool;
-
 fn require(pos: Pos, ok: bool, reason: string) -> () {
     if !ok {
         invalid(pos, reason);

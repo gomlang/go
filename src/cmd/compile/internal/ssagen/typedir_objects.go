@@ -214,7 +214,7 @@ func (o *TypedObject) UseInfo(i int) (ir.Op, int, *types.Type) {
 	return u.parent.Op(), -1, nil
 }
 
-func (o *TypedObject) Body() []ir.Node { return o.fn.Body }
+func (o *TypedObject) Body() ir.Nodes { return o.fn.Body }
 
 func (o *TypedObject) AtUse(site int, n ir.Node) bool { return o.uses[site].parent == n }
 
