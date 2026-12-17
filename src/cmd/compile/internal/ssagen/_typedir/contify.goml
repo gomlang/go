@@ -1,0 +1,390 @@
+package main;
+
+use std::ffi;
+
+// Contification for local Go closures. All references must be calls with
+// the same return context. Match the complete walked construction before
+// replacing the environment by a snapshot of its by-value captures.
+
+fn closure_field(s: Stmt, ptr: Name, index: isize) -> Option[Expr] {
+    let Block(xs) = s.kind.get() else {
+        return None
+    };
+    if !s.init.is_empty() || xs.len() != 1 || !xs[0].init.is_empty() {
+        return None
+    }
+    let Store(p, Some(rhs), _) = xs[0].kind.get() else {
+        return None
+    };
+    let Field(base, i, _) = p.kind else {
+        return None
+    };
+    let Load(obj) = base.kind.get() else {
+        return None
+    };
+    let Indirect(addr, _) = obj.kind else {
+        return None
+    };
+    if i != index || !base.init.is_empty() || !reads(addr, ptr) || !rhs.init.is_empty() {
+        return None
+    }
+    Some(rhs)
+}
+
+fn closure_snapshot(s: Stmt, f: Name, child: LocalFunction, uses: Uses) -> Option[Block] {
+    let (dest, rhs) = stored(s)?;
+    let xs = s.init;
+    if !same_name(dest, f) || !rhs.init.is_empty() || xs.len() != 3 + child.captures.len() {
+        return None
+    }
+    let Convert(conv) = rhs.kind.get() else {
+        return None
+    };
+    if !conv.nop || conv.elem_type.is_some() || conv.array_elem_type.is_some() {
+        return None
+    }
+    let (ptr, addr) = stored(xs[1])?;
+    let Address(cell) = addr.kind.get() else {
+        return None
+    };
+    let storage = read_local(cell)?;
+    if !auto_temp(storage) || !auto_temp(ptr) || !zero_store(xs[0], storage)
+        || !xs[1].init.is_empty()
+        || !addr.init.is_empty()
+        || !reads(conv.value, ptr)
+        || count(uses, storage) != 2
+        || count(uses, ptr) != xs.len() {
+        return None
+    }
+    let code = closure_field(xs[2], ptr, 0)?;
+    let CodePointer(n) = code.kind.get() else {
+        return None
+    };
+    if !same_name(n, child.code) || !identical(name_type(f), name_type(n)) {
+        return None
+    }
+    let init: Block = Vec::new();
+    for i in 0..child.captures.len() {
+        let x = closure_field(xs[i + 3], ptr, i + 1)?;
+        let p = child.captures[i];
+        if read_local(x).is_none() || !identical(x.ty, p.ty) {
+            return None
+        }
+        init.push(
+            Stmt {
+                pos: x.pos,
+                init: Vec::new(),
+                kind: Ref::new(Store(p, Some(x), write_flags(false))),
+            },
+        );
+    }
+    Some(init)
+}
+
+struct TailSites {
+    callee: Name,
+    child: LocalFunction,
+    result: Ref[Option[Place]],
+    calls: Ref[isize],
+    returning: bool,
+}
+
+// walk orders a scalar return call as tmp = f(args); return tmp.
+// Neither the temporary nor the call is needed after this transformation.
+
+fn return_destination(ret: Stmt, tmp: Name) -> Option[Place] {
+    let Return(results) = ret.kind.get() else {
+        return None
+    };
+    if !auto_temp(tmp) || !ret.init.is_empty() || results.len() != 1 || !results[0].init.is_empty() {
+        return None
+    }
+    let Store(out, Some(value), _) = results[0].kind.get() else {
+        return None
+    };
+    if !reads(value, tmp) {
+        return None
+    }
+    Some(out)
+}
+
+fn tail_site(sites: TailSites, init: Block, call: Stmt, ret: Option[Stmt]) -> Option[Tail] {
+    let Store(dest, Some(e), _) = call.kind.get() else {
+        return None
+    };
+    let tmp = local_of(dest)?;
+    let Apply(c) = e.kind.get() else {
+        return None
+    };
+    let Closure(fun) = c.callee else {
+        return None
+    };
+    if !reads(fun, sites.callee) || !local_variable(tmp) || c.info.keep_alive.len() != 0
+        || c.args.len() != sites.child.params.len() {
+        return None
+    }
+    for i in 0..c.args.len() {
+        if !identical(c.args[i].ty, sites.child.params[i].ty) {
+            return None
+        }
+    }
+    let out = match ret {
+        Some(stmt) => return_destination(stmt, tmp)?,
+        None if !auto_temp(tmp) => dest,
+        _ => return None,
+    };
+    let result = local_of(out)?;
+    if !identical(out.ty, name_type(sites.child.result)) {
+        return None
+    }
+    if let Some(prev) = sites.result.get() {
+        if !same_name(local_of(prev)?, result) {
+            return None
+        }
+    }
+    sites.result.set(Some(out));
+    sites.calls.set(sites.calls.get() + 1);
+    for stmt in call.init {
+        init.push(stmt);
+    }
+    for stmt in e.init {
+        init.push(stmt);
+    }
+    Some(tail_jump(e.pos, init, 0, c.args))
+}
+
+// Only a terminal if, or an if whose true arm returns and whose false
+// arm is the remaining suffix, shares the enclosing return context.
+
+fn tail_sites(sites: TailSites, xs: Block, start: isize) -> Option[Tail] {
+    let init: Block = Vec::new();
+    for i in start..xs.len() {
+        let s = xs[i];
+        if let If(test, yes, no, likely) = s.kind.get() {
+            let a = tail_sites(sites, yes, 0)?;
+            let b = if i + 1 == xs.len() {
+                tail_sites(sites, no, 0)?
+            } else {
+                if !sites.returning || !no.is_empty() {
+                    return None
+                }
+                tail_sites(sites, xs, i + 1)?
+            };
+            for stmt in s.init {
+                init.push(stmt);
+            }
+            return Some(tail_branch(s.pos, init, test, a, b, likely))
+        }
+        if sites.returning && i + 2 == xs.len() {
+            return tail_site(sites, init, s, Some(xs[i + 1]))
+        }
+        if !sites.returning && i + 1 == xs.len() {
+            return tail_site(sites, init, s, None)
+        }
+        match s.kind.get() {
+            Declare(_) | Store(_, _, _) | Eval(_) | Invoke(_) | InlineMark(_) => init.push(s),
+            _ => return None,
+        }
+    }
+    None
+}
+
+// Translate only frame-independent scalar code. A call, a possible
+// panic or an unknown free name keeps the original function boundary.
+
+fn import_scalar(child: LocalFunction, e: Expr) -> Option[Expr] {
+    if !e.init.is_empty() || !scalar_type(e.ty) {
+        return None
+    }
+    let kind = match e.kind.get() {
+        Literal(_) => return Some(e),
+        Load(p) => Load(ffi::map_get(child.slots, local_of(p)?)?),
+        Unary(op, x) => match op_name(op) {
+            "NEG" | "BITNOT" | "NOT" => Unary(op, import_scalar(child, x)?),
+            _ => return None,
+        },
+        Convert(c) if is_integer(e.ty) && is_integer(c.value.ty) && c.elem_type.is_none()
+            && c.array_elem_type.is_none() => Convert(
+            Conversion {
+                key: c.key,
+                value: import_scalar(child, c.value)?,
+                nop: c.nop,
+                elem_type: None,
+                array_elem_type: None,
+            },
+        ),
+        Binary(op, x, y) => {
+            if !total_op(op) {
+                match op_name(op) {
+                    "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" => (),
+                    "LSH" | "RSH" if is_unsigned(y.ty) => (),
+                    "LSH" | "RSH" => {
+                        let Literal(k) = y.kind.get() else {
+                            return None
+                        };
+                        if int_value(y.ty, k) < 0 {
+                            return None
+                        }
+                    },
+                    _ => return None,
+                }
+            }
+            Binary(op, import_scalar(child, x)?, import_scalar(child, y)?)
+        },
+        _ => return None,
+    };
+    Some(Expr { pos: e.pos, unique: e.unique, ty: e.ty, init: Vec::new(), kind: Ref::new(kind) })
+}
+
+// A return in the child is a return in the parent only for tail calls.
+// For an assignment continuation, require a single final return instead.
+
+fn import_block(child: LocalFunction, xs: Block, out: Place, returning: bool, top: bool) -> Option[
+    Block,
+] {
+    let body: Block = Vec::new();
+    if top {
+        if xs.is_empty() {
+            return None
+        }
+        let Return(_) = xs[xs.len() - 1].kind.get() else {
+            return None
+        };
+    }
+    for i in 0..xs.len() {
+        let s = xs[i];
+        if !s.init.is_empty() {
+            return None
+        }
+        let kind = match s.kind.get() {
+            Declare(_) => continue,
+            Store(p, rhs, flags) => {
+                let slot = ffi::map_get(child.slots, local_of(p)?)?;
+                let value: Option[Expr] = match rhs {
+                    Some(e) if identical(e.ty, slot.ty) => Some(import_scalar(child, e)?),
+                    Some(_) => return None,
+                    None => None,
+                };
+                Store(slot, value, flags)
+            },
+            If(test, yes, no, likely) => If(
+                import_scalar(child, test)?,
+                import_block(child, yes, out, returning, false)?,
+                import_block(child, no, out, returning, false)?,
+                likely,
+            ),
+            Return(results) => {
+                if i + 1 != xs.len() || (!returning && !top) || results.len() != 1
+                    || !results[0].init.is_empty() {
+                    return None
+                }
+                let (name, x) = stored(results[0])?;
+                if !same_name(name, child.result) || !identical(x.ty, out.ty) {
+                    return None
+                }
+                let store = Store(out, Some(import_scalar(child, x)?), write_flags(false));
+                if returning {
+                    let writes: Block = Vec::new();
+                    writes.push(Stmt { pos: s.pos, init: Vec::new(), kind: Ref::new(store) });
+                    Return(writes)
+                } else {
+                    store
+                }
+            },
+            _ => return None,
+        };
+        body.push(Stmt { pos: s.pos, init: Vec::new(), kind: Ref::new(kind) });
+    }
+    Some(body)
+}
+
+// Calls at the ends of both arms can share the suffix after the if when
+// all paths write the same unaliased local. The suffix stays outside the
+// group, so its effects and the caller's result handling run only once.
+
+fn assignment_sites(sites: TailSites, s: Stmt) -> Option[Tail] {
+    if let If(test, yes, no, likely) = s.kind.get() {
+        let a = tail_sites(sites, yes, 0)?;
+        let b = tail_sites(sites, no, 0)?;
+        return Some(tail_branch(s.pos, s.init, test, a, b, likely))
+    }
+    tail_site(sites, Vec::new(), s, None)
+}
+
+fn try_contify(xs: Block, i: isize, child: LocalFunction, uses: Uses) -> Option[isize] {
+    let f = declared_local(xs[i])?;
+    let init = closure_snapshot(xs[i + 1], f, child, uses)?;
+    let mut start = i + 2;
+    let mut returning = false;
+    while start < xs.len() {
+        match xs[start].kind.get() {
+            If(_, _, no, _) => {
+                returning = no.is_empty() || start + 1 == xs.len();
+                break
+            },
+            Store(p, Some(x), _) => {
+                if let Apply(c) = x.kind.get() {
+                    if let Closure(fun) = c.callee {
+                        if reads(fun, f) {
+                            returning = auto_temp(local_of(p)?);
+                            break
+                        }
+                    }
+                }
+            },
+            _ => (),
+        }
+        start += 1;
+    }
+    if start >= xs.len() {
+        return None
+    }
+    let sites = TailSites {
+        callee: f,
+        child,
+        result: Ref::new(None),
+        calls: Ref::new(0),
+        returning,
+    };
+    let entry = if returning {
+        tail_sites(sites, xs, start)?
+    } else {
+        assignment_sites(sites, xs[start])?
+    };
+    if count(uses, f) != 1 + sites.calls.get() {
+        return None
+    }
+    let body = import_block(child, child.body, sites.result.get()?, returning, true)?;
+    let points: Vec[JoinPoint] = Vec::new();
+    points.push(JoinPoint { params: child.params, body, next: None });
+
+    // Commit only after checking the whole environment, body and use set.
+    xs[i] = empty_stmt(xs[i]);
+    xs[i + 1] = Stmt { pos: xs[i + 1].pos, init: Vec::new(), kind: Ref::new(Block(init)) };
+    xs[start] = Stmt { pos: xs[start].pos, init: Vec::new(), kind: Ref::new(Join(entry, points)) };
+    if returning {
+        xs.truncate(start + 1);
+    }
+    Some(start)
+}
+
+fn contify(f: Function) -> () {
+    if f.children.is_empty() {
+        return ()
+    }
+    let Some(uses) = name_uses(f.body) else {
+        return ()
+    };
+    let mut i = 0;
+    while i + 2 < f.body.len() {
+        if f.body[i + 1].init.len() >= 3 {
+            for child in f.children {
+                if let Some(last) = try_contify(f.body, i, child, uses) {
+                    i = last;
+                    break
+                }
+            }
+        }
+        i += 1;
+    }
+}

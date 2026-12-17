@@ -1,0 +1,291 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLOpArity")]
+extern fn expected_arity(opcode: isize) -> isize;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLOpGeneric")]
+extern fn is_generic_op(opcode: isize) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLOpAux")]
+extern fn aux_kind(opcode: isize) -> isize;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLOpEffects")]
+extern fn op_effects(opcode: isize) -> (bool, bool, bool, bool);
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLAuxDataOK")]
+extern fn aux_data_ok(opcode: isize, aux: Aux, bits: i64) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLBlockAuxDataOK")]
+extern fn block_aux_data_ok(kind: isize, aux: Aux) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLStoreType")]
+extern fn store_type(aux: Aux) -> Ty;
+
+#[go_type("cmd/compile/internal/ssa", "AuxCall")]
+extern type GoAuxCall;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLCallInfo")]
+extern fn call_info(aux: Aux) -> ffi::Ptr[GoAuxCall];
+
+// Non-SSA payloads such as symbols and ABI descriptions retain their
+// original identities. Keep the exact encoding for unprojected operations.
+
+struct Instruction {
+    opcode: isize,
+    aux_kind: isize,
+    aux: Aux,
+    bits: i64,
+    args: Vec[ValueId],
+    side_effects: bool,
+    call: bool,
+    tail_call: bool,
+    commutative: bool,
+}
+
+struct RawIncoming {
+    edge: EdgeId,
+    value: ValueId,
+}
+
+#[derive(PartialEq)]
+pub enum IntWidth {
+    W8,
+    W16,
+    W32,
+    W64,
+}
+
+enum CallForm {
+    LateStatic,
+    ExpandedStatic,
+}
+
+struct StaticOperands {
+    form: CallForm,
+    abi: ffi::Ptr[GoAuxCall],
+    arg_size: i64,
+    inputs: Vec[ValueId],
+    memory: MemoryId,
+}
+
+enum RawOperation {
+    ConstantInt(IntWidth, i64),
+    Add(IntWidth, ValueId, ValueId),
+    Sub(IntWidth, ValueId, ValueId),
+    Mul(IntWidth, ValueId, ValueId),
+    CopyValue(ValueId),
+    Phi(Vec[RawIncoming]),
+    Load(Ty, ValueId, MemoryId),
+    Store(Ty, ValueId, ValueId, MemoryId),
+    StaticCall(StaticOperands),
+    StructuralOp(Instruction),
+    GenericOp(Instruction),
+    MachineOp(OpcodeFamily, Instruction),
+    InvalidOp,
+}
+
+// These are the generic exceptions permitted by checkLower. MakeResult
+// and GetG have additional contextual preconditions at that boundary.
+
+fn is_structural_op(opcode: isize) -> bool {
+    match opcode {
+        OpSP | OpSPanchored | OpSB | OpInitMem | OpArg | OpArgIntReg | OpArgFloatReg | OpPhi | OpVarDef | OpVarLive | OpKeepAlive | OpSelect0 | OpSelect1 | OpSelectN | OpConvert | OpInlMark | OpWBend | OpMakeResult | OpGetG => true,
+        _ => false,
+    }
+}
+
+fn valid_aux(h: Host, v: RawValue) -> bool {
+    valid_opcode(v.opcode) && aux_data_ok(v.opcode, v.aux, v.aux_int)
+        && valid_aux_int(aux_kind(v.opcode), v.aux_int)
+}
+
+fn valid_block_aux(b: BasicBlock) -> bool {
+    let kind = block_aux_kind(b.kind);
+    if b.kind == BlockARM64TBZ || b.kind == BlockARM64TBNZ {
+        if b.aux_int < 0 || b.aux_int >= 64 {
+            return false
+        }
+    }
+    block_aux_data_ok(kind, b.aux) && valid_aux_int(kind, b.aux_int)
+}
+
+fn valid_aux_int(kind: isize, n: i64) -> bool {
+    match kind {
+        auxNone | auxInt128 | auxString | auxSym | auxTyp | auxCall | auxS390XCCMask | auxS390XRotateParams => n
+            == 0,
+        auxBool => n == 0 || n == 1,
+        // Even unsigned eight-bit immediates use signed extension.
+        auxInt8 | auxUInt8 | auxS390XCCMaskInt8 | auxS390XCCMaskUint8 => n >= -128 && n <= 127,
+        auxInt16 => n >= -32768 && n <= 32767,
+        auxInt32 => n >= -2147483648 && n <= 2147483647,
+        auxFlagConstant => n >= 0 && n <= 15,
+        auxCCop => n.to_isize().to_i64() == n && valid_opcode(n.to_isize()),
+        auxInt64 | auxFloat32 | auxFloat64 | auxNameOffsetInt8 | auxSymOff | auxSymValAndOff | auxTypSize | auxCallOff | auxPanicBoundsC | auxPanicBoundsCC | auxARM64BitField | auxARM64ConditionalParams | auxSizeAndAlign => true,
+        _ => false,
+    }
+}
+
+fn int_width(code: isize) -> IntWidth {
+    match code {
+        OpAdd8 | OpSub8 | OpMul8 | OpConst8 | OpNeg8 | OpCom8 | OpAnd8 | OpOr8 | OpXor8 => W8,
+        OpAdd16 | OpSub16 | OpMul16 | OpConst16 | OpNeg16 | OpCom16 | OpAnd16 | OpOr16 | OpXor16 => W16,
+        OpAdd32 | OpSub32 | OpMul32 | OpConst32 | OpNeg32 | OpCom32 | OpAnd32 | OpOr32 | OpXor32 => W32,
+        _ => W64,
+    }
+}
+
+fn instruction(v: RawValue) -> Instruction {
+    let (side_effects, call, tail_call, commutative) = op_effects(v.opcode);
+    Instruction {
+        opcode: v.opcode,
+        aux_kind: aux_kind(v.opcode),
+        aux: v.aux,
+        bits: v.aux_int,
+        args: v.args,
+        side_effects,
+        call,
+        tail_call,
+        commutative,
+    }
+}
+
+fn decode_operation(h: Host, v: RawValue) -> RawOperation {
+    let code = v.opcode;
+    let args = v.args;
+    if !valid_opcode(code) {
+        return InvalidOp
+    }
+    let n = expected_arity(code);
+    if n >= 0 && args.len() != n {
+        return InvalidOp
+    }
+    match code {
+        OpConst8 | OpConst16 | OpConst32 | OpConst64 => ConstantInt(int_width(code), v.aux_int),
+        OpAdd8 | OpAdd16 | OpAdd32 | OpAdd64 => Add(int_width(code), args[0], args[1]),
+        OpSub8 | OpSub16 | OpSub32 | OpSub64 => Sub(int_width(code), args[0], args[1]),
+        OpMul8 | OpMul16 | OpMul32 | OpMul64 => Mul(int_width(code), args[0], args[1]),
+        OpCopy => CopyValue(args[0]),
+        OpPhi => {
+            let inputs: Vec[RawIncoming] = Vec::with_capacity(args.len());
+            for slot in 0..args.len() {
+                inputs.push(
+                    RawIncoming { edge: EdgeId { block: v.block, slot }, value: args[slot] },
+                );
+            }
+            Phi(inputs)
+        },
+        OpLoad => Load(v.ty, args[0], MemoryId { value: args[1] }),
+        OpStore => Store(store_type(v.aux), args[0], args[1], MemoryId { value: args[2] }),
+        OpStaticCall | OpStaticLECall => {
+            if args.is_empty() {
+                return InvalidOp
+            }
+            let last = args.len() - 1;
+            let inputs: Vec[ValueId] = Vec::with_capacity(last);
+            for i in 0..last {
+                inputs.push(args[i]);
+            }
+            let form = if code == OpStaticLECall {
+                LateStatic
+            } else {
+                ExpandedStatic
+            };
+            StaticCall(
+                StaticOperands {
+                    form,
+                    abi: call_info(v.aux),
+                    arg_size: v.aux_int,
+                    inputs,
+                    memory: MemoryId { value: args[last] },
+                },
+            )
+        },
+        _ if is_structural_op(code) => StructuralOp(instruction(v)),
+        _ if is_generic_op(code) => GenericOp(instruction(v)),
+        _ => MachineOp(opcode_family(code), instruction(v)),
+    }
+}
+
+fn sized_op(w: IntWidth, b: isize, s: isize, i: isize, l: isize) -> isize {
+    match w {
+        W8 => b,
+        W16 => s,
+        W32 => i,
+        W64 => l,
+    }
+}
+
+fn operation_opcode(op: RawOperation) -> isize {
+    match op {
+        ConstantInt(w, _) => sized_op(w, OpConst8, OpConst16, OpConst32, OpConst64),
+        Add(w, _, _) => sized_op(w, OpAdd8, OpAdd16, OpAdd32, OpAdd64),
+        Sub(w, _, _) => sized_op(w, OpSub8, OpSub16, OpSub32, OpSub64),
+        Mul(w, _, _) => sized_op(w, OpMul8, OpMul16, OpMul32, OpMul64),
+        CopyValue(_) => OpCopy,
+        Phi(_) => OpPhi,
+        Load(_, _, _) => OpLoad,
+        Store(_, _, _, _) => OpStore,
+        StaticCall(c) => match c.form {
+            LateStatic => OpStaticLECall,
+            ExpandedStatic => OpStaticCall,
+        },
+        StructuralOp(i) | GenericOp(i) | MachineOp(_, i) => i.opcode,
+        InvalidOp => OpInvalid,
+    }
+}
+
+fn operation_arity(op: RawOperation) -> isize {
+    match op {
+        ConstantInt(_, _) => 0,
+        CopyValue(_) => 1,
+        Add(_, _, _) | Sub(_, _, _) | Mul(_, _, _) | Load(_, _, _) => 2,
+        Store(_, _, _, _) => 3,
+        StaticCall(c) => c.inputs.len() + 1,
+        Phi(inputs) => inputs.len(),
+        StructuralOp(i) | GenericOp(i) | MachineOp(_, i) => i.args.len(),
+        InvalidOp => -1,
+    }
+}
+
+fn operation_memory(op: RawOperation) -> Option[MemoryId] {
+    match op {
+        Load(_, _, mem) | Store(_, _, _, mem) => Some(mem),
+        StaticCall(c) => Some(c.memory),
+        _ => None,
+    }
+}
+
+#[go_method("TargetArch")]
+extern fn target_arch(h: Host) -> string;
+
+// Check the target even before lower. A frontend intrinsic may already
+// select a machine opcode. The generated intervals are half-open, and
+// targets with no machine block kinds (e.g. Wasm) have an empty interval.
+
+fn check_target(h: Host, g: Graph) -> () {
+    let (first, limit, b_first, b_limit) = target_ranges(target_arch(h));
+    if first == 0 {
+        reject(h, -1, -1, "unknown target architecture");
+    }
+    for b in g.blocks {
+        if b.live && valid_block_kind(b.kind) && !is_generic_block(b.kind) {
+            if b.kind < b_first || b.kind >= b_limit {
+                reject(h, b.id.index, -1, "block kind belongs to a different architecture");
+            }
+            if !valid_block_aux(b) {
+                reject(h, b.id.index, -1, "invalid block Aux or AuxInt");
+            }
+        }
+    }
+    for v in g.values {
+        if v.live && valid_opcode(v.opcode) && !is_generic_op(v.opcode)
+            && (v.opcode < first || v.opcode >= limit) {
+            reject(h, v.block.index, v.id.index, "opcode belongs to a different architecture");
+        }
+    }
+}

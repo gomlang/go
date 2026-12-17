@@ -1,0 +1,444 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+// A function stores these instructions by SSA value ID. The operand lists,
+// positions, native types and auxiliary payloads stay in the shared arena.
+// The importer alone can wrap native opcodes in the three opaque types.
+
+// SelectNAddr takes the address of a call result and must disappear
+// together with the four calls that still use the pre-expansion ABI.
+
+pub enum LateOperation {
+    LateStaticCall,
+    LateClosureCall,
+    LateInterfaceCall,
+    LateTailCall,
+    ResultAddress,
+}
+
+pub enum BarrierOperation {
+    BarrierStore,
+    BarrierMove,
+    BarrierZero,
+}
+
+pub enum GenericInstruction {
+    BeforeABI(LateOperation),
+    GenericBarrier(BarrierOperation),
+    GenericBody(MixedInstruction),
+}
+
+pub enum ExpandedInstruction {
+    PendingBarrier(BarrierOperation),
+    ExpandedBody(MixedInstruction),
+}
+
+// A frontend intrinsic may already have selected a target opcode. Conversely,
+// dead portable instructions can survive lower until checkLower.
+
+pub struct PortableOpcode(isize);
+
+pub enum MixedInstruction {
+    Portable(PortableOpcode),
+    LiteralBits(IntWidth),
+    NegateBits(IntWidth),
+    ComplementBits(IntWidth),
+    BinaryBits(IntWidth, IntOperator),
+    VirtualCopy,
+    CheckPointer,
+    LoadMemory,
+    StoreMemory,
+    Selected(LoweredInstruction),
+    Discarded,
+}
+
+pub struct TargetOpcode(isize);
+
+pub struct StructuralOpcode(isize);
+
+pub enum LoweredInstruction {
+    Target(TargetOpcode),
+    Structural(StructuralOpcode),
+    Merge,
+    FirstResult,
+    SecondResult,
+    ResultAt,
+}
+
+// A physical copy is introduced by regalloc. It is distinct from the
+// virtual copy consumed by SSA propagation.
+
+pub enum AllocatedInstruction {
+    Assigned(LoweredInstruction),
+    RegisterCopy,
+    Reload,
+    Spill,
+    RegisterClobber,
+}
+
+fn late_operation(code: isize) -> Option[LateOperation] {
+    match code {
+        OpStaticLECall => Some(LateStaticCall),
+        OpClosureLECall => Some(LateClosureCall),
+        OpInterLECall => Some(LateInterfaceCall),
+        OpTailLECall => Some(LateTailCall),
+        OpSelectNAddr => Some(ResultAddress),
+        _ => None,
+    }
+}
+
+fn barrier_operation(code: isize) -> Option[BarrierOperation] {
+    match code {
+        OpStoreWB => Some(BarrierStore),
+        OpMoveWB => Some(BarrierMove),
+        OpZeroWB => Some(BarrierZero),
+        _ => None,
+    }
+}
+
+fn generic_instruction_of(g: Graph, v: RawValue) -> GenericInstruction {
+    if let Some(op) = late_operation(v.opcode) {
+        return BeforeABI(op)
+    }
+    if let Some(op) = barrier_operation(v.opcode) {
+        return GenericBarrier(op)
+    }
+    GenericBody(mixed_instruction_of(g, v))
+}
+
+fn expanded_instruction_of(g: Graph, v: RawValue) -> ExpandedInstruction {
+    if let Some(op) = barrier_operation(v.opcode) {
+        return PendingBarrier(op)
+    }
+    ExpandedBody(mixed_instruction_of(g, v))
+}
+
+fn mixed_instruction_of(g: Graph, v: RawValue) -> MixedInstruction {
+    let code = v.opcode;
+    match code {
+        OpInvalid => Discarded,
+        OpCopy => VirtualCopy,
+        OpNilCheck => CheckPointer,
+        OpLoad => LoadMemory,
+        OpStore => StoreMemory,
+        OpConst8 | OpConst16 | OpConst32 | OpConst64 => LiteralBits(int_width(code)),
+        OpNeg8 | OpNeg16 | OpNeg32 | OpNeg64 => NegateBits(int_width(code)),
+        OpCom8 | OpCom16 | OpCom32 | OpCom64 => ComplementBits(int_width(code)),
+        OpAdd8 | OpAdd16 | OpAdd32 | OpAdd64 => BinaryBits(int_width(code), IntAdd),
+        OpSub8 | OpSub16 | OpSub32 | OpSub64 => BinaryBits(int_width(code), IntSub),
+        OpMul8 | OpMul16 | OpMul32 | OpMul64 => BinaryBits(int_width(code), IntMul),
+        OpAnd8 | OpAnd16 | OpAnd32 | OpAnd64 => BinaryBits(int_width(code), IntAnd),
+        OpOr8 | OpOr16 | OpOr32 | OpOr64 => BinaryBits(int_width(code), IntOr),
+        OpXor8 | OpXor16 | OpXor32 | OpXor64 => BinaryBits(int_width(code), IntXor),
+        _ => {
+            if late_operation(code).is_some() {
+                reject(g.owner, v.block.index, v.id.index, "unexpanded ABI call");
+            }
+            if barrier_operation(code).is_some() {
+                reject(g.owner, v.block.index, v.id.index, "unexpanded write barrier");
+            }
+            if code == OpLoadReg || code == OpStoreReg || code == OpClobberReg {
+                reject(
+                    g.owner,
+                    v.block.index,
+                    v.id.index,
+                    "physical operation before register allocation",
+                );
+            }
+            match selected_instruction(g, v) {
+                Some(op) => Selected(op),
+                None => Portable(PortableOpcode(code)),
+            }
+        },
+    }
+}
+
+// A MakeResult away from the return site or GetG without a dedicated
+// register may still need lowering. Never label either one as selected.
+
+fn selected_instruction(g: Graph, v: RawValue) -> Option[LoweredInstruction] {
+    let code = v.opcode;
+    if code == OpMakeResult {
+        let controls = g.blocks[v.block.index].controls;
+        if controls.is_empty() || controls[0].index != v.id.index {
+            return None
+        }
+    }
+    if code == OpGetG && !has_g_register(g.owner) {
+        return None
+    }
+    match code {
+        OpPhi => Some(Merge),
+        OpSelect0 => Some(FirstResult),
+        OpSelect1 => Some(SecondResult),
+        OpSelectN => Some(ResultAt),
+        _ if is_structural_op(code) => Some(Structural(StructuralOpcode(code))),
+        _ if !is_generic_op(code) => Some(Target(TargetOpcode(code))),
+        _ => None,
+    }
+}
+
+fn lowered_instruction_of(g: Graph, v: RawValue) -> LoweredInstruction {
+    match selected_instruction(g, v) {
+        Some(op) => op,
+        None => {
+            reject(g.owner, v.block.index, v.id.index, "unlowered operation");
+            Merge
+        },
+    }
+}
+
+fn allocated_instruction_of(g: Graph, v: RawValue) -> AllocatedInstruction {
+    match v.opcode {
+        OpCopy => RegisterCopy,
+        OpLoadReg => Reload,
+        OpStoreReg => Spill,
+        OpClobberReg => RegisterClobber,
+        _ => Assigned(lowered_instruction_of(g, v)),
+    }
+}
+
+fn barrier_code(op: BarrierOperation) -> isize {
+    match op {
+        BarrierStore => OpStoreWB,
+        BarrierMove => OpMoveWB,
+        BarrierZero => OpZeroWB,
+    }
+}
+
+fn generic_code(op: GenericInstruction) -> isize {
+    match op {
+        BeforeABI(late) => match late {
+            LateStaticCall => OpStaticLECall,
+            LateClosureCall => OpClosureLECall,
+            LateInterfaceCall => OpInterLECall,
+            LateTailCall => OpTailLECall,
+            ResultAddress => OpSelectNAddr,
+        },
+        GenericBarrier(b) => barrier_code(b),
+        GenericBody(x) => mixed_code(x),
+    }
+}
+
+fn expanded_code(op: ExpandedInstruction) -> isize {
+    match op {
+        PendingBarrier(b) => barrier_code(b),
+        ExpandedBody(x) => mixed_code(x),
+    }
+}
+
+fn mixed_code(op: MixedInstruction) -> isize {
+    match op {
+        Portable(p) => p.0,
+        LiteralBits(w) => sized_op(w, OpConst8, OpConst16, OpConst32, OpConst64),
+        NegateBits(w) => sized_op(w, OpNeg8, OpNeg16, OpNeg32, OpNeg64),
+        ComplementBits(w) => sized_op(w, OpCom8, OpCom16, OpCom32, OpCom64),
+        BinaryBits(w, op) => match op {
+            IntAdd => sized_op(w, OpAdd8, OpAdd16, OpAdd32, OpAdd64),
+            IntSub => sized_op(w, OpSub8, OpSub16, OpSub32, OpSub64),
+            IntMul => sized_op(w, OpMul8, OpMul16, OpMul32, OpMul64),
+            IntAnd => sized_op(w, OpAnd8, OpAnd16, OpAnd32, OpAnd64),
+            IntOr => sized_op(w, OpOr8, OpOr16, OpOr32, OpOr64),
+            IntXor => sized_op(w, OpXor8, OpXor16, OpXor32, OpXor64),
+        },
+        VirtualCopy => OpCopy,
+        CheckPointer => OpNilCheck,
+        LoadMemory => OpLoad,
+        StoreMemory => OpStore,
+        Selected(x) => lowered_code(x),
+        Discarded => OpInvalid,
+    }
+}
+
+fn lowered_code(op: LoweredInstruction) -> isize {
+    match op {
+        Target(t) => t.0,
+        Structural(p) => p.0,
+        Merge => OpPhi,
+        FirstResult => OpSelect0,
+        SecondResult => OpSelect1,
+        ResultAt => OpSelectN,
+    }
+}
+
+fn allocated_code(op: AllocatedInstruction) -> isize {
+    match op {
+        Assigned(x) => lowered_code(x),
+        RegisterCopy => OpCopy,
+        Reload => OpLoadReg,
+        Spill => OpStoreReg,
+        RegisterClobber => OpClobberReg,
+    }
+}
+
+fn generic_instructions(g: Graph) -> Vec[Option[GenericInstruction]] {
+    let ops: Vec[Option[GenericInstruction]] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        ops.push(
+            if v.live {
+                Some(generic_instruction_of(g, v))
+            } else {
+                None
+            },
+        );
+    }
+    finish_snapshot(g, |i| ops[i].map(generic_code).unwrap_or(-1));
+    ops
+}
+
+fn expanded_instructions(g: Graph) -> Vec[Option[ExpandedInstruction]] {
+    let ops: Vec[Option[ExpandedInstruction]] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        ops.push(
+            if v.live {
+                Some(expanded_instruction_of(g, v))
+            } else {
+                None
+            },
+        );
+    }
+    finish_snapshot(g, |i| ops[i].map(expanded_code).unwrap_or(-1));
+    ops
+}
+
+fn mixed_instructions(g: Graph) -> Vec[Option[MixedInstruction]] {
+    let ops: Vec[Option[MixedInstruction]] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        ops.push(
+            if v.live {
+                Some(mixed_instruction_of(g, v))
+            } else {
+                None
+            },
+        );
+    }
+    finish_snapshot(g, |i| ops[i].map(mixed_code).unwrap_or(-1));
+    ops
+}
+
+fn lowered_instructions(g: Graph) -> Vec[Option[LoweredInstruction]] {
+    let ops: Vec[Option[LoweredInstruction]] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        ops.push(
+            if v.live {
+                Some(lowered_instruction_of(g, v))
+            } else {
+                None
+            },
+        );
+    }
+    finish_snapshot(g, |i| ops[i].map(lowered_code).unwrap_or(-1));
+    ops
+}
+
+fn allocated_instructions(g: Graph) -> Vec[Option[AllocatedInstruction]] {
+    let ops: Vec[Option[AllocatedInstruction]] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        ops.push(
+            if v.live {
+                Some(allocated_instruction_of(g, v))
+            } else {
+                None
+            },
+        );
+    }
+    verify_allocation(g.owner, g, allocation(g.owner, g), ops);
+    finish_snapshot(g, |i| ops[i].map(allocated_code).unwrap_or(-1));
+    ops
+}
+
+// Graph slots can be sparse. Check the owning generation before consulting
+// the table, including when the requested slot is out of bounds.
+
+fn instruction_exists(g: Graph, index: isize) -> bool {
+    check_generation(g.owner, g.generation);
+    graph_value_exists(g, index)
+}
+
+pub fn generic_instruction(f: GenericFunction, index: isize) -> Option[GenericInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn calls_expanded_instruction(f: CallsExpandedFunction, index: isize) -> Option[
+    ExpandedInstruction,
+] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn expanded_instruction(f: ExpandedFunction, index: isize) -> Option[ExpandedInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn barriered_instruction(f: BarrieredFunction, index: isize) -> Option[MixedInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn lowering_instruction(f: LoweringFunction, index: isize) -> Option[MixedInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn lowered_instruction(f: LoweredFunction, index: isize) -> Option[LoweredInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn prepared_instruction(f: PreparedFunction, index: isize) -> Option[LoweredInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn laid_out_instruction(f: LaidOutFunction, index: isize) -> Option[LoweredInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn scheduled_instruction(f: ScheduledFunction, index: isize) -> Option[LoweredInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn flagged_instruction(f: FlaggedFunction, index: isize) -> Option[LoweredInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn allocated_instruction(f: AllocatedFunction, index: isize) -> Option[AllocatedInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}
+
+pub fn final_instruction(f: FinalFunction, index: isize) -> Option[AllocatedInstruction] {
+    if !instruction_exists(f.graph, index) {
+        return None
+    }
+    f.instructions[index]
+}

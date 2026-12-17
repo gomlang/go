@@ -19,9 +19,9 @@ import (
 
 var intrinsics intrinsicBuilders
 
-// An intrinsicBuilder converts a call node n into an ssa value that
-// implements that call as an intrinsic. args is a list of arguments to the func.
-type intrinsicBuilder func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value
+// An intrinsicBuilder emits SSA for a call with evaluated arguments.
+// A CPU-dependent intrinsic may also emit an ordinary call using n.
+type intrinsicBuilder func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value
 
 type intrinsicKey struct {
 	arch *sys.Arch
@@ -135,16 +135,16 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 	/******** runtime ********/
 	if !cfg.instrumenting {
 		add("runtime", "slicebytetostringtmp",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				// Compiler frontend optimizations emit OBYTES2STRTMP nodes
 				// for the backend instead of slicebytetostringtmp calls
 				// when not instrumenting.
-				return s.newValue2(ssa.OpStringMake, n.Type(), args[0], args[1])
+				return s.newValue2(ssa.OpStringMake, n.result, args[0], args[1])
 			},
 			all...)
 	}
 	addF("internal/runtime/math", "MulUintptr",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if s.config.PtrSize == 4 {
 				return s.newValue2(ssa.OpMul32uover, types.NewTuple(types.Types[types.TUINT], types.Types[types.TUINT]), args[0], args[1])
 			}
@@ -152,7 +152,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		},
 		sys.AMD64, sys.I386, sys.Loong64, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.ARM64)
 	add("runtime", "KeepAlive",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			data := s.newValue1(ssa.OpIData, s.f.Config.Types.BytePtr, args[0])
 			s.vars[memVar] = s.newValue2(ssa.OpKeepAlive, types.TypeMem, data, s.mem())
 			return nil
@@ -160,7 +160,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		all...)
 
 	addF("runtime", "publicationBarrier",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue1(ssa.OpPubBarrier, types.TypeMem, s.mem())
 			return nil
 		},
@@ -168,36 +168,36 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	/******** internal/runtime/sys ********/
 	add("internal/runtime/sys", "GetCallerPC",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue0(ssa.OpGetCallerPC, s.f.Config.Types.Uintptr)
 		},
 		all...)
 
 	add("internal/runtime/sys", "GetCallerSP",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpGetCallerSP, s.f.Config.Types.Uintptr, s.mem())
 		},
 		all...)
 
 	add("internal/runtime/sys", "GetClosurePtr",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue0(ssa.OpGetClosurePtr, s.f.Config.Types.Uintptr)
 		},
 		all...)
 
 	addF("internal/runtime/sys", "Bswap32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBswap32, types.Types[types.TUINT32], args[0])
 		},
 		sys.AMD64, sys.I386, sys.ARM64, sys.ARM, sys.Loong64, sys.S390X)
 	addF("internal/runtime/sys", "Bswap64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBswap64, types.Types[types.TUINT64], args[0])
 		},
 		sys.AMD64, sys.I386, sys.ARM64, sys.ARM, sys.Loong64, sys.S390X)
 
 	addF("runtime", "memequal",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue4(ssa.OpMemEq, s.f.Config.Types.Bool, args[0], args[1], args[2], s.mem())
 		},
 		sys.ARM64)
@@ -206,12 +206,12 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		// Use only on Power10 as the new byte reverse instructions that Power10 provide
 		// make it worthwhile as an intrinsic
 		addF("internal/runtime/sys", "Bswap32",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap32, types.Types[types.TUINT32], args[0])
 			},
 			sys.PPC64)
 		addF("internal/runtime/sys", "Bswap64",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap64, types.Types[types.TUINT64], args[0])
 			},
 			sys.PPC64)
@@ -219,20 +219,20 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	if cfg.goriscv64 >= 22 {
 		addF("internal/runtime/sys", "Bswap32",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap32, types.Types[types.TUINT32], args[0])
 			},
 			sys.RISCV64)
 		addF("internal/runtime/sys", "Bswap64",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap64, types.Types[types.TUINT64], args[0])
 			},
 			sys.RISCV64)
 	}
 
 	/****** Prefetch ******/
-	makePrefetchFunc := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makePrefetchFunc := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue2(op, types.TypeMem, args[0], s.mem())
 			return nil
 		}
@@ -246,45 +246,45 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.PPC64)
 
 	/******** internal/runtime/atomic ********/
-	type atomicOpEmitter func(s *state, n *ir.CallExpr, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool)
+	type atomicOpEmitter func(s *state, n *CallOperands, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool)
 
 	addF("internal/runtime/atomic", "Load",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoad32, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT32], v)
 		},
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Load8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoad8, types.NewTuple(types.Types[types.TUINT8], types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT8], v)
 		},
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Load64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoad64, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT64], v)
 		},
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "LoadAcq",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoadAcq32, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT32], v)
 		},
 		sys.PPC64)
 	addF("internal/runtime/atomic", "LoadAcq64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoadAcq64, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT64], v)
 		},
 		sys.PPC64)
 	addF("internal/runtime/atomic", "Loadp",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue2(ssa.OpAtomicLoadPtr, types.NewTuple(s.f.Config.Types.BytePtr, types.TypeMem), args[0], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, s.f.Config.Types.BytePtr, v)
@@ -292,44 +292,44 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 
 	addF("internal/runtime/atomic", "Store",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStore32, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.ARM64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Store8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStore8, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.ARM64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Store64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStore64, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.ARM64, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "StorepNoWB",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStorePtrNoWB, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "StoreRel",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStoreRel32, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.PPC64)
 	addF("internal/runtime/atomic", "StoreRel64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStoreRel64, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.PPC64)
 
 	makeAtomicStoreGuardedIntrinsicLoong64 := func(op0, op1 ssa.Op, typ types.Kind, emit atomicOpEmitter) intrinsicBuilder {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// Target Atomic feature is identified by dynamic detection
 			addr := s.entryNewValue1A(ssa.OpAddr, types.Types[types.TBOOL].PtrTo(), ir.Syms.Loong64HasLAM_BH, s.sb)
 			v := s.load(types.Types[types.TBOOL], addr)
@@ -360,11 +360,11 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		}
 	}
 
-	atomicStoreEmitterLoong64 := func(s *state, n *ir.CallExpr, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
+	atomicStoreEmitterLoong64 := func(s *state, n *CallOperands, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
 		v := s.newValue3(op, types.NewTuple(types.Types[typ], types.TypeMem), args[0], args[1], s.mem())
 		s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 		if needReturn {
-			s.vars[n] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
+			s.vars[valueVar(n.id)] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
 		}
 	}
 
@@ -372,34 +372,34 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeAtomicStoreGuardedIntrinsicLoong64(ssa.OpAtomicStore8, ssa.OpAtomicStore8Variant, types.TUINT8, atomicStoreEmitterLoong64),
 		sys.Loong64)
 	addF("internal/runtime/atomic", "Store",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStore32Variant, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.Loong64)
 	addF("internal/runtime/atomic", "Store64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicStore64Variant, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.Loong64)
 
 	addF("internal/runtime/atomic", "Xchg8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicExchange8, types.NewTuple(types.Types[types.TUINT8], types.TypeMem), args[0], args[1], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT8], v)
 		},
 		sys.AMD64, sys.PPC64)
 	addF("internal/runtime/atomic", "Xchg",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicExchange32, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], args[1], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT32], v)
 		},
 		sys.AMD64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Xchg64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicExchange64, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], args[1], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT64], v)
@@ -408,7 +408,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	makeAtomicGuardedIntrinsicARM64common := func(op0, op1 ssa.Op, typ types.Kind, emit atomicOpEmitter, needReturn bool) intrinsicBuilder {
 
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if cfg.goarm64.LSE {
 				emit(s, n, args, op1, typ, needReturn)
 			} else {
@@ -439,7 +439,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 				s.startBlock(bEnd)
 			}
 			if needReturn {
-				return s.variable(n, types.Types[typ])
+				return s.variable(valueVar(n.id), types.Types[typ])
 			} else {
 				return nil
 			}
@@ -452,11 +452,11 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		return makeAtomicGuardedIntrinsicARM64common(op0, op1, typ, emit, false)
 	}
 
-	atomicEmitterARM64 := func(s *state, n *ir.CallExpr, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
+	atomicEmitterARM64 := func(s *state, n *CallOperands, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
 		v := s.newValue3(op, types.NewTuple(types.Types[typ], types.TypeMem), args[0], args[1], s.mem())
 		s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 		if needReturn {
-			s.vars[n] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
+			s.vars[valueVar(n.id)] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
 		}
 	}
 	addF("internal/runtime/atomic", "Xchg8",
@@ -469,8 +469,8 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeAtomicGuardedIntrinsicARM64(ssa.OpAtomicExchange64, ssa.OpAtomicExchange64Variant, types.TUINT64, atomicEmitterARM64),
 		sys.ARM64)
 
-	makeAtomicXchg8GuardedIntrinsicLoong64 := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makeAtomicXchg8GuardedIntrinsicLoong64 := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			addr := s.entryNewValue1A(ssa.OpAddr, types.Types[types.TBOOL].PtrTo(), ir.Syms.Loong64HasLAM_BH, s.sb)
 			v := s.load(types.Types[types.TBOOL], addr)
 			b := s.endBlock()
@@ -485,19 +485,19 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue3(op, types.NewTuple(types.Types[types.TUINT8], types.TypeMem), args[0], args[1], s.mem())
-			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, s.vars[n])
-			s.vars[n] = s.newValue1(ssa.OpSelect0, types.Types[types.TUINT8], s.vars[n])
+			s.vars[valueVar(n.id)] = s.newValue3(op, types.NewTuple(types.Types[types.TUINT8], types.TypeMem), args[0], args[1], s.mem())
+			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, s.vars[valueVar(n.id)])
+			s.vars[valueVar(n.id)] = s.newValue1(ssa.OpSelect0, types.Types[types.TUINT8], s.vars[valueVar(n.id)])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TUINT8]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TUINT8]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TUINT8])
+			return s.variable(valueVar(n.id), types.Types[types.TUINT8])
 		}
 	}
 	addF("internal/runtime/atomic", "Xchg8",
@@ -505,14 +505,14 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.Loong64)
 
 	addF("internal/runtime/atomic", "Xadd",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicAdd32, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], args[1], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT32], v)
 		},
 		sys.AMD64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Xadd64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicAdd64, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], args[1], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TUINT64], v)
@@ -527,32 +527,32 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.ARM64)
 
 	addF("internal/runtime/atomic", "Cas",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue4(ssa.OpAtomicCompareAndSwap32, types.NewTuple(types.Types[types.TBOOL], types.TypeMem), args[0], args[1], args[2], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TBOOL], v)
 		},
 		sys.AMD64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Cas64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue4(ssa.OpAtomicCompareAndSwap64, types.NewTuple(types.Types[types.TBOOL], types.TypeMem), args[0], args[1], args[2], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TBOOL], v)
 		},
 		sys.AMD64, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "CasRel",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue4(ssa.OpAtomicCompareAndSwap32, types.NewTuple(types.Types[types.TBOOL], types.TypeMem), args[0], args[1], args[2], s.mem())
 			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 			return s.newValue1(ssa.OpSelect0, types.Types[types.TBOOL], v)
 		},
 		sys.PPC64)
 
-	atomicCasEmitterARM64 := func(s *state, n *ir.CallExpr, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
+	atomicCasEmitterARM64 := func(s *state, n *CallOperands, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
 		v := s.newValue4(op, types.NewTuple(types.Types[types.TBOOL], types.TypeMem), args[0], args[1], args[2], s.mem())
 		s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 		if needReturn {
-			s.vars[n] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
+			s.vars[valueVar(n.id)] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
 		}
 	}
 
@@ -563,16 +563,16 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeAtomicGuardedIntrinsicARM64(ssa.OpAtomicCompareAndSwap64, ssa.OpAtomicCompareAndSwap64Variant, types.TBOOL, atomicCasEmitterARM64),
 		sys.ARM64)
 
-	atomicCasEmitterLoong64 := func(s *state, n *ir.CallExpr, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
+	atomicCasEmitterLoong64 := func(s *state, n *CallOperands, args []*ssa.Value, op ssa.Op, typ types.Kind, needReturn bool) {
 		v := s.newValue4(op, types.NewTuple(types.Types[types.TBOOL], types.TypeMem), args[0], args[1], args[2], s.mem())
 		s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, v)
 		if needReturn {
-			s.vars[n] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
+			s.vars[valueVar(n.id)] = s.newValue1(ssa.OpSelect0, types.Types[typ], v)
 		}
 	}
 
 	makeAtomicCasGuardedIntrinsicLoong64 := func(op0, op1 ssa.Op, emit atomicOpEmitter) intrinsicBuilder {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// Target Atomic feature is identified by dynamic detection
 			addr := s.entryNewValue1A(ssa.OpAddr, types.Types[types.TBOOL].PtrTo(), ir.Syms.Loong64HasLAMCAS, s.sb)
 			v := s.load(types.Types[types.TBOOL], addr)
@@ -599,7 +599,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 			// Merge results.
 			s.startBlock(bEnd)
 
-			return s.variable(n, types.Types[types.TBOOL])
+			return s.variable(valueVar(n.id), types.Types[types.TBOOL])
 		}
 	}
 
@@ -612,25 +612,25 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	// Old-style atomic logical operation API (all supported archs except arm64).
 	addF("internal/runtime/atomic", "And8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicAnd8, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "And",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicAnd32, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Or8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicOr8, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
 		sys.AMD64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("internal/runtime/atomic", "Or",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			s.vars[memVar] = s.newValue3(ssa.OpAtomicOr32, types.TypeMem, args[0], args[1], s.mem())
 			return nil
 		},
@@ -665,7 +665,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	// New-style atomic logical operations, which return the old memory value.
 	addF("internal/runtime/atomic", "And64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicAnd64value, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], args[1], s.mem())
 			p0, p1 := s.split(v)
 			s.vars[memVar] = p1
@@ -673,7 +673,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		},
 		sys.AMD64, sys.Loong64)
 	addF("internal/runtime/atomic", "And32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicAnd32value, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], args[1], s.mem())
 			p0, p1 := s.split(v)
 			s.vars[memVar] = p1
@@ -681,7 +681,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		},
 		sys.AMD64, sys.Loong64)
 	addF("internal/runtime/atomic", "Or64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicOr64value, types.NewTuple(types.Types[types.TUINT64], types.TypeMem), args[0], args[1], s.mem())
 			p0, p1 := s.split(v)
 			s.vars[memVar] = p1
@@ -689,7 +689,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		},
 		sys.AMD64, sys.Loong64)
 	addF("internal/runtime/atomic", "Or32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v := s.newValue3(ssa.OpAtomicOr32value, types.NewTuple(types.Types[types.TUINT32], types.TypeMem), args[0], args[1], s.mem())
 			p0, p1 := s.split(v)
 			s.vars[memVar] = p1
@@ -750,52 +750,52 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	/******** math ********/
 	addF("math", "sqrt",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpSqrt, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.I386, sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.MIPS, sys.MIPS64, sys.PPC64, sys.RISCV64, sys.S390X, sys.Wasm)
 	addF("math", "Trunc",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpTrunc, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math", "Ceil",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCeil, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math", "Floor",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpFloor, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math", "Round",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpRound, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.PPC64, sys.S390X)
 	addF("math", "RoundToEven",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpRoundToEven, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.S390X, sys.Wasm)
 	addF("math", "Abs",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpAbs, types.Types[types.TFLOAT64], args[0])
 		},
 		sys.ARM64, sys.ARM, sys.Loong64, sys.PPC64, sys.RISCV64, sys.Wasm, sys.MIPS, sys.MIPS64)
 	addF("math", "Copysign",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpCopysign, types.Types[types.TFLOAT64], args[0], args[1])
 		},
 		sys.Loong64, sys.PPC64, sys.RISCV64, sys.Wasm)
 	addF("math", "FMA",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
 		},
 		sys.ARM64, sys.Loong64, sys.PPC64, sys.RISCV64, sys.S390X)
 	addF("math", "FMA",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if cfg.goamd64 >= 3 {
 				return s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
 			}
@@ -813,21 +813,21 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
+			s.vars[valueVar(n.id)] = s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TFLOAT64]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TFLOAT64]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TFLOAT64])
+			return s.variable(valueVar(n.id), types.Types[types.TFLOAT64])
 		},
 		sys.AMD64)
 	addF("math", "FMA",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			addr := s.entryNewValue1A(ssa.OpAddr, types.Types[types.TBOOL].PtrTo(), ir.Syms.ARMHasVFPv4, s.sb)
 			v := s.load(types.Types[types.TBOOL], addr)
 			b := s.endBlock()
@@ -842,22 +842,22 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
+			s.vars[valueVar(n.id)] = s.newValue3(ssa.OpFMA, types.Types[types.TFLOAT64], args[0], args[1], args[2])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TFLOAT64]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TFLOAT64]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TFLOAT64])
+			return s.variable(valueVar(n.id), types.Types[types.TFLOAT64])
 		},
 		sys.ARM)
 
-	makeRoundAMD64 := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makeRoundAMD64 := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if cfg.goamd64 >= 2 {
 				return s.newValue1(op, types.Types[types.TFLOAT64], args[0])
 			}
@@ -875,17 +875,17 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue1(op, types.Types[types.TFLOAT64], args[0])
+			s.vars[valueVar(n.id)] = s.newValue1(op, types.Types[types.TFLOAT64], args[0])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TFLOAT64]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TFLOAT64]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TFLOAT64])
+			return s.variable(valueVar(n.id), types.Types[types.TFLOAT64])
 		}
 	}
 	addF("math", "RoundToEven",
@@ -903,51 +903,51 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	/******** math/bits ********/
 	addF("math/bits", "TrailingZeros64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCtz64, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM64, sys.ARM, sys.Loong64, sys.S390X, sys.MIPS, sys.PPC64, sys.Wasm)
 	addF("math/bits", "TrailingZeros64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			lo := s.newValue1(ssa.OpInt64Lo, types.Types[types.TUINT32], args[0])
 			hi := s.newValue1(ssa.OpInt64Hi, types.Types[types.TUINT32], args[0])
 			return s.newValue2(ssa.OpCtz64On32, types.Types[types.TINT], lo, hi)
 		},
 		sys.I386)
 	addF("math/bits", "TrailingZeros32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCtz32, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.I386, sys.ARM64, sys.ARM, sys.Loong64, sys.S390X, sys.MIPS, sys.PPC64, sys.Wasm)
 	addF("math/bits", "TrailingZeros16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCtz16, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.I386, sys.MIPS, sys.Loong64, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math/bits", "TrailingZeros8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCtz8, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.I386, sys.MIPS, sys.Loong64, sys.PPC64, sys.S390X, sys.Wasm)
 
 	if cfg.goriscv64 >= 22 {
 		addF("math/bits", "TrailingZeros64",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpCtz64, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "TrailingZeros32",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpCtz32, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "TrailingZeros16",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpCtz16, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "TrailingZeros8",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpCtz8, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
@@ -958,65 +958,65 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 	alias("math/bits", "ReverseBytes32", "internal/runtime/sys", "Bswap32", all...)
 	// Nothing special is needed for targets where ReverseBytes16 lowers to a rotate
 	addF("math/bits", "ReverseBytes16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBswap16, types.Types[types.TUINT16], args[0])
 		},
 		sys.Loong64)
 	if cfg.goppc64 >= 10 {
 		// On Power10, 16-bit rotate is not available so use BRH instruction
 		addF("math/bits", "ReverseBytes16",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap16, types.Types[types.TUINT], args[0])
 			},
 			sys.PPC64)
 	}
 	if cfg.goriscv64 >= 22 {
 		addF("math/bits", "ReverseBytes16",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBswap16, types.Types[types.TUINT16], args[0])
 			},
 			sys.RISCV64)
 	}
 
 	addF("math/bits", "Len64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitLen64, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.MIPS, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math/bits", "Len32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitLen32, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.MIPS, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math/bits", "Len16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitLen16, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.MIPS, sys.PPC64, sys.S390X, sys.Wasm)
 	addF("math/bits", "Len8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitLen8, types.Types[types.TINT], args[0])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.MIPS, sys.PPC64, sys.S390X, sys.Wasm)
 
 	if cfg.goriscv64 >= 22 {
 		addF("math/bits", "Len64",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBitLen64, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "Len32",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBitLen32, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "Len16",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBitLen16, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
 		addF("math/bits", "Len8",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				return s.newValue1(ssa.OpBitLen8, types.Types[types.TINT], args[0])
 			},
 			sys.RISCV64)
@@ -1027,54 +1027,54 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 	// LeadingZeros is handled because it trivially calls Len.
 	addF("math/bits", "Reverse64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitRev64, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.Loong64)
 	addF("math/bits", "Reverse32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitRev32, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.Loong64)
 	addF("math/bits", "Reverse16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitRev16, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.Loong64)
 	addF("math/bits", "Reverse8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitRev8, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.Loong64)
 	addF("math/bits", "Reverse",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpBitRev64, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.Loong64)
 	addF("math/bits", "RotateLeft8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpRotateLeft8, types.Types[types.TUINT8], args[0], args[1])
 		},
 		sys.AMD64, sys.RISCV64)
 	addF("math/bits", "RotateLeft16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpRotateLeft16, types.Types[types.TUINT16], args[0], args[1])
 		},
 		sys.AMD64, sys.RISCV64)
 	addF("math/bits", "RotateLeft32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpRotateLeft32, types.Types[types.TUINT32], args[0], args[1])
 		},
 		sys.AMD64, sys.ARM, sys.ARM64, sys.Loong64, sys.PPC64, sys.RISCV64, sys.S390X, sys.Wasm)
 	addF("math/bits", "RotateLeft64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpRotateLeft64, types.Types[types.TUINT64], args[0], args[1])
 		},
 		sys.AMD64, sys.ARM64, sys.Loong64, sys.PPC64, sys.RISCV64, sys.S390X, sys.Wasm)
 	alias("math/bits", "RotateLeft", "math/bits", "RotateLeft64", p8...)
 
-	makeOnesCountAMD64 := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makeOnesCountAMD64 := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if cfg.goamd64 >= 2 {
 				return s.newValue1(op, types.Types[types.TINT], args[0])
 			}
@@ -1092,22 +1092,22 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue1(op, types.Types[types.TINT], args[0])
+			s.vars[valueVar(n.id)] = s.newValue1(op, types.Types[types.TINT], args[0])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TINT]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TINT]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TINT])
+			return s.variable(valueVar(n.id), types.Types[types.TINT])
 		}
 	}
 
-	makeOnesCountLoong64 := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makeOnesCountLoong64 := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			addr := s.entryNewValue1A(ssa.OpAddr, types.Types[types.TBOOL].PtrTo(), ir.Syms.Loong64HasLSX, s.sb)
 			v := s.load(types.Types[types.TBOOL], addr)
 			b := s.endBlock()
@@ -1122,22 +1122,22 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue1(op, types.Types[types.TINT], args[0])
+			s.vars[valueVar(n.id)] = s.newValue1(op, types.Types[types.TINT], args[0])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TINT]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TINT]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TINT])
+			return s.variable(valueVar(n.id), types.Types[types.TINT])
 		}
 	}
 
-	makeOnesCountRISCV64 := func(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+	makeOnesCountRISCV64 := func(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			if cfg.goriscv64 >= 22 {
 				return s.newValue1(op, types.Types[types.TINT], args[0])
 			}
@@ -1156,17 +1156,17 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 
 			// We have the intrinsic - use it directly.
 			s.startBlock(bTrue)
-			s.vars[n] = s.newValue1(op, types.Types[types.TINT], args[0])
+			s.vars[valueVar(n.id)] = s.newValue1(op, types.Types[types.TINT], args[0])
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Call the pure Go version.
 			s.startBlock(bFalse)
-			s.vars[n] = s.callResult(n, callNormal) // types.Types[TINT]
+			s.vars[valueVar(n.id)] = s.callWithArgs(n, callNormal, false) // types.Types[TINT]
 			s.endBlock().AddEdgeTo(bEnd)
 
 			// Merge results.
 			s.startBlock(bEnd)
-			return s.variable(n, types.Types[types.TINT])
+			return s.variable(valueVar(n.id), types.Types[types.TINT])
 		}
 	}
 
@@ -1180,7 +1180,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeOnesCountRISCV64(ssa.OpPopCount64),
 		sys.RISCV64)
 	addF("math/bits", "OnesCount64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpPopCount64, types.Types[types.TINT], args[0])
 		},
 		sys.PPC64, sys.ARM64, sys.S390X, sys.Wasm)
@@ -1194,7 +1194,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeOnesCountRISCV64(ssa.OpPopCount32),
 		sys.RISCV64)
 	addF("math/bits", "OnesCount32",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpPopCount32, types.Types[types.TINT], args[0])
 		},
 		sys.PPC64, sys.ARM64, sys.S390X, sys.Wasm)
@@ -1208,12 +1208,12 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		makeOnesCountRISCV64(ssa.OpPopCount16),
 		sys.RISCV64)
 	addF("math/bits", "OnesCount16",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpPopCount16, types.Types[types.TINT], args[0])
 		},
 		sys.ARM64, sys.S390X, sys.PPC64, sys.Wasm)
 	addF("math/bits", "OnesCount8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpPopCount8, types.Types[types.TINT], args[0])
 		},
 		sys.S390X, sys.PPC64, sys.Wasm)
@@ -1227,27 +1227,27 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 	alias("math/bits", "OnesCount", "math/bits", "OnesCount64", p8...)
 
 	add("math/bits", "Mul64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue2(ssa.OpMul64uhilo, types.NewTuple(types.Types[types.TUINT64], types.Types[types.TUINT64]), args[0], args[1])
 		},
 		all...)
 	alias("math/bits", "Mul", "math/bits", "Mul64", p8...)
 	alias("internal/runtime/math", "Mul64", "math/bits", "Mul64", p8...)
 	addF("math/bits", "Add64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue3(ssa.OpAdd64carry, types.NewTuple(types.Types[types.TUINT64], types.Types[types.TUINT64]), args[0], args[1], args[2])
 		},
 		sys.AMD64, sys.ARM64, sys.PPC64, sys.S390X, sys.RISCV64, sys.Loong64, sys.MIPS64)
 	alias("math/bits", "Add", "math/bits", "Add64", p8...)
 	alias("internal/runtime/math", "Add64", "math/bits", "Add64", all...)
 	addF("math/bits", "Sub64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue3(ssa.OpSub64borrow, types.NewTuple(types.Types[types.TUINT64], types.Types[types.TUINT64]), args[0], args[1], args[2])
 		},
 		sys.AMD64, sys.ARM64, sys.PPC64, sys.S390X, sys.RISCV64, sys.Loong64, sys.MIPS64)
 	alias("math/bits", "Sub", "math/bits", "Sub64", p8...)
 	addF("math/bits", "Div64",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// check for divide-by-zero/overflow and panic with appropriate message
 			cmpZero := s.newValue2(s.ssaOp(ir.ONE, types.Types[types.TUINT64]), types.Types[types.TBOOL], args[2], s.zeroVal(types.Types[types.TUINT64]))
 			s.check(cmpZero, ir.Syms.Panicdivide)
@@ -1337,7 +1337,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 	alias("internal/runtime/maps", "bitsetFirst", "internal/runtime/sys", "TrailingZeros64", sys.ArchAMD64)
 
 	addF("internal/runtime/maps", "bitsetRemoveBelow",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			b := args[0]
 			i := args[1]
 
@@ -1356,7 +1356,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "bitsetLowestSet",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			b := args[0]
 
 			// Test the lowest bit in b.
@@ -1370,7 +1370,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "bitsetShiftOutLowest",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			b := args[0]
 
 			// Right shift out the lowest bit in b.
@@ -1383,7 +1383,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "ctrlGroupMatchH2",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			g := args[0]
 			h := args[1]
 
@@ -1455,7 +1455,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "ctrlGroupMatchEmpty",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// An empty slot is   1000 0000
 			// A deleted slot is  1111 1110
 			// A full slot is     0??? ????
@@ -1544,7 +1544,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "ctrlGroupMatchEmptyOrDeleted",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// An empty slot is   1000 0000
 			// A deleted slot is  1111 1110
 			// A full slot is     0??? ????
@@ -1577,7 +1577,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		sys.AMD64)
 
 	addF("internal/runtime/maps", "ctrlGroupMatchFull",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			// An empty slot is   1000 0000
 			// A deleted slot is  1111 1110
 			// A full slot is     0??? ????
@@ -1614,7 +1614,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 	// We implement a superset of the Select promise:
 	// Select returns x if v != 0 and y if v == 0.
 	add("crypto/internal/constanttime", "Select",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			v, x, y := args[0], args[1], args[2]
 
 			var checkOp ssa.Op
@@ -1635,7 +1635,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		},
 		sys.ArchAMD64, sys.ArchARM64, sys.ArchLoong64, sys.ArchPPC64, sys.ArchPPC64LE, sys.ArchWasm) // all with CMOV support.
 	add("crypto/internal/constanttime", "boolToUint8",
-		func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+		func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 			return s.newValue1(ssa.OpCvtBoolToUint8, types.Types[types.TUINT8], args[0])
 		},
 		all...)
@@ -1645,7 +1645,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		simdIntrinsics(addF)
 
 		addF(simdPackage, "ClearAVXUpperBits",
-			func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+			func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 				s.vars[memVar] = s.newValue1(ssa.OpAMD64VZEROUPPER, types.TypeMem, s.mem())
 				return nil
 			},
@@ -1677,7 +1677,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		// sfp4 is intrinsic-if-constant, but otherwise it's complicated enough to just implement in Go.
 		sfp4 := func(method string, hwop ssa.Op, vectype *types.Type) {
 			addF(simdPackage, method,
-				func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+				func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 					x, a, b, c, d, y := args[0], args[1], args[2], args[3], args[4], args[5]
 					if a.Op == ssa.OpConst8 && b.Op == ssa.OpConst8 && c.Op == ssa.OpConst8 && d.Op == ssa.OpConst8 {
 						z := select4FromPair(x, a, b, c, d, y, s, hwop, vectype)
@@ -1685,7 +1685,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 							return z
 						}
 					}
-					return s.callResult(n, callNormal)
+					return s.callWithArgs(n, callNormal, false)
 				},
 				sys.AMD64)
 		}
@@ -1705,7 +1705,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 		// sfp2 is intrinsic-if-constant, but otherwise it's complicated enough to just implement in Go.
 		sfp2 := func(method string, hwop ssa.Op, vectype *types.Type, cscimm func(i, j uint8) int64) {
 			addF(simdPackage, method,
-				func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+				func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 					x, a, b, y := args[0], args[1], args[2], args[3]
 					if a.Op == ssa.OpConst8 && b.Op == ssa.OpConst8 {
 						z := select2FromPair(x, a, b, y, s, hwop, vectype, cscimm)
@@ -1713,7 +1713,7 @@ func initIntrinsics(cfg *intrinsicBuildConfig) {
 							return z
 						}
 					}
-					return s.callResult(n, callNormal)
+					return s.callWithArgs(n, callNormal, false)
 				},
 				sys.AMD64)
 		}
@@ -1869,26 +1869,30 @@ func se(x uint8) int64 {
 	return int64(int8(x))
 }
 
-func opLen1(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func simdIdentity(_ *state, _ *CallOperands, args []*ssa.Value) *ssa.Value {
+	return args[0]
+}
+
+func opLen1(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue1(op, t, args[0])
 	}
 }
 
-func opLen2(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue2(op, t, args[0], args[1])
 	}
 }
 
-func opLen2_21(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2_21(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue2(op, t, args[1], args[0])
 	}
 }
 
-func opLen3(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue3(op, t, args[0], args[1], args[2])
 	}
 }
@@ -1899,8 +1903,8 @@ var ssaVecBySize = map[int64]*types.Type{
 	64: types.TypeVec512,
 }
 
-func opLen3_31Zero3(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3_31Zero3(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if t, ok := ssaVecBySize[args[1].Type.Size()]; !ok {
 			panic("unknown simd vector size")
 		} else {
@@ -1909,37 +1913,37 @@ func opLen3_31Zero3(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, arg
 	}
 }
 
-func opLen3_21(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3_21(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue3(op, t, args[1], args[0], args[2])
 	}
 }
 
-func opLen3_231(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3_231(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue3(op, t, args[2], args[0], args[1])
 	}
 }
 
-func opLen4(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen4(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue4(op, t, args[0], args[1], args[2], args[3])
 	}
 }
 
-func opLen4_231(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen4_231(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue4(op, t, args[2], args[0], args[1], args[3])
 	}
 }
 
-func opLen4_31(op ssa.Op, t *types.Type) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen4_31(op ssa.Op, t *types.Type) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		return s.newValue4(op, t, args[2], args[1], args[0], args[3])
 	}
 }
 
-func immJumpTable(s *state, idx *ssa.Value, intrinsicCall *ir.CallExpr, genOp func(*state, int)) *ssa.Value {
+func immJumpTable(s *state, idx *ssa.Value, intrinsicCall *CallOperands, genOp func(*state, int)) *ssa.Value {
 	// Make blocks we'll need.
 	bEnd := s.f.NewBlock(ssa.BlockPlain)
 
@@ -1949,11 +1953,11 @@ func immJumpTable(s *state, idx *ssa.Value, intrinsicCall *ir.CallExpr, genOp fu
 
 	// We will exhaust 0-255, so no need to check the bounds.
 	t := types.Types[types.TUINTPTR]
-	idx = s.conv(nil, idx, idx.Type, t)
+	idx = s.conv(conversionSite{}, idx, idx.Type, t)
 
 	b := s.curBlock
 	b.Kind = ssa.BlockJumpTable
-	b.Pos = intrinsicCall.Pos()
+	b.Pos = intrinsicCall.pos
 	if base.Flag.Cfg.SpectreIndex {
 		// Potential Spectre vulnerability hardening?
 		idx = s.newValue2(ssa.OpSpectreSliceIndex, t, idx, s.uintptrConstant(255))
@@ -1977,61 +1981,61 @@ func immJumpTable(s *state, idx *ssa.Value, intrinsicCall *ir.CallExpr, genOp fu
 	}
 
 	s.startBlock(bEnd)
-	ret := s.variable(intrinsicCall, intrinsicCall.Type())
+	ret := s.variable(valueVar(intrinsicCall.id), intrinsicCall.result)
 	return ret
 }
 
-func opLen1Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen1Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 {
 			return s.newValue1I(op, t, args[1].AuxInt<<int64(offset), args[0])
 		}
 		return immJumpTable(s, args[1], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue1I(op, t, int64(int8(idx<<offset)), args[0])
+			s.vars[valueVar(n.id)] = sNew.newValue1I(op, t, int64(int8(idx<<offset)), args[0])
 		})
 	}
 }
 
-func opLen2Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 {
 			return s.newValue2I(op, t, args[1].AuxInt<<int64(offset), args[0], args[2])
 		}
 		return immJumpTable(s, args[1], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue2I(op, t, int64(int8(idx<<offset)), args[0], args[2])
+			s.vars[valueVar(n.id)] = sNew.newValue2I(op, t, int64(int8(idx<<offset)), args[0], args[2])
 		})
 	}
 }
 
-func opLen3Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 {
 			return s.newValue3I(op, t, args[1].AuxInt<<int64(offset), args[0], args[2], args[3])
 		}
 		return immJumpTable(s, args[1], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue3I(op, t, int64(int8(idx<<offset)), args[0], args[2], args[3])
+			s.vars[valueVar(n.id)] = sNew.newValue3I(op, t, int64(int8(idx<<offset)), args[0], args[2], args[3])
 		})
 	}
 }
 
-func opLen2Imm8_2I(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2Imm8_2I(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[2].Op == ssa.OpConst8 {
 			return s.newValue2I(op, t, args[2].AuxInt<<int64(offset), args[0], args[1])
 		}
 		return immJumpTable(s, args[2], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue2I(op, t, int64(int8(idx<<offset)), args[0], args[1])
+			s.vars[valueVar(n.id)] = sNew.newValue2I(op, t, int64(int8(idx<<offset)), args[0], args[1])
 		})
 	}
 }
 
 // Two immediates instead of just 1.  Offset is ignored, so it is a _ parameter instead.
-func opLen2Imm8_II(op ssa.Op, t *types.Type, _ int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2Imm8_II(op ssa.Op, t *types.Type, _ int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 && args[2].Op == ssa.OpConst8 && args[1].AuxInt & ^3 == 0 && args[2].AuxInt & ^3 == 0 {
 			i1, i2 := args[1].AuxInt, args[2].AuxInt
 			return s.newValue2I(op, t, int64(int8(i1+i2<<4)), args[0], args[3])
@@ -2043,7 +2047,7 @@ func opLen2Imm8_II(op ssa.Op, t *types.Type, _ int) func(s *state, n *ir.CallExp
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
 			// TODO for "zeroing" values, panic instead.
 			if idx & ^(3+3<<4) == 0 {
-				s.vars[n] = sNew.newValue2I(op, t, int64(int8(idx)), args[0], args[3])
+				s.vars[valueVar(n.id)] = sNew.newValue2I(op, t, int64(int8(idx)), args[0], args[3])
 			} else {
 				sNew.rtcall(ir.Syms.PanicSimdImm, false, nil)
 			}
@@ -2052,50 +2056,50 @@ func opLen2Imm8_II(op ssa.Op, t *types.Type, _ int) func(s *state, n *ir.CallExp
 }
 
 // The assembler requires the imm value of a SHA1RNDS4 instruction to be one of 0,1,2,3...
-func opLen2Imm8_SHA1RNDS4(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen2Imm8_SHA1RNDS4(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 {
 			return s.newValue2I(op, t, (args[1].AuxInt<<int64(offset))&0b11, args[0], args[2])
 		}
 		return immJumpTable(s, args[1], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue2I(op, t, int64(int8(idx<<offset))&0b11, args[0], args[2])
+			s.vars[valueVar(n.id)] = sNew.newValue2I(op, t, int64(int8(idx<<offset))&0b11, args[0], args[2])
 		})
 	}
 }
 
-func opLen3Imm8_2I(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen3Imm8_2I(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[2].Op == ssa.OpConst8 {
 			return s.newValue3I(op, t, args[2].AuxInt<<int64(offset), args[0], args[1], args[3])
 		}
 		return immJumpTable(s, args[2], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue3I(op, t, int64(int8(idx<<offset)), args[0], args[1], args[3])
+			s.vars[valueVar(n.id)] = sNew.newValue3I(op, t, int64(int8(idx<<offset)), args[0], args[1], args[3])
 		})
 	}
 }
 
-func opLen4Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func opLen4Imm8(op ssa.Op, t *types.Type, offset int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		if args[1].Op == ssa.OpConst8 {
 			return s.newValue4I(op, t, args[1].AuxInt<<int64(offset), args[0], args[2], args[3], args[4])
 		}
 		return immJumpTable(s, args[1], n, func(sNew *state, idx int) {
 			// Encode as int8 due to requirement of AuxInt, check its comment for details.
-			s.vars[n] = sNew.newValue4I(op, t, int64(int8(idx<<offset)), args[0], args[2], args[3], args[4])
+			s.vars[valueVar(n.id)] = sNew.newValue4I(op, t, int64(int8(idx<<offset)), args[0], args[2], args[3], args[4])
 		})
 	}
 }
 
-func simdLoad() func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return s.newValue2(ssa.OpLoad, n.Type(), args[0], s.mem())
+func simdLoad() func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return s.newValue2(ssa.OpLoad, n.result, args[0], s.mem())
 	}
 }
 
-func simdStore() func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func simdStore() func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		s.store(args[0].Type, args[1], args[0])
 		return nil
 	}
@@ -2115,8 +2119,8 @@ var cvtMaskToVOpcodes = map[int]map[int]ssa.Op{
 	64: {2: ssa.OpCvtMask64x2to8, 4: ssa.OpCvtMask64x4to8, 8: ssa.OpCvtMask64x8to8},
 }
 
-func simdCvtVToMask(elemBits, lanes int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func simdCvtVToMask(elemBits, lanes int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		op := cvtVToMaskOpcodes[elemBits][lanes]
 		if op == 0 {
 			panic(fmt.Sprintf("Unknown mask shape: Mask%dx%d", elemBits, lanes))
@@ -2125,24 +2129,24 @@ func simdCvtVToMask(elemBits, lanes int) func(s *state, n *ir.CallExpr, args []*
 	}
 }
 
-func simdCvtMaskToV(elemBits, lanes int) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func simdCvtMaskToV(elemBits, lanes int) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		op := cvtMaskToVOpcodes[elemBits][lanes]
 		if op == 0 {
 			panic(fmt.Sprintf("Unknown mask shape: Mask%dx%d", elemBits, lanes))
 		}
-		return s.newValue1(op, n.Type(), args[0])
+		return s.newValue1(op, n.result, args[0])
 	}
 }
 
-func simdMaskedLoad(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-		return s.newValue3(op, n.Type(), args[0], args[1], s.mem())
+func simdMaskedLoad(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+		return s.newValue3(op, n.result, args[0], args[1], s.mem())
 	}
 }
 
-func simdMaskedStore(op ssa.Op) func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
-	return func(s *state, n *ir.CallExpr, args []*ssa.Value) *ssa.Value {
+func simdMaskedStore(op ssa.Op) func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
+	return func(s *state, n *CallOperands, args []*ssa.Value) *ssa.Value {
 		s.vars[memVar] = s.newValue4A(op, types.TypeMem, args[0].Type, args[1], args[2], args[0], s.mem())
 		return nil
 	}

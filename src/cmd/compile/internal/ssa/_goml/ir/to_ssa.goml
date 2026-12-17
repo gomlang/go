@@ -1,0 +1,106 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+#[go_method("BeginReplay")]
+extern fn begin_replay(h: Host, generation: isize, entry: isize) -> ();
+
+#[go_method("ReplayBlock")]
+extern fn replay_block(
+    h: Host,
+    id: isize,
+    kind: isize,
+    pos: Pos,
+    aux: Aux,
+    bits: i64,
+    likely: isize,
+    flags: bool,
+    hotness: isize,
+    features: u32,
+) -> ();
+
+#[go_method("ReplayEdge")]
+extern fn replay_edge(h: Host, id: isize, pred: bool, other: isize, slot: isize) -> ();
+
+#[go_method("ReplayControl")]
+extern fn replay_control(h: Host, id: isize, i: isize, v: isize) -> ();
+
+#[go_method("ReplayValue")]
+extern fn replay_value(
+    h: Host,
+    id: isize,
+    block: isize,
+    opcode: isize,
+    ty: Ty,
+    aux: Aux,
+    bits: i64,
+    pos: Pos,
+    uses: isize,
+    wasm: bool,
+    home: Home,
+) -> ();
+
+#[go_method("ReplayArg")]
+extern fn replay_arg(h: Host, id: isize, arg: isize) -> ();
+
+// Inverse of import_graph. Reuse the exact Aux, position and home even
+// for target instructions with no specialized projection. Every pointer
+// in the CFG and the def-use graph is reconstructed through IDs.
+
+fn replay(h: Host, g: Graph, opcode: (isize) -> isize) -> () {
+    begin_replay(h, g.generation, g.entry.index);
+    for bid in g.order {
+        let id = bid.index;
+        let b = g.blocks[id];
+        replay_block(
+            h,
+            id,
+            b.kind,
+            b.pos,
+            b.aux,
+            b.aux_int,
+            b.likely,
+            b.flags_live,
+            b.hotness,
+            b.features,
+        );
+        for edge in b.preds {
+            replay_edge(h, id, true, edge.block.index, edge.slot);
+        }
+        for edge in b.succs {
+            replay_edge(h, id, false, edge.block.index, edge.slot);
+        }
+        for i in 0..b.controls.len() {
+            replay_control(h, id, i, b.controls[i].index);
+        }
+        for vid in b.values {
+            let v = g.values[vid.index];
+            replay_value(
+                h,
+                vid.index,
+                v.block.index,
+                opcode(vid.index),
+                v.ty,
+                v.aux,
+                v.aux_int,
+                v.pos,
+                v.uses,
+                v.wasm_stack,
+                v.home,
+            );
+            for arg in v.args {
+                replay_arg(h, vid.index, arg.index);
+            }
+        }
+    }
+}
+
+#[go_method("ReplaceCopy")]
+extern fn record_copy(h: Host, id: isize, source: isize) -> ();
+
+#[go_method("ReplaceInt")]
+extern fn record_int(h: Host, id: isize, opcode: isize, bits: i64) -> ();
+
+#[go_method("Commit")]
+extern fn commit(h: Host, generation: isize) -> bool;

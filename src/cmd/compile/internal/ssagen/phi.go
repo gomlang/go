@@ -8,7 +8,6 @@ import (
 	"container/heap"
 	"fmt"
 
-	"cmd/compile/internal/ir"
 	"cmd/compile/internal/ssa"
 	"cmd/compile/internal/types"
 	"cmd/internal/src"
@@ -24,10 +23,10 @@ const smallBlocks = 500
 
 const debugPhi = false
 
-// fwdRefAux wraps an arbitrary ir.Node as an ssa.Aux for use with OpFwdref.
+// fwdRefAux wraps an SSA variable key as an ssa.Aux for use with OpFwdref.
 type fwdRefAux struct {
-	_ [0]func() // ensure ir.Node isn't compared for equality
-	N ir.Node
+	_ [0]func() // keep auxiliary values non-comparable
+	N variableKey
 }
 
 func (fwdRefAux) CanBeAnSSAAux() {}
@@ -50,11 +49,11 @@ func (s *state) insertPhis() {
 }
 
 type phiState struct {
-	s       *state                   // SSA state
-	f       *ssa.Func                // function to work on
-	defvars []map[ir.Node]*ssa.Value // defined variables at end of each block
+	s       *state                       // SSA state
+	f       *ssa.Func                    // function to work on
+	defvars []map[variableKey]*ssa.Value // defined variables at end of each block
 
-	varnum map[ir.Node]int32 // variable numbering
+	varnum map[variableKey]int32 // variable numbering
 
 	// properties of the dominator tree
 	idom  []*ssa.Block // dominator parents
@@ -80,8 +79,8 @@ func (s *phiState) insertPhis() {
 	// Find all the variables for which we need to match up reads & writes.
 	// This step prunes any basic-block-only variables from consideration.
 	// Generate a numbering for these variables.
-	s.varnum = map[ir.Node]int32{}
-	var vars []ir.Node
+	s.varnum = map[variableKey]int32{}
+	var vars []variableKey
 	var vartypes []*types.Type
 	for _, b := range s.f.Blocks {
 		for _, v := range b.Values {
@@ -198,7 +197,7 @@ levels:
 	}
 }
 
-func (s *phiState) insertVarPhis(n int, var_ ir.Node, defs []*ssa.Block, typ *types.Type) {
+func (s *phiState) insertVarPhis(n int, var_ variableKey, defs []*ssa.Block, typ *types.Type) {
 	priq := &s.priq
 	q := s.q
 	queued := s.queued
@@ -255,8 +254,8 @@ func (s *phiState) insertVarPhis(n int, var_ ir.Node, defs []*ssa.Block, typ *ty
 				hasPhi.add(c.ID)
 				v := c.NewValue0I(s.s.blockStarts[b.ID], ssa.OpPhi, typ, int64(n))
 				// Note: we store the variable number in the phi's AuxInt field. Used temporarily by phi building.
-				if var_.Op() == ir.ONAME {
-					s.s.addNamedValue(var_.(*ir.Name), v)
+				if var_.name != nil {
+					s.s.addNamedValue(var_.name, v)
 				}
 				for range c.Preds {
 					v.AddArg(s.placeholder) // Actual args will be filled in by resolveFwdRefs.
@@ -449,11 +448,11 @@ func (s *sparseSet) clear() {
 
 // Variant to use for small functions.
 type simplePhiState struct {
-	s         *state                   // SSA state
-	f         *ssa.Func                // function to work on
-	fwdrefs   []*ssa.Value             // list of FwdRefs to be processed
-	defvars   []map[ir.Node]*ssa.Value // defined variables at end of each block
-	reachable []bool                   // which blocks are reachable
+	s         *state                       // SSA state
+	f         *ssa.Func                    // function to work on
+	fwdrefs   []*ssa.Value                 // list of FwdRefs to be processed
+	defvars   []map[variableKey]*ssa.Value // defined variables at end of each block
+	reachable []bool                       // which blocks are reachable
 }
 
 func (s *simplePhiState) insertPhis() {
@@ -529,7 +528,7 @@ loop:
 }
 
 // lookupVarOutgoing finds the variable's value at the end of block b.
-func (s *simplePhiState) lookupVarOutgoing(b *ssa.Block, t *types.Type, var_ ir.Node, line src.XPos) *ssa.Value {
+func (s *simplePhiState) lookupVarOutgoing(b *ssa.Block, t *types.Type, var_ variableKey, line src.XPos) *ssa.Value {
 	for {
 		if v := s.defvars[b.ID][var_]; v != nil {
 			return v
@@ -550,8 +549,8 @@ func (s *simplePhiState) lookupVarOutgoing(b *ssa.Block, t *types.Type, var_ ir.
 	// Generate a FwdRef for the variable and return that.
 	v := b.NewValue0A(line, ssa.OpFwdRef, t, fwdRefAux{N: var_})
 	s.defvars[b.ID][var_] = v
-	if var_.Op() == ir.ONAME {
-		s.s.addNamedValue(var_.(*ir.Name), v)
+	if var_.name != nil {
+		s.s.addNamedValue(var_.name, v)
 	}
 	s.fwdrefs = append(s.fwdrefs, v)
 	return v

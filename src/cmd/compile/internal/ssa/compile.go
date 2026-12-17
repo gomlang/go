@@ -5,6 +5,7 @@
 package ssa
 
 import (
+	"cmd/compile/internal/base"
 	"cmd/internal/src"
 	"fmt"
 	"hash/crc32"
@@ -67,10 +68,7 @@ func Compile(f *Func) {
 		checkFunc(f)
 	}
 	const logMemStats = false
-	for _, p := range passes {
-		if !f.Config.optimize && !p.required || p.disabled {
-			continue
-		}
+	run := func(p pass) {
 		f.pass = &p
 		phaseName = p.name
 		if f.Log() {
@@ -140,6 +138,15 @@ func Compile(f *Func) {
 		}
 	}
 
+	if mode := base.Debug.GoMLSSA; mode != 0 {
+		runGoML(f, mode, run)
+	} else {
+		for _, p := range passes {
+			if enabledPass(f, p) {
+				run(p)
+			}
+		}
+	}
 	if f.HTMLWriter != nil {
 		// Ensure we write any pending phases to the html
 		f.HTMLWriter.flushPhases()
@@ -195,6 +202,10 @@ func (f *Func) dumpFile(phaseName string) {
 		fprintFunc(p, f)
 		fi.Close()
 	}
+}
+
+func enabledPass(f *Func, p pass) bool {
+	return !p.disabled && (p.required || f.Config.optimize)
 }
 
 type pass struct {

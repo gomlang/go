@@ -1,0 +1,301 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// The host supplies argument bit patterns and the initial byte image. Only
+// observations cross this interface. Neither the evaluator nor its host calls
+// the optimizer to compute the meaning of an instruction.
+
+#[go_type("cmd/compile/internal/ssa", "GoMLExecution")]
+pub extern type ExecutionHost;
+
+pub type Execution = ffi::Ptr[ExecutionHost];
+
+#[go_method("EnterBlock")]
+extern fn take_step(run: Execution, block: isize) -> bool;
+
+#[go_method("Executed")]
+extern fn executed(run: Execution, id: isize) -> ();
+
+#[go_method("BigEndian")]
+extern fn exec_big_endian(run: Execution) -> bool;
+
+#[go_method("Recovered")]
+extern fn recovered(run: Execution, version: isize) -> bool;
+
+#[go_method("MemorySize")]
+extern fn memory_size(run: Execution) -> isize;
+
+#[go_method("InitialByte")]
+extern fn initial_byte(run: Execution, index: isize) -> i64;
+
+#[go_method("FinalByte")]
+extern fn final_byte(run: Execution, index: isize, bits: i64) -> ();
+
+#[go_method("ReturnValue")]
+extern fn return_value(run: Execution, bits: i64) -> ();
+
+#[go_method("Halt")]
+extern fn halt(run: Execution, reason: string, block: isize, id: isize) -> ();
+
+// Integer slots hold sign-extended bit patterns, independent of signedness.
+// Pointers are one-based byte addresses, with zero reserved for nil. Each
+// memory SSA value indexes an immutable image. A load can consume an older
+// version even when a later store has already been evaluated.
+
+struct Frame {
+    run: Execution,
+    values: Vec[i64],
+    ready: Vec[bool],
+    images: Vec[Vec[i64]],
+    parts: Vec[Vec[i64]],
+    big_endian: bool,
+}
+
+enum Evaluation {
+    Computed(i64),
+    Trap(string, isize),
+    Unsupported,
+}
+
+fn frame(run: Execution, n: isize) -> Frame {
+    let values: Vec[i64] = Vec::with_capacity(n);
+    let ready: Vec[bool] = Vec::with_capacity(n);
+    for _ in 0..n {
+        values.push(0);
+        ready.push(false);
+    }
+    let size = memory_size(run);
+    let initial: Vec[i64] = Vec::with_capacity(size);
+    for i in 0..size {
+        initial.push(initial_byte(run, i));
+    }
+    let images: Vec[Vec[i64]] = Vec::new();
+    images.push(initial);
+    Frame { run, values, ready, images, parts: Vec::new(), big_endian: exec_big_endian(run) }
+}
+
+fn observe(s: Frame, version: isize, reason: string, b: isize, id: isize) -> () {
+    let image = s.images[version];
+    for i in 0..image.len() {
+        final_byte(s.run, i, image[i]);
+    }
+    halt(s.run, reason, b, id);
+}
+
+fn narrow(t: Ty, x: i64) -> i64 {
+    if !int_result(t) {
+        return x
+    }
+    match int_byte_size(t) {
+        1 => (x << 56) >> 56,
+        2 => (x << 48) >> 48,
+        4 => (x << 32) >> 32,
+        _ => x,
+    }
+}
+
+fn boolean_bits(x: bool) -> i64 {
+    if x {
+        1
+    } else {
+        0
+    }
+}
+
+fn evaluate_value(f: GenericFunction, s: Frame, v: RawValue) -> Evaluation {
+    let op = match f.instructions[v.id.index] {
+        Some(GenericBody(x)) => x,
+        Some(BeforeABI(_)) => return special_step(f.graph, s, v),
+        Some(GenericBarrier(_)) => return memory_step(f.graph, s, v),
+        None => return Unsupported,
+    };
+    let a = v.args;
+    match op {
+        LiteralBits(_) => Computed(v.aux_int),
+        VirtualCopy => Computed(s.values[a[0].index]),
+        NegateBits(_) => Computed(-s.values[a[0].index]),
+        ComplementBits(_) => Computed(-1 ^ s.values[a[0].index]),
+        BinaryBits(_, binary) => {
+            let x = s.values[a[0].index];
+            let y = s.values[a[1].index];
+            Computed(
+                match binary {
+                    IntAdd => x + y,
+                    IntSub => x - y,
+                    IntMul => x * y,
+                    IntAnd => x & y,
+                    IntOr => x | y,
+                    IntXor => x ^ y,
+                },
+            )
+        },
+        CheckPointer => {
+            let x = s.values[a[0].index];
+            if x == 0 {
+                Trap("nil pointer", s.values[a[1].index].to_isize())
+            } else {
+                Computed(x)
+            }
+        },
+        LoadMemory | StoreMemory => memory_step(f.graph, s, v),
+        Portable(_) | Selected(_) => special_step(f.graph, s, v),
+        Discarded => Unsupported,
+    }
+}
+
+// A loop can swap two phis on the same backedge. Snapshot all their inputs
+// before invalidating any definition from the previous trip around the loop.
+
+fn enter_block(g: Graph, s: Frame, b: BasicBlock, pred: isize) -> () {
+    let incoming: Vec[(isize, i64)] = Vec::new();
+    for id in b.values {
+        let v = g.values[id.index];
+        if !v.phi {
+            continue
+        }
+        if pred < 0 || pred >= v.args.len() || !s.ready[v.args[pred].index] {
+            reject(g.owner, b.id.index, id.index, "unavailable interpreter phi input");
+        }
+        incoming.push((id.index, s.values[v.args[pred].index]));
+    }
+    for id in b.values {
+        s.ready[id.index] = false;
+    }
+    for input in incoming {
+        s.values[input.0] = input.1;
+        s.ready[input.0] = true;
+        executed(s.run, input.0);
+    }
+}
+
+fn operands_ready(s: Frame, v: RawValue) -> bool {
+    for id in v.args {
+        if !s.ready[id.index] {
+            return false
+        }
+    }
+    true
+}
+
+// Generic SSA is unscheduled. Evaluate definitions as their inputs become
+// available. Reject an unresolvable cycle rather than reusing stale values.
+
+fn execute_block(f: GenericFunction, s: Frame, b: BasicBlock) -> bool {
+    loop {
+        let mut blocked = false;
+        let mut progress = false;
+        for id in b.values {
+            if s.ready[id.index] {
+                continue
+            }
+            let v = f.graph.values[id.index];
+            // A dead marker has no defined runtime value. Never use a
+            // fabricated value for a live placeholder.
+            if (v.opcode == OpInvalid || v.opcode == OpUnknown) && v.uses == 0 {
+                s.ready[id.index] = true;
+                continue
+            }
+            if !operands_ready(s, v) {
+                blocked = true;
+                continue
+            }
+            match evaluate_value(f, s, v) {
+                Computed(x) => {
+                    executed(s.run, id.index);
+                    s.values[id.index] = narrow(v.ty, x);
+                    s.ready[id.index] = true;
+                    progress = true;
+                },
+                Trap(reason, m) => {
+                    executed(s.run, id.index);
+                    observe(s, m, reason, b.id.index, id.index);
+                    return false
+                },
+                Unsupported => {
+                    halt(s.run, "unsupported instruction", b.id.index, id.index);
+                    return false
+                },
+            }
+        }
+        if !blocked {
+            return true
+        }
+        if !progress {
+            halt(s.run, "cyclic operands", b.id.index, -1);
+            return false
+        }
+    }
+}
+
+pub fn interpret_generic(h: Host, run: Execution, budget: isize) -> () {
+    let f = generic_function(checked_graph(h, empty_graph(), "generic", STRICT));
+    let g = f.graph;
+    let s = frame(run, g.values.len());
+    let mut block = g.entry;
+    let mut pred = -1;
+    for _ in 0..budget {
+        if !take_step(run, block.index) {
+            halt(run, "step limit", block.index, -1);
+            return ()
+        }
+        let b = g.blocks[block.index];
+        enter_block(g, s, b, pred);
+        if !execute_block(f, s, b) {
+            return ()
+        }
+        let edge = match decode_terminator(h, b) {
+            TermJump(e) | TermFirst(e, _) => e,
+            TermIf(c, yes, no) => if s.values[c.index] != 0 {
+                yes
+            } else {
+                no
+            },
+            TermJumpTable(index, edges) => {
+                let i = s.values[index.index];
+                if i < 0 || i >= edges.len().to_i64() {
+                    reject(h, block.index, index.index, "jump table index out of range");
+                }
+                edges[i.to_isize()]
+            },
+            TermDefer(m, normal, recovery) => {
+                let version = as_memory(s, g.values[m.value.index]);
+                if recovered(run, version) {
+                    recovery
+                } else {
+                    normal
+                }
+            },
+            TermReturn(m) | TermRetJmp(m) => {
+                let result = g.values[m.value.index];
+                let flat: Vec[i64] = Vec::new();
+                flatten(s, result.ty, s.values[result.id.index], flat);
+                for i in 0..(flat.len() - 1) {
+                    return_value(run, flat[i]);
+                }
+                observe(s, as_memory(s, result), "return", block.index, result.id.index);
+                return ()
+            },
+            TermExit(m) => {
+                observe(
+                    s,
+                    as_memory(s, g.values[m.value.index]),
+                    "exit",
+                    block.index,
+                    m.value.index,
+                );
+                return ()
+            },
+            TermMachine(_, _, _) | TermDiscarded(_, _) => {
+                halt(run, "unsupported terminator", block.index, -1);
+                return ()
+            },
+        };
+        block = edge.block;
+        pred = edge.slot;
+    }
+    halt(run, "step limit", block.index, -1)
+}

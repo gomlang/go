@@ -1,0 +1,694 @@
+package main;
+
+use std::ffi;
+
+#[go_method("AutoTemp")]
+extern fn auto_temp(n: Name) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSameName")]
+extern fn same_name(a: Name, b: Name) -> bool;
+
+fn local_of(p: Place) -> Option[Name] {
+    match p.kind {
+        Local(n) => Some(n),
+        _ => None,
+    }
+}
+
+fn read_local(x: Expr) -> Option[Name] {
+    match x.kind.get() {
+        Load(p) if x.init.is_empty() => local_of(p),
+        _ => None,
+    }
+}
+
+fn stored(s: Stmt) -> Option[(Name, Expr)] {
+    if let Store(p, Some(e), _) = s.kind.get() {
+        let n = local_of(p)?;
+        return Some((n, e))
+    }
+    None
+}
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSliceInput")]
+extern fn slice_input(n: Name) -> bool;
+
+fn reads(e: Expr, n: Name) -> bool {
+    match read_local(e) {
+        Some(v) => same_name(v, n),
+        None => false,
+    }
+}
+
+fn declared_local(s: Stmt) -> Option[Name] {
+    let Declare(n) = s.kind.get() else {
+        return None
+    };
+    if !s.init.is_empty() || !local_variable(n) || auto_temp(n) {
+        return None
+    }
+    Some(n)
+}
+
+fn literal_is(e: Expr, k: i64) -> bool {
+    let Literal(c) = e.kind.get() else {
+        return false
+    };
+    e.init.is_empty() && is_integer(e.ty) && int_value(e.ty, c) == k
+}
+
+fn zero_store(s: Stmt, n: Name) -> bool {
+    let Store(p, value, _) = s.kind.get() else {
+        return false
+    };
+    let Local(dest) = p.kind else {
+        return false
+    };
+    s.init.is_empty() && same_name(dest, n)
+        && match value {
+            None => true,
+            Some(x) => literal_is(x, 0),
+        }
+}
+
+fn assigned_length(s: Stmt) -> Option[(Name, Expr)] {
+    let (n, e) = stored(s)?;
+    let Length(_, op, x) = e.kind.get() else {
+        return None
+    };
+    if !s.init.is_empty() || !auto_temp(n) || !e.init.is_empty() || op_name(op) != "LEN" {
+        return None
+    }
+    Some((n, x))
+}
+
+// walkMakeSlice emits a slice header around runtime.makeslice, optionally
+// guarded by a small stack allocation. Require the same length and capacity
+// throughout, including both branches and the arguments to the runtime.
+
+fn heap_slice(s: Stmt, result: Name, n: Name) -> bool {
+    let Some((dest, x)) = stored(s) else {
+        return false
+    };
+    let SliceHeader(ptr, len, cap) = x.kind.get() else {
+        return false
+    };
+    let Apply(c) = ptr.kind.get() else {
+        return false
+    };
+    let Direct(f) = c.callee else {
+        return false
+    };
+    if !s.init.is_empty() || !same_name(dest, result) || !x.init.is_empty() || !ptr.init.is_empty()
+        || !reads(len, n)
+        || !reads(cap, n)
+        || runtime_name(f) != "makeslice"
+        || c.info.keep_alive.len() != 0
+        || c.args.len() != 3 {
+        return false
+    }
+    let Address(t) = c.args[0].kind.get() else {
+        return false
+    };
+    let Load(p) = t.kind.get() else {
+        return false
+    };
+    let Global(_, _) = p.kind else {
+        return false
+    };
+    c.args[0].init.is_empty() && t.init.is_empty() && reads(c.args[1], n) && reads(c.args[2], n)
+}
+
+fn wide_length(e: Expr, n: Name) -> bool {
+    let Convert(c) = e.kind.get() else {
+        return false
+    };
+    e.init.is_empty() && is_integer(e.ty) && is_unsigned(e.ty) && type_size(e.ty) == 8
+        && reads(c.value, n)
+        && c.elem_type.is_none()
+        && c.array_elem_type.is_none()
+}
+
+fn stack_slice(xs: Block, result: Name, n: Name) -> bool {
+    if xs.len() != 3 {
+        return false
+    }
+    // The len > cap panic block is unreachable since both operands are n.
+    let If(check, _, other, _) = xs[0].kind.get() else {
+        return false
+    };
+    let Binary(op, a, b) = check.kind.get() else {
+        return false
+    };
+    if !xs[0].init.is_empty() || !other.is_empty() || !check.init.is_empty() || op_name(op) != "GT"
+        || !wide_length(a, n)
+        || !wide_length(b, n) {
+        return false
+    }
+    let Store(z, None, _) = xs[1].kind.get() else {
+        return false
+    };
+    let Local(array) = z.kind else {
+        return false
+    };
+    let Some((dest, x)) = stored(xs[2]) else {
+        return false
+    };
+    let SliceOf(ptr, None, Some(len), Some(cap), _, _) = x.kind.get() else {
+        return false
+    };
+    let Address(field) = ptr.kind.get() else {
+        return false
+    };
+    let Load(p) = field.kind.get() else {
+        return false
+    };
+    let Field(base, 1, _) = p.kind else {
+        return false
+    };
+    xs[1].init.is_empty() && xs[2].init.is_empty() && auto_temp(array) && same_name(dest, result)
+        && x.init.is_empty()
+        && ptr.init.is_empty()
+        && field.init.is_empty()
+        && reads(base, array)
+        && reads(len, n)
+        && reads(cap, n)
+}
+
+fn slice_result(s: Stmt, dst: Name) -> Option[Name] {
+    let (dest, x) = stored(s)?;
+    let result = read_local(x)?;
+    if !same_name(dest, dst) || !auto_temp(result) || s.init.len() != 1 {
+        return None
+    }
+    Some(result)
+}
+
+struct Allocation {
+    test: Expr,
+    limit: Expr,
+    slow: Block,
+}
+
+fn allocation(s: Stmt, dst: Name, n: Name) -> Option[Allocation] {
+    let result = slice_result(s, dst)?;
+    let guard = s.init[0];
+    let If(test, yes, no, _) = guard.kind.get() else {
+        return None
+    };
+    let Binary(op, a, limit) = test.kind.get() else {
+        return None
+    };
+    let Literal(_) = limit.kind.get() else {
+        return None
+    };
+    if !guard.init.is_empty() || !test.init.is_empty() || !limit.init.is_empty()
+        || op_name(op) != "LE"
+        || !wide_length(a, n)
+        || !identical(a.ty, limit.ty)
+        || no.len() != 1
+        || !heap_slice(no[0], result, n)
+        || !stack_slice(yes, result, n) {
+        return None
+    }
+    Some(Allocation { test, limit, slow: no })
+}
+
+// Recognize complete increasing traversals, including walk's hidden
+// induction variable and snapshot of the slice in a range with values.
+
+struct Traversal {
+    at: isize,
+    body: Block,
+    source: Expr,
+    index: Name,
+    value: Option[Name],
+    // Number of occurrences in the loop control and range bindings.
+    index_uses: isize,
+}
+
+fn element_at(e: Expr, slice: Name, index: Name) -> bool {
+    let Load(p) = e.kind.get() else {
+        return false
+    };
+    let Index(x, i, _) = p.kind else {
+        return false
+    };
+    e.init.is_empty() && reads(x, slice) && reads(i, index)
+}
+
+fn increment(post: Block, iv: Name) -> bool {
+    if post.len() != 1 || !post[0].init.is_empty() {
+        return false
+    }
+    let step = match post[0].kind.get() {
+        Block(stmts) if stmts.len() == 1 => stmts[0],
+        _ => post[0],
+    };
+    let Some((dest, e)) = stored(step) else {
+        return false
+    };
+    let Binary(op, a, b) = e.kind.get() else {
+        return false
+    };
+    step.init.is_empty() && same_name(dest, iv) && e.init.is_empty() && op_name(op) == "ADD"
+        && reads(a, iv)
+        && literal_is(b, 1)
+}
+
+fn traversal(xs: Block, start: isize) -> Option[Traversal] {
+    if start + 1 >= xs.len() {
+        return None
+    }
+    let first = declared_local(xs[start])?;
+    let mut at = start + 1;
+    // At most two declarations and a single initialization precede the loop.
+    while at < xs.len() && at <= start + 3 {
+        if let Loop(_, _, _, _) = xs[at].kind.get() {
+            break
+        }
+        at += 1;
+    }
+    if at >= xs.len() || at > start + 3 {
+        return None
+    }
+    let s = xs[at];
+    let Loop(label, Some(test), body, post) = s.kind.get() else {
+        return None
+    };
+    let Binary(op, a, b) = test.kind.get() else {
+        return None
+    };
+    let iv = read_local(a)?;
+    let bound = read_local(b)?;
+    if !ffi::is_nil(label) || op_name(op) != "LT" || !increment(post, iv) || body.is_empty() {
+        return None
+    }
+    if s.init.is_empty() {
+        // for i := 0; i < len(src); i++ { ... }
+        if at != start + 2 || !same_name(iv, first) || !zero_store(xs[start + 1], iv)
+            || test.init.len() != 1
+            || body.len() != 1 {
+            return None
+        }
+        let (n, x) = assigned_length(test.init[0])?;
+        if !same_name(bound, n) {
+            return None
+        }
+        return Some(Traversal { at, body, source: x, index: iv, value: None, index_uses: 4 })
+    }
+    if s.init.len() != 2 || !test.init.is_empty() || !auto_temp(iv) || !zero_store(s.init[0], iv)
+        || body.len() != 2
+        || !body[0].init.is_empty() {
+        return None
+    }
+    let (n, x) = assigned_length(s.init[1])?;
+    if !same_name(bound, n) || same_name(iv, n) {
+        return None
+    }
+    if at == start + 1 {
+        // for i := range src { ... }
+        let (index, rhs) = stored(body[0])?;
+        if !same_name(first, index) || !reads(rhs, iv) {
+            return None
+        }
+        return Some(Traversal { at, body, source: x, index, value: None, index_uses: 1 })
+    }
+    // for i, v := range src and for _, v := range src
+    let (proxy, rhs) = stored(xs[at - 1])?;
+    let Block(bind) = body[0].kind.get() else {
+        return None
+    };
+    if !xs[at - 1].init.is_empty() || !auto_temp(proxy) || !reads(x, proxy) || bind.len() != 2
+        || !bind[0].init.is_empty()
+        || !bind[1].init.is_empty() {
+        return None
+    }
+    let (v, elem) = stored(bind[1])?;
+    if !element_at(elem, proxy, iv) {
+        return None
+    }
+    if at == start + 2 {
+        let Eval(unused) = bind[0].kind.get() else {
+            return None
+        };
+        if !reads(unused, iv) || !same_name(v, first) {
+            return None
+        }
+        return Some(Traversal { at, body, source: rhs, index: iv, value: Some(v), index_uses: 0 })
+    }
+    let (index, r) = stored(bind[0])?;
+    if !reads(r, iv) || !same_name(index, first) || !same_name(v, declared_local(xs[start + 1])?) {
+        return None
+    }
+    Some(Traversal { at, body, source: rhs, index, value: Some(v), index_uses: 1 })
+}
+
+type Uses = ffi::RawMap[Name, isize];
+
+fn count(uses: Uses, n: Name) -> isize {
+    match ffi::map_get(uses, n) {
+        Some(k) => k,
+        None => 0,
+    }
+}
+
+fn record(uses: Uses, n: Name) -> () {
+    ffi::map_set(uses, n, count(uses, n) + 1)
+}
+
+fn name_uses(xs: Block) -> Option[Uses] {
+    let uses: Uses = ffi::map_new();
+    let labels = Ref::new(false);
+    let visitor = Visitor {
+        statement: |s, _| match s.kind.get() {
+            Mark(_) => labels.set(true),
+            InterfaceSwitch(_, _, i, t, _) => {
+                record(uses, i);
+                record(uses, t)
+            },
+            _ => (),
+        },
+        place: |p, _| {
+            if let Local(n) = p.kind {
+                record(uses, n);
+            }
+        },
+        call: |c, _| {
+            for n in c.info.keep_alive {
+                record(uses, n);
+            }
+        },
+        expression: |_, _| (),
+        after_expression: |_| (),
+        after_statement: |_| (),
+        after_block: |_| (),
+        assertion: |_, _| (),
+        point: |_, point, _| {
+            for p in point.params {
+                if let Local(n) = p.kind {
+                    record(uses, n);
+                }
+            }
+        },
+        transfer: |_, _, _| (),
+        section: |_, _| (),
+    };
+    visit_block(visitor, xs, 0);
+    if labels.get() {
+        return None
+    }
+    Some(uses)
+}
+
+// Only reorder total, side-effect-free integer operations. Keep the order
+// of operations *within* both transforms and of the reduction itself.
+
+fn total_op(op: Op) -> bool {
+    match op_name(op) {
+        "ADD" | "SUB" | "MUL" | "AND" | "OR" | "XOR" | "ANDNOT" => true,
+        _ => false,
+    }
+}
+
+fn item(e: Expr, src: Name, t: Traversal) -> bool {
+    match t.value {
+        Some(v) => reads(e, v),
+        None => element_at(e, src, t.index),
+    }
+}
+
+fn pure_element(e: Expr, src: Name, t: Traversal) -> bool {
+    if !e.init.is_empty() || !is_integer(e.ty) {
+        return false
+    }
+    match e.kind.get() {
+        Literal(_) => true,
+        Load(_) => item(e, src, t) || reads(e, t.index),
+        Binary(op, x, y) => total_op(op) && pure_element(x, src, t) && pure_element(y, src, t),
+        _ => false,
+    }
+}
+
+// Locate exactly one use to replace. In particular, never duplicate
+// computation of the producer when the consumer reads a value twice.
+
+fn single_item(e: Expr, src: Name, t: Traversal) -> Option[Expr] {
+    if !e.init.is_empty() || !is_integer(e.ty) {
+        return None
+    }
+    if item(e, src, t) {
+        return Some(e)
+    }
+    let Binary(op, x, y) = e.kind.get() else {
+        return None
+    };
+    if !total_op(op) || !x.init.is_empty() || !y.init.is_empty() {
+        return None
+    }
+    match (x.kind.get(), y.kind.get()) {
+        (Literal(_), _) => single_item(y, src, t),
+        (_, Literal(_)) => single_item(x, src, t),
+        _ => None,
+    }
+}
+
+fn seed(s: Stmt, acc: Name) -> bool {
+    let Store(p, rhs, _) = s.kind.get() else {
+        return false
+    };
+    let Local(dest) = p.kind else {
+        return false
+    };
+    s.init.is_empty() && same_name(dest, acc)
+        && match rhs {
+            None => true,
+            Some(x) => match x.kind.get() {
+                Literal(_) => x.init.is_empty(),
+                _ => false,
+            },
+        }
+}
+
+fn empty_stmt(s: Stmt) -> Stmt {
+    Stmt { pos: s.pos, init: Vec::new(), kind: Ref::new(Nop) }
+}
+
+// In an index-only loop any proven equal length suffices. With a range
+// value, the source must also supply the element being transformed.
+
+fn traverses(t: Traversal, src: Name, equal: Name) -> bool {
+    reads(t.source, src) || (t.value.is_none() && reads(t.source, equal))
+}
+
+struct Consumer {
+    start: isize,
+    traversal: Traversal,
+    output_length: Option[Expr],
+    leaf: Expr,
+    write: Stmt,
+}
+
+// The only operations allowed between the loops initialize a scalar
+// accumulator or a new output slice with exactly the same shape.
+
+fn find_consumer(xs: Block, mid: isize, src: Name, tmp: Name, i: Expr) -> Option[Consumer] {
+    if mid + 3 >= xs.len() {
+        return None
+    }
+    let dst = declared_local(xs[mid])?;
+    let mapping = is_slice(name_type(dst));
+    let output_length: Option[Expr] = if mapping {
+        let (size, x) = assigned_length(xs[mid + 1])?;
+        let result = slice_result(xs[mid + 2], dst)?;
+        if (!reads(x, tmp) && !reads(x, src)) || !identical(name_type(dst), name_type(src))
+            || same_name(dst, src)
+            || same_name(dst, tmp)
+            || !heap_slice(xs[mid + 2].init[0], result, size) {
+            return None
+        }
+        Some(x)
+    } else {
+        if !is_integer(name_type(dst)) || !seed(xs[mid + 1], dst) {
+            return None
+        }
+        None
+    };
+    let start = if mapping {
+        mid + 3
+    } else {
+        mid + 2
+    };
+    let t = traversal(xs, start)?;
+    if !traverses(t, tmp, src) && !(mapping && t.value.is_none() && reads(t.source, dst)) {
+        return None
+    }
+    let write = t.body[t.body.len() - 1];
+    if !write.init.is_empty() {
+        return None
+    }
+    let Store(out, Some(rhs), flags) = write.kind.get() else {
+        return None
+    };
+    let (place, arg) = if mapping {
+        let Index(y, j, bounded) = out.kind else {
+            return None
+        };
+        if !reads(y, dst) || !reads(j, t.index) {
+            return None
+        };
+        (Place { pos: out.pos, ty: out.ty, storage: out.storage, kind: Index(y, i, bounded) }, rhs)
+    } else {
+        let Local(acc) = out.kind else {
+            return None
+        };
+        let Binary(op, a, b) = rhs.kind.get() else {
+            return None
+        };
+        if !same_name(acc, dst) || !rhs.init.is_empty() || !total_op(op) || !reads(a, dst) {
+            return None
+        };
+        (out, b)
+    };
+    let leaf = single_item(arg, tmp, t)?;
+    let replacement = Stmt {
+        pos: write.pos,
+        init: Vec::new(),
+        kind: Ref::new(Store(place, Some(rhs), flags)),
+    };
+    Some(Consumer { start, traversal: t, output_length, leaf, write: replacement })
+}
+
+// Every use of the temporary and the removed user variables must be
+// accounted for, including occurrences outside this pair of loops.
+
+fn private_pipeline(uses: Uses, tmp: Name, producer: Traversal, c: Consumer) -> bool {
+    let t = c.traversal;
+    let mut refs = 2; // initialization and producer store
+    let mut indices = t.index_uses;
+    if reads(producer.source, tmp) {
+        refs += 1;
+    }
+    if reads(t.source, tmp) {
+        refs += 1;
+    }
+    if let Some(x) = c.output_length {
+        indices += 1;
+        if reads(x, tmp) {
+            refs += 1;
+        }
+    }
+    if let Some(v) = t.value {
+        if count(uses, v) != 2 {
+            return false
+        }
+    } else {
+        refs += 1;
+        indices += 1;
+    }
+    count(uses, tmp) == refs && (t.index_uses == 0 || count(uses, t.index) == indices)
+}
+
+fn eliminate_slice(xs: Block, start: isize, alloc: Allocation, input: Expr, output: Option[Expr]) -> () {
+    xs[start] = empty_stmt(xs[start]);
+    if let Some(x) = output {
+        // The remaining allocation has exactly the same type and length.
+        x.kind.set(input.kind.get());
+        xs[start + 1] = empty_stmt(xs[start + 1]);
+        xs[start + 2] = empty_stmt(xs[start + 2]);
+    } else {
+        // Even len(src) may exceed the runtime allocation limit (unsafe
+        // slices). Keep the original makeslice for sizes over 1 GiB.
+        let limit = 1073741824 / type_size(element_type(input.ty));
+        alloc.limit.kind.set(Literal(unsigned_constant(limit.to_u64())));
+        xs[start + 2] = Stmt {
+            pos: xs[start + 2].pos,
+            init: Vec::new(),
+            kind: Ref::new(If(alloc.test, Vec::new(), alloc.slow, 1)),
+        };
+    }
+}
+
+// Match a fresh temporary followed by two adjacent traversals. Check
+// the entire pipeline before editing any shared node.
+
+fn fuse_pair(xs: Block, start: isize, uses: Uses) -> Option[isize] {
+    let tmp = declared_local(xs[start])?;
+    let (n, input) = assigned_length(xs[start + 1])?;
+    let src = read_local(input)?;
+    if !slice_input(src) || !identical(input.ty, name_type(tmp)) || same_name(src, tmp) {
+        return None
+    }
+    let alloc = allocation(xs[start + 2], tmp, n)?;
+    let producer = traversal(xs, start + 3)?;
+    if !traverses(producer, src, tmp) {
+        return None
+    }
+    let last = producer.body.len() - 1;
+    if !producer.body[last].init.is_empty() {
+        return None
+    }
+    let Store(p, Some(product), _) = producer.body[last].kind.get() else {
+        return None
+    };
+    let Index(base, i, _) = p.kind else {
+        return None
+    };
+    if !reads(base, tmp) || !reads(i, producer.index) || !pure_element(product, src, producer) {
+        return None
+    }
+    let mid = producer.at + 1;
+    let c = find_consumer(xs, mid, src, tmp, i)?;
+    if !identical(c.leaf.ty, product.ty) || !private_pipeline(uses, tmp, producer, c) {
+        return None
+    }
+
+    // Feed the producer directly into the consumer, preserving the order
+    // of the reduction. Move only its initialization before the loop.
+    c.leaf.kind.set(product.kind.get());
+    producer.source.kind.set(input.kind.get());
+    producer.body[last] = c.write;
+    eliminate_slice(xs, start, alloc, input, c.output_length);
+    let loop_stmt = xs[producer.at];
+    for k in mid..c.start {
+        xs[k - 1] = xs[k];
+    }
+    xs[c.start - 1] = loop_stmt;
+    for k in c.start..c.traversal.at + 1 {
+        xs[k] = empty_stmt(xs[k]);
+    }
+    Some(c.traversal.at)
+}
+
+fn fuse_loops(xs: Block) -> () {
+    if xs.len() < 9 {
+        return ()
+    }
+    let mut loops = 0;
+    for s in xs {
+        if let Loop(_, _, _, _) = s.kind.get() {
+            loops += 1;
+        }
+    }
+    if loops < 2 {
+        return ()
+    }
+    let mut uses: Option[Uses] = None;
+    let mut start = 0;
+    while start + 8 < xs.len() {
+        if let Declare(n) = xs[start].kind.get() {
+            if is_slice(name_type(n)) && xs[start + 2].init.len() == 1 {
+                if uses.is_none() {
+                    uses = name_uses(xs);
+                }
+                let Some(counts) = uses else {
+                    return ()
+                };
+                if let Some(end) = fuse_pair(xs, start, counts) {
+                    start = end;
+                }
+            }
+        }
+        start += 1;
+    }
+}

@@ -1,0 +1,192 @@
+package main;
+
+struct Visitor {
+    statement: (Stmt, isize) -> (),
+    expression: (Expr, isize) -> (),
+    // Rewrites run on exit so the parent can use the simplified children.
+    after_block: (Block) -> (),
+    after_statement: (Stmt) -> (),
+    after_expression: (Expr) -> (),
+    place: (Place, isize) -> (),
+    call: (Call, isize) -> (),
+    assertion: (Assertion, isize) -> (),
+    point: (isize, JoinPoint, isize) -> (),
+    transfer: (Tail, Vec[JoinPoint], isize) -> (),
+    section: (string, isize) -> (),
+}
+
+fn visit_block(v: Visitor, body: Block, depth: isize) -> () {
+    for s in body {
+        visit_block(v, s.init, depth);
+        (v.statement)(s, depth);
+        let d = depth + 1;
+        match s.kind.get() {
+            Nop | Declare(_) | Mark(_) | Jump(_, _) | InlineMark(_) => (),
+            Block(xs) | Breakable(_, xs) | Return(xs) => visit_block(v, xs, d),
+            Eval(x) | CheckNil(x) | JumpTable(x, _, _) => visit_expr(v, x, d),
+            Store(p, rhs, _) => {
+                visit_place(v, p, d);
+                visit_option(v, rhs, d)
+            },
+            Pair(x, y, source) => {
+                visit_place(v, x, d);
+                visit_place(v, y, d);
+                match source {
+                    AssertPair(a) => visit_assertion(v, a, d),
+                    IntrinsicPair(c) => visit_call(v, c, d),
+                }
+            },
+            Join(entry, points) => {
+                visit_tail(v, entry, points, d);
+                for i in 0..points.len() {
+                    let point = points[i];
+                    (v.point)(i, point, d);
+                    visit_block(v, point.body, d + 1);
+                    if let Some(t) = point.next {
+                        visit_tail(v, t, points, d + 1);
+                    }
+                }
+            },
+            If(test, yes, no, _) => {
+                visit_expr(v, test, d);
+                (v.section)("then", depth);
+                visit_block(v, yes, d);
+                if !no.is_empty() {
+                    (v.section)("else", depth);
+                    visit_block(v, no, d);
+                }
+            },
+            Loop(_, test, xs, post) => {
+                visit_option(v, test, d);
+                visit_block(v, xs, d);
+                if !post.is_empty() {
+                    (v.section)("post", depth);
+                    visit_block(v, post, d);
+                }
+            },
+            Invoke(c) | TailCall(c) | Spawn(c) => visit_call(v, c, d),
+            Defer(c, _, token) => {
+                visit_call(v, c, d);
+                visit_option(v, token, d)
+            },
+            InterfaceSwitch(t, h, _, _, _) => {
+                visit_expr(v, t, d);
+                visit_expr(v, h, d)
+            },
+        };
+        (v.after_statement)(s);
+    }
+    if !body.is_empty() {
+        (v.after_block)(body);
+    }
+}
+
+fn visit_option(v: Visitor, arg: Option[Expr], d: isize) -> () {
+    if let Some(e) = arg {
+        visit_expr(v, e, d);
+    }
+}
+
+fn visit_args(v: Visitor, args: Vec[Expr], d: isize) -> () {
+    for x in args {
+        visit_expr(v, x, d);
+    }
+}
+
+fn visit_call(v: Visitor, c: Call, d: isize) -> () {
+    (v.call)(c, d);
+    match c.callee {
+        Closure(x) | Interface(x, _, _) => visit_expr(v, x, d + 1),
+        Direct(_) | Intrinsic(_) => (),
+    }
+    visit_args(v, c.args, d + 1)
+}
+
+fn visit_assertion(v: Visitor, a: Assertion, d: isize) -> () {
+    (v.assertion)(a, d);
+    visit_expr(v, a.value, d + 1);
+    match a.kind {
+        Static(itab, _, _) => visit_option(v, itab, d + 1),
+        Dynamic(src, t, itab) => {
+            visit_option(v, src, d + 1);
+            visit_option(v, t, d + 1);
+            visit_option(v, itab, d + 1)
+        },
+    }
+}
+
+fn visit_place(v: Visitor, p: Place, d: isize) -> () {
+    (v.place)(p, d);
+    match p.kind {
+        Local(_) | Virtual(_) | Global(_, _) | ResultSlot(_) => (),
+        Indirect(x, _) | Field(x, _, _) | PointerField(x, _, _) => visit_expr(v, x, d + 1),
+        Index(x, i, _) => {
+            visit_expr(v, x, d + 1);
+            visit_expr(v, i, d + 1)
+        },
+    }
+}
+
+fn visit_expr(v: Visitor, e: Expr, depth: isize) -> () {
+    visit_block(v, e.init, depth);
+    (v.expression)(e, depth);
+    let d = depth + 1;
+    match e.kind.get() {
+        Zero | Nil | Literal(_) | GetG | CallerSP | CodePointer(_) => (),
+        Load(p) => visit_place(v, p, d),
+        Address(x) | Unary(_, x) | Length(_, _, x) | SlicePointer(x, _) | SliceToArrayPointer(x) | SplitCount(x, _) | SplitField(x, _, _) | IndexByte(x, _) | TempString(x) | TempBytes(x, _) | Itab(x) | InterfaceData(x) => visit_expr(
+            v,
+            x,
+            d,
+        ),
+        Binary(_, x, y) | Logical(_, _, x, y) | MakeInterface(x, y) | UnsafeAdd(x, y) | StringHeader(x, y) => {
+            visit_expr(v, x, d);
+            visit_expr(v, y, d)
+        },
+        Convert(c) => {
+            visit_expr(v, c.value, d);
+            visit_option(v, c.elem_type, d);
+            visit_option(v, c.array_elem_type, d)
+        },
+        Apply(c) => visit_call(v, c, d),
+        Assert(a) => visit_assertion(v, a, d),
+        SliceOf(x, i, j, k, _, _) => {
+            visit_expr(v, x, d);
+            visit_option(v, i, d);
+            visit_option(v, j, d);
+            visit_option(v, k, d)
+        },
+        SliceHeader(p, l, c) => {
+            visit_expr(v, p, d);
+            visit_expr(v, l, d);
+            visit_expr(v, c, d)
+        },
+        Append(a) => {
+            visit_expr(v, a.slice, d);
+            visit_expr(v, a.elem_type, d);
+            visit_args(v, a.elements, d)
+        },
+        MoveToHeap(_, _, x, t) => {
+            visit_expr(v, x, d);
+            visit_option(v, t, d)
+        },
+        MinMax(_, args) => visit_args(v, args, d),
+        New(t) => visit_option(v, t, d),
+    };
+    (v.after_expression)(e)
+}
+
+fn visit_tail(v: Visitor, t: Tail, points: Vec[JoinPoint], d: isize) -> () {
+    visit_block(v, t.init, d);
+    (v.transfer)(t, points, d);
+    match t.kind.get() {
+        JumpJoin(_, args) => visit_args(v, args, d + 1),
+        BranchJoin(test, yes, no, _) => {
+            visit_expr(v, test, d + 1);
+            (v.section)("then", d);
+            visit_tail(v, yes, points, d + 1);
+            (v.section)("else", d);
+            visit_tail(v, no, points, d + 1)
+        },
+    }
+}

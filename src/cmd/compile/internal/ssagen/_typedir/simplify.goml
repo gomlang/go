@@ -1,0 +1,194 @@
+package main;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedLocal")]
+extern fn local_variable(n: Name) -> bool;
+
+type Facts = Ref[ffi::RawMap[Name, Constant]];
+
+fn forget(facts: Facts) -> () {
+    if ffi::map_len(facts.get()) > 0 {
+        facts.set(ffi::map_new());
+    }
+}
+
+// Only track scalar locals whose address never escapes into an operand.
+// A store becomes visible after evaluating its right hand side.
+
+fn remember(facts: Facts, p: Place, rhs: Option[Expr]) -> () {
+    if let Local(n) = p.kind {
+        if let Some(e) = rhs {
+            if let Literal(c) = e.kind.get() {
+                if (is_boolean(p.ty) || is_integer(p.ty) || is_string(p.ty)) && local_variable(n)
+                    && identical(p.ty, e.ty) {
+                    ffi::map_set(facts.get(), n, c);
+                    return ()
+                }
+            }
+        }
+        ffi::map_delete(facts.get(), n);
+    }
+}
+
+fn simplify_expr(facts: Facts, e: Expr) -> () {
+    if let Load(p) = e.kind.get() {
+        if let Local(n) = p.kind {
+            if let Some(c) = ffi::map_get(facts.get(), n) {
+                if identical(e.ty, name_type(n)) {
+                    e.kind.set(Literal(c));
+                }
+            }
+        }
+    } else {
+        fold_expr(e)
+    }
+}
+
+fn fold_branch(s: Stmt) -> () {
+    if let Loop(label, Some(test), body, post) = s.kind.get() {
+        if let Literal(c) = test.kind.get() {
+            if !bool_value(c) {
+                s.kind.set(Block(test.init));
+            } else if test.init.is_empty() {
+                s.kind.set(Loop(label, None, body, post));
+            }
+        }
+    }
+    if let If(test, yes, no, _) = s.kind.get() {
+        if let Literal(c) = test.kind.get() {
+            let chosen = if bool_value(c) {
+                yes
+            } else {
+                no
+            };
+            if test.init.is_empty() {
+                s.kind.set(Block(chosen));
+            } else {
+                let body: Block = Vec::with_capacity(test.init.len() + chosen.len());
+                for init in test.init {
+                    body.push(init);
+                }
+                for stmt in chosen {
+                    body.push(stmt);
+                }
+                s.kind.set(Block(body));
+            }
+        }
+    }
+}
+
+// A jump table has a fallthrough edge for out-of-range indices.
+
+fn terminator(kind: Statement) -> bool {
+    match kind {
+        Return(_) | Jump(_, _) | TailCall(_) => true,
+        _ => false,
+    }
+}
+
+// Like SSA emission, resume after a terminating statement at the next
+// label. Also recognize a return at the end of a newly folded branch.
+
+fn compact(body: Block) -> () {
+    let mut live = true;
+    let mut out = 0;
+    for i in 0..body.len() {
+        let s = body[i];
+        let kind = s.kind.get();
+        if !live && !is_label(kind) {
+            continue
+        }
+        if s.init.is_empty() {
+            let empty = match kind {
+                Nop => true,
+                Block(xs) => xs.is_empty(),
+                Eval(x) if x.init.is_empty() => match x.kind.get() {
+                    Literal(_) | Nil | Zero => true,
+                    _ => false,
+                },
+                _ => false,
+            };
+            if empty {
+                continue
+            }
+        }
+        live = match kind {
+            Block(xs) if !xs.is_empty() => !terminator(xs[xs.len() - 1].kind.get()),
+            _ => !terminator(kind),
+        };
+        if out != i {
+            body[out] = s;
+        }
+        out += 1;
+    }
+    if out < body.len() {
+        body.truncate(out);
+    }
+}
+
+fn simplify(f: Function) -> () {
+    borrow_strings(f.body);
+    contify(f);
+    f.children.truncate(0);
+    fuse_loops(f.body);
+    let candidates: Vec[Block] = Vec::new();
+    let facts: Facts = Ref::new(ffi::map_new());
+    // A labelled arm can have incoming edges independent of the condition.
+    let labels = Ref::new(0);
+    let branches: Vec[isize] = Vec::new();
+    let v = Visitor {
+        statement: |s, _| match s.kind.get() {
+            If(_, _, _, _) => branches.push(labels.get()),
+            Mark(_) => {
+                labels.set(labels.get() + 1);
+                forget(facts)
+            },
+            Loop(_, _, _, _) => {
+                branches.push(labels.get());
+                forget(facts)
+            },
+            Pair(_, _, _) | Breakable(_, _) | Join(_, _) => forget(facts),
+            Store(p, _, _) => match p.kind {
+                Local(_) => (),
+                _ => forget(facts),
+            },
+            _ => (),
+        },
+        // No facts leave a nested block. This includes conditional
+        // initializers on the right side of a short-circuit operation.
+        after_block: |body| {
+            stream_splits(f.body, body);
+            compact(body);
+            sink_allocations(body);
+            if join_candidate(body) {
+                candidates.push(body);
+            }
+            forget(facts)
+        },
+        after_statement: |s| match s.kind.get() {
+            Declare(n) => ffi::map_delete(facts.get(), n),
+            Store(p, rhs, _) => remember(facts, p, rhs),
+            If(_, _, _, _) | Loop(_, _, _, _) => {
+                forget(facts);
+                if let Some(before) = branches.pop() {
+                    if before == labels.get() {
+                        fold_branch(s);
+                    }
+                }
+            },
+            Nop | Eval(_) | Block(_) | CheckNil(_) | InlineMark(_) | Invoke(_) | Spawn(_) | Defer(_, _, _) => (),
+            _ => forget(facts),
+        },
+        expression: |_, _| (),
+        after_expression: |e| simplify_expr(facts, e),
+        place: |_, _| (),
+        call: |_, _| (),
+        assertion: |_, _| (),
+        point: |_, _, _| forget(facts),
+        transfer: |_, _, _| forget(facts),
+        section: |_, _| (),
+    };
+    visit_block(v, f.body, 0);
+    form_joins(f, candidates)
+}

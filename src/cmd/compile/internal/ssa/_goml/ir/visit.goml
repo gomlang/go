@@ -1,0 +1,188 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+// The visitor receives the original block and value IDs in layout order.
+// The operand vector is borrowed and stays private to the IR package.
+
+pub struct InstructionSite {
+    pub block: isize,
+    pub index: isize,
+    pub arity: isize,
+    args: Vec[ValueId],
+    opcode: isize,
+    owner: Host,
+    generation: isize,
+}
+
+// A consumer can inspect an exact target mnemonic and its effects without
+// gaining a way to construct a new opcode from an integer.
+
+pub struct OpcodeInfo {
+    pub name: string,
+    pub side_effects: bool,
+    pub call: bool,
+    pub tail_call: bool,
+    pub commutative: bool,
+}
+
+#[go_ffi("cmd/compile/internal/ssa","GoMLOpName")]
+extern fn opcode_name(code: isize) -> string;
+
+pub fn opcode_info(site: InstructionSite) -> OpcodeInfo {
+    check_generation(site.owner, site.generation);
+    let (side_effects, call, tail_call, commutative) = op_effects(site.opcode);
+    OpcodeInfo { name: opcode_name(site.opcode), side_effects, call, tail_call, commutative }
+}
+
+pub fn operand(site: InstructionSite, slot: isize) -> Option[isize] {
+    check_generation(site.owner, site.generation);
+    if slot < 0 || slot >= site.arity {
+        return None
+    }
+    Some(site.args[slot].index)
+}
+
+fn visit_sites(g: Graph, visit: (InstructionSite) -> ()) -> () {
+    check_generation(g.owner, g.generation);
+    for bid in g.order {
+        for id in g.blocks[bid.index].values {
+            let v = g.values[id.index];
+            visit(
+                InstructionSite {
+                    block: bid.index,
+                    index: id.index,
+                    arity: v.args.len(),
+                    args: v.args,
+                    opcode: v.opcode,
+                    owner: g.owner,
+                    generation: g.generation,
+                },
+            );
+            // A callback could have advanced the pipeline, reusing the arena.
+            check_generation(g.owner, g.generation);
+        }
+    }
+}
+
+fn walk_generic(
+    g: Graph,
+    ops: Vec[Option[GenericInstruction]],
+    visit: (InstructionSite, GenericInstruction) -> (),
+) -> () {
+    visit_sites(
+        g,
+        |site| match ops[site.index] {
+            Some(op) => visit(site, op),
+            None => reject(g.owner, site.block, site.index, "missing phase instruction"),
+        },
+    )
+}
+
+fn walk_expanded(
+    g: Graph,
+    ops: Vec[Option[ExpandedInstruction]],
+    visit: (InstructionSite, ExpandedInstruction) -> (),
+) -> () {
+    visit_sites(
+        g,
+        |site| match ops[site.index] {
+            Some(op) => visit(site, op),
+            None => reject(g.owner, site.block, site.index, "missing phase instruction"),
+        },
+    )
+}
+
+fn walk_mixed(
+    g: Graph,
+    ops: Vec[Option[MixedInstruction]],
+    visit: (InstructionSite, MixedInstruction) -> (),
+) -> () {
+    visit_sites(
+        g,
+        |site| match ops[site.index] {
+            Some(op) => visit(site, op),
+            None => reject(g.owner, site.block, site.index, "missing phase instruction"),
+        },
+    )
+}
+
+fn walk_lowered(
+    g: Graph,
+    ops: Vec[Option[LoweredInstruction]],
+    visit: (InstructionSite, LoweredInstruction) -> (),
+) -> () {
+    visit_sites(
+        g,
+        |site| match ops[site.index] {
+            Some(op) => visit(site, op),
+            None => reject(g.owner, site.block, site.index, "missing phase instruction"),
+        },
+    )
+}
+
+fn walk_allocated(
+    g: Graph,
+    ops: Vec[Option[AllocatedInstruction]],
+    visit: (InstructionSite, AllocatedInstruction) -> (),
+) -> () {
+    visit_sites(
+        g,
+        |site| match ops[site.index] {
+            Some(op) => visit(site, op),
+            None => reject(g.owner, site.block, site.index, "missing phase instruction"),
+        },
+    )
+}
+
+pub fn visit_generic(f: GenericFunction, visit: (InstructionSite, GenericInstruction) -> ()) -> () {
+    walk_generic(f.graph, f.instructions, visit)
+}
+
+pub fn visit_calls_expanded(
+    f: CallsExpandedFunction,
+    visit: (InstructionSite, ExpandedInstruction) -> (),
+) -> () {
+    walk_expanded(f.graph, f.instructions, visit)
+}
+
+pub fn visit_expanded(f: ExpandedFunction, visit: (InstructionSite, ExpandedInstruction) -> ()) -> () {
+    walk_expanded(f.graph, f.instructions, visit)
+}
+
+pub fn visit_barriered(f: BarrieredFunction, visit: (InstructionSite, MixedInstruction) -> ()) -> () {
+    walk_mixed(f.graph, f.instructions, visit)
+}
+
+pub fn visit_lowering(f: LoweringFunction, visit: (InstructionSite, MixedInstruction) -> ()) -> () {
+    walk_mixed(f.graph, f.instructions, visit)
+}
+
+pub fn visit_lowered(f: LoweredFunction, visit: (InstructionSite, LoweredInstruction) -> ()) -> () {
+    walk_lowered(f.graph, f.instructions, visit)
+}
+
+pub fn visit_prepared(f: PreparedFunction, visit: (InstructionSite, LoweredInstruction) -> ()) -> () {
+    walk_lowered(f.graph, f.instructions, visit)
+}
+
+pub fn visit_laid_out(f: LaidOutFunction, visit: (InstructionSite, LoweredInstruction) -> ()) -> () {
+    walk_lowered(f.graph, f.instructions, visit)
+}
+
+pub fn visit_scheduled(f: ScheduledFunction, visit: (InstructionSite, LoweredInstruction) -> ()) -> () {
+    walk_lowered(f.graph, f.instructions, visit)
+}
+
+pub fn visit_flagged(f: FlaggedFunction, visit: (InstructionSite, LoweredInstruction) -> ()) -> () {
+    walk_lowered(f.graph, f.instructions, visit)
+}
+
+pub fn visit_allocated(f: AllocatedFunction, visit: (InstructionSite, AllocatedInstruction) -> ()) -> () {
+    walk_allocated(f.graph, f.instructions, visit)
+}
+
+pub fn visit_final(f: FinalFunction, visit: (InstructionSite, AllocatedInstruction) -> ()) -> () {
+    walk_allocated(f.graph, f.instructions, visit)
+}

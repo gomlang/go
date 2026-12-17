@@ -1,0 +1,179 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+#[go_method("CheckDeadInvalid")]
+extern fn check_dead_invalid(h: Host) -> ();
+
+#[go_method("State")]
+extern fn state(h: Host, stage: string) -> (bool, bool, bool);
+
+#[go_method("HasGRegister")]
+extern fn has_g_register(h: Host) -> bool;
+
+fn verify_value(h: Host, g: Graph, v: RawValue, facts: isize) -> () {
+    let b = v.block.index;
+    let id = v.id.index;
+    let code = v.opcode;
+    let allocated = facts & HOMES != 0;
+    // SCCP, memcombine and writebarrier leave discarded nodes until the next DCE.
+    if code == OpInvalid && v.args.is_empty() && facts & MACHINE == 0 {
+        if v.uses != 0 {
+            check_dead_invalid(h);
+        }
+        return ()
+    }
+    if !valid_opcode(code) {
+        reject(h, b, id, "invalid opcode");
+    }
+    let n = expected_arity(code);
+    if n >= 0 && n != v.args.len() {
+        reject(h, b, id, "wrong opcode arity");
+    }
+    if g.generation == 0 && facts == STRICT {
+        verify_initial_operands(h, g, v);
+    }
+    verify_type(h, g, v, facts & ORDERED != 0, allocated);
+    if !valid_aux(h, v) {
+        reject(h, b, id, "invalid Aux or AuxInt");
+    }
+    let op = decode_operation(h, v);
+    if operation_opcode(op) != code || operation_arity(op) != v.args.len() {
+        reject(h, b, id, "invalid operation projection");
+    }
+    if let Some(mem) = operation_memory(op) {
+        if !g.values[mem.value.index].memory {
+            reject(h, b, id, "expected memory operand");
+        }
+    }
+    if code == OpStore && !v.memory {
+        reject(h, b, id, "store must produce memory");
+    }
+    if code == OpCondSelect && !graph_bool(g.values[v.args[2].index].ty) {
+        reject(h, b, id, "select condition must be boolean");
+    }
+    if facts & EXPANDED != 0 && v.phi
+        && (is_complex(v.ty) || is_string(v.ty) || is_slice(v.ty) || is_interface(v.ty)
+            || (int_result(v.ty) && int_byte_size(v.ty) > register_size(h))) {
+        reject(h, b, id, "undecomposed phi");
+    }
+    if facts & FLAGS != 0 && v.phi && graph_flags(v.ty) {
+        reject(h, b, id, "flags phi after flag allocation");
+    }
+}
+
+#[go_method("IsComplex")]
+extern fn is_complex(t: Ty) -> bool;
+
+#[go_method("IsString")]
+extern fn is_string(t: Ty) -> bool;
+
+#[go_method("IsSlice")]
+extern fn is_slice(t: Ty) -> bool;
+
+#[go_method("IsInterface")]
+extern fn is_interface(t: Ty) -> bool;
+
+#[go_method("RegisterSize")]
+extern fn register_size(h: Host) -> i64;
+
+#[go_method("ClobbersFlags")]
+extern fn clobbers_flags(h: Host, id: isize) -> bool;
+
+// The allocator can regenerate a flags value without reconnecting the
+// original def-use edges. Check availability of the physical resource,
+// not equality with the virtual definition.
+
+fn verify_flags(h: Host, g: Graph) -> () {
+    for bid in g.order {
+        let b = g.blocks[bid.index];
+        let mut available = !b.preds.is_empty();
+        for pred in b.preds {
+            if !g.blocks[pred.block.index].flags_live {
+                available = false;
+            }
+        }
+        for id in b.values {
+            let v = g.values[id.index];
+            for arg in v.args {
+                if !available && graph_flags(g.values[arg.index].ty) {
+                    reject(h, bid.index, id.index, "flags unavailable at use");
+                }
+            }
+            if clobbers_flags(h, id.index) {
+                available = false;
+            }
+            if graph_flags(v.ty) {
+                available = true;
+            }
+        }
+        for id in b.controls {
+            if !available && graph_flags(g.values[id.index].ty) {
+                reject(h, bid.index, id.index, "flags unavailable at branch");
+            }
+        }
+        if b.flags_live && (!available || b.kind == BlockDefer) {
+            reject(h, bid.index, -1, "flags unavailable at block exit");
+        }
+    }
+}
+
+fn verify_layout(h: Host, g: Graph) -> () {
+    // Linear scan needs a predecessor from which to initialize its state.
+    let seen = graph_indices(g.blocks.len(), 0);
+    for id in g.order {
+        let b = g.blocks[id.index];
+        let mut ready = id.index == g.entry.index;
+        for p in b.preds {
+            if seen[p.block.index] != 0 {
+                ready = true;
+            }
+        }
+        if !ready {
+            reject(h, id.index, -1, "no earlier predecessor in layout");
+        }
+        seen[id.index] = 1;
+    }
+}
+
+fn verify_stage(h: Host, g: Graph, stage: string, facts: isize) -> () {
+    check_generation(h, g.generation);
+    let (laid, scheduled, allocated) = state(h, stage);
+    if laid != (facts & LAYOUT != 0) || scheduled != (facts & ORDERED != 0)
+        || allocated != (facts & HOMES != 0) {
+        reject(h, -1, -1, "native pass state disagrees with phase");
+    }
+    verify_graph(h, g, facts & STRICT != 0, facts & SPLIT_EDGES != 0, scheduled);
+    if laid && !allocated {
+        verify_layout(h, g);
+    }
+    check_target(h, g);
+    for v in g.values {
+        if v.live {
+            verify_value(h, g, v, facts);
+        }
+    }
+    if facts & FLAGS != 0 && !allocated {
+        verify_flags(h, g);
+    }
+}
+
+#[go_method("DumpHeader")]
+extern fn dump_header(h: Host, gen: isize) -> ();
+
+#[go_method("DumpBlock")]
+extern fn dump_block(h: Host, b: isize) -> ();
+
+#[go_method("DumpValue")]
+extern fn dump_value(h: Host, v: isize) -> ();
+
+fn dump_graph(h: Host, g: Graph) -> () {
+    dump_header(h, g.generation);
+    for id in g.order {
+        dump_block(h, id.index);
+        for v in g.blocks[id.index].values {
+            dump_value(h, v.index);
+        }
+    }
+}

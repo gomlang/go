@@ -1,0 +1,527 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("GraphDominates")]
+extern fn graph_dominates(h: Host, def: isize, target: isize) -> bool;
+
+#[go_method("IsBoolean")]
+extern fn graph_bool(t: Ty) -> bool;
+
+#[go_method("IsTuple")]
+extern fn graph_tuple(t: Ty) -> bool;
+
+#[go_method("FieldType")]
+extern fn graph_field(t: Ty, index: isize) -> Ty;
+
+#[go_method("IsMemory")]
+extern fn graph_memory(t: Ty) -> bool;
+
+#[go_method("IsFlags")]
+extern fn graph_flags(t: Ty) -> bool;
+
+#[go_method("IsFloat")]
+extern fn graph_float(t: Ty) -> bool;
+
+#[go_method("IsVoid")]
+extern fn graph_void(t: Ty) -> bool;
+
+// Preserve the destination's predecessor slot in each outgoing edge.
+// Parallel branches to one block may feed different operands to its phis.
+
+enum Terminator {
+    TermJump(Edge),
+    TermIf(ValueId, Edge, Edge),
+    TermReturn(MemoryId),
+    TermRetJmp(MemoryId),
+    TermExit(MemoryId),
+    TermDefer(MemoryId, Edge, Edge),
+    TermFirst(Edge, Edge),
+    TermJumpTable(ValueId, Vec[Edge]),
+    TermMachine(isize, Vec[ValueId], Vec[Edge]),
+    TermDiscarded(Vec[ValueId], Vec[Edge]),
+}
+
+fn decode_terminator(h: Host, b: BasicBlock) -> Terminator {
+    let k = b.kind;
+    // Short circuiting and fusion leave discarded blocks in the arena
+    // until the next dead-code pass. Their outgoing edges may still exist.
+    if k == BlockInvalid && b.preds.is_empty() {
+        return TermDiscarded(b.controls, b.succs)
+    }
+    if !valid_block_kind(k) {
+        reject(h, b.id.index, -1, "invalid block kind");
+    }
+    let n = expected_successors(k);
+    if n >= 0 && n != b.succs.len() {
+        reject(h, b.id.index, -1, "wrong number of successors");
+    }
+    let c = expected_controls(k);
+    if c >= 0 && c != b.controls.len() {
+        reject(h, b.id.index, -1, "wrong number of controls");
+    }
+    if b.succs.len() != 2 && b.likely != 0 {
+        reject(h, b.id.index, -1, "prediction on a non-branch");
+    }
+    if k == BlockPlain {
+        TermJump(b.succs[0])
+    } else if k == BlockIf {
+        TermIf(b.controls[0], b.succs[0], b.succs[1])
+    } else if k == BlockRet {
+        TermReturn(MemoryId { value: b.controls[0] })
+    } else if k == BlockRetJmp {
+        TermRetJmp(MemoryId { value: b.controls[0] })
+    } else if k == BlockExit {
+        TermExit(MemoryId { value: b.controls[0] })
+    } else if k == BlockDefer {
+        TermDefer(MemoryId { value: b.controls[0] }, b.succs[0], b.succs[1])
+    } else if k == BlockFirst {
+        TermFirst(b.succs[0], b.succs[1])
+    } else if k == BlockJumpTable {
+        TermJumpTable(b.controls[0], b.succs)
+    } else {
+        TermMachine(k, b.controls, b.succs)
+    }
+}
+
+fn verify_terminator(h: Host, g: Graph, b: BasicBlock) -> () {
+    match decode_terminator(h, b) {
+        TermIf(cond, _, _) => {
+            if !graph_bool(g.values[cond.index].ty) {
+                reject(h, b.id.index, cond.index, "branch control must be boolean");
+            }
+        },
+        TermReturn(m) | TermRetJmp(m) | TermExit(m) | TermDefer(m, _, _) => {
+            if !g.values[m.value.index].memory {
+                reject(h, b.id.index, m.value.index, "control must carry memory");
+            }
+        },
+        TermJump(_) | TermFirst(_, _) | TermJumpTable(_, _) | TermMachine(_, _, _) | TermDiscarded(_, _) => (),
+    }
+}
+
+fn graph_block_exists(g: Graph, i: isize) -> bool {
+    i >= 0 && i < g.blocks.len() && g.blocks[i].live
+}
+
+fn graph_value_exists(g: Graph, i: isize) -> bool {
+    i >= 0 && i < g.values.len() && g.values[i].live
+}
+
+fn verify_edge(
+    h: Host,
+    g: Graph,
+    b: BasicBlock,
+    e: Edge,
+    i: isize,
+    outgoing: bool,
+    no_critical: bool,
+) -> () {
+    if !graph_block_exists(g, e.block.index) {
+        reject(h, b.id.index, -1, "edge refers to missing block");
+    }
+    let other = g.blocks[e.block.index];
+    let reverse = if outgoing {
+        other.preds
+    } else {
+        other.succs
+    };
+    if e.slot < 0 || e.slot >= reverse.len() || reverse[e.slot].block.index != b.id.index
+        || reverse[e.slot].slot != i {
+        reject(h, b.id.index, -1, "predecessor/successor slot mismatch");
+    }
+    if no_critical && outgoing && b.succs.len() > 1 && other.preds.len() > 1 {
+        reject(h, b.id.index, -1, "critical edge");
+    }
+}
+
+// After lowering, a truncation may be represented by a copy of a wider
+// integer, and a pointer may be represented by a machine word. Check the
+// value class that must agree even after copy elimination.
+
+fn compatible_phi_argument(v: RawValue, a: RawValue) -> bool {
+    // The large-function phi inserter uses Unknown<TypeInvalid> for
+    // undefined incoming paths (e.g. an out-of-scope temporary).
+    if a.opcode == OpUnknown {
+        return true
+    }
+    v.memory == a.memory && graph_flags(v.ty) == graph_flags(a.ty)
+        && graph_void(v.ty) == graph_void(a.ty)
+        && graph_float(v.ty) == graph_float(a.ty)
+}
+
+fn graph_indices(n: isize, initial: isize) -> Vec[isize] {
+    let result: Vec[isize] = Vec::with_capacity(n);
+    for _ in 0..n {
+        result.push(initial);
+    }
+    result
+}
+
+// Verify ownership and cross links before asking the host for dominators.
+// Block and value IDs may have gaps after dead code elimination.
+
+fn index_value_positions(h: Host, g: Graph, no_critical: bool, scheduled: bool) -> Vec[isize] {
+    if !graph_block_exists(g, g.entry.index) || !g.blocks[g.entry.index].preds.is_empty() {
+        reject(h, g.entry.index, -1, "missing entry or entry has predecessors");
+    }
+    let listed = graph_indices(g.blocks.len(), 0);
+    for id in g.order {
+        if !graph_block_exists(g, id.index) || listed[id.index] != 0 {
+            reject(h, id.index, -1, "missing or duplicate block in layout");
+        }
+        listed[id.index] = 1;
+    }
+    let positions = graph_indices(g.values.len(), -1);
+    for i in 0..g.blocks.len() {
+        let b = g.blocks[i];
+        if !b.live {
+            continue
+        }
+        if listed[i] == 0 {
+            reject(h, i, -1, "live block missing from layout");
+        }
+        if b.kind == BlockInvalid && (i == g.entry.index || no_critical || scheduled) {
+            reject(h, i, -1, "invalid entry or late discarded block");
+        }
+        if b.id.index != i {
+            reject(h, i, -1, "incorrect block index");
+        }
+        for j in 0..b.preds.len() {
+            verify_edge(h, g, b, b.preds[j], j, false, no_critical);
+        }
+        for j in 0..b.succs.len() {
+            verify_edge(h, g, b, b.succs[j], j, true, no_critical);
+        }
+        let mut past_phis = false;
+        for j in 0..b.values.len() {
+            let id = b.values[j].index;
+            if !graph_value_exists(g, id) {
+                reject(h, i, id, "block references missing value");
+            }
+            let v = g.values[id];
+            if v.id.index != id || v.block.index != i || positions[id] != -1 {
+                reject(h, i, id, "value is repeated or has the wrong owner");
+            }
+            positions[id] = j;
+            if ffi::is_nil(v.ty) || graph_memory(v.ty) != v.memory || (v.opcode == OpPhi) != v.phi {
+                reject(h, i, id, "missing type or inconsistent value classification");
+            }
+            if graph_tuple(v.ty) && graph_memory(graph_field(v.ty, 0)) {
+                reject(h, i, id, "memory in first tuple component");
+            }
+            if v.phi {
+                if v.args.len() != b.preds.len() {
+                    reject(h, i, id, "phi arity must match predecessor count");
+                }
+                if scheduled && past_phis {
+                    reject(h, i, id, "phi follows a scheduled instruction");
+                }
+            } else {
+                past_phis = true;
+            }
+        }
+    }
+    for i in 0..g.values.len() {
+        if g.values[i].live && positions[i] < 0 {
+            reject(h, -1, i, "live value absent from all blocks");
+        }
+    }
+    positions
+}
+
+fn verify_graph(h: Host, g: Graph, strict_ssa: bool, no_critical: bool, scheduled: bool) -> () {
+    let positions = index_value_positions(h, g, no_critical, scheduled);
+    let uses = graph_indices(g.values.len(), 0);
+    let mut check_memory = true;
+    for b in g.blocks {
+        if !b.live {
+            continue
+        }
+        let bid = b.id.index;
+        if bid != g.entry.index && b.preds.is_empty() {
+            check_memory = false;
+        }
+        for c in b.controls {
+            if !graph_value_exists(g, c.index) {
+                reject(h, bid, c.index, "missing control value");
+            }
+            let def = g.values[c.index].block.index;
+            if strict_ssa && def != bid && !graph_dominates(h, def, bid) {
+                reject(h, bid, c.index, "control does not dominate block");
+            }
+            uses[c.index] = uses[c.index] + 1;
+        }
+        verify_terminator(h, g, b);
+        for id in b.values {
+            let v = g.values[id.index];
+            // Copies and unused memory operations make the live chain
+            // ambiguous until cleanup. The local checks still apply.
+            if v.memory && (v.opcode == OpCopy || v.uses == 0) {
+                check_memory = false;
+            }
+            for i in 0..v.args.len() {
+                let j = v.args[i].index;
+                if !graph_value_exists(g, j) {
+                    reject(h, bid, id.index, "missing operand");
+                }
+                let a = g.values[j];
+                uses[j] = uses[j] + 1;
+                let def = a.block.index;
+                let mut target = bid;
+                if v.phi {
+                    if !compatible_phi_argument(v, a) {
+                        reject(h, bid, id.index, "incompatible phi operand");
+                    }
+                    // A phi reads the argument at the end of its incoming edge.
+                    target = b.preds[i].block.index;
+                } else {
+                    if a.memory && i + 1 != v.args.len() {
+                        reject(h, bid, id.index, "non-final memory operand");
+                    }
+                    if strict_ssa && scheduled && def == bid && positions[j] >= positions[id.index] {
+                        reject(h, bid, id.index, "operand scheduled after its use");
+                    }
+                }
+                if strict_ssa && def != target && !graph_dominates(h, def, target) {
+                    reject(h, bid, id.index, "operand does not dominate use");
+                }
+            }
+        }
+    }
+    for v in g.values {
+        if v.live && uses[v.id.index] != v.uses {
+            reject(h, v.block.index, v.id.index, "wrong use count");
+        }
+    }
+    if check_memory {
+        verify_memory_chain(h, g, scheduled);
+    }
+}
+
+fn last_memory_arg(g: Graph, v: RawValue) -> isize {
+    if !v.phi && !v.args.is_empty() {
+        let id = v.args[v.args.len() - 1].index;
+        if g.values[id].memory {
+            return id
+        }
+    }
+    return -1
+}
+
+fn memory_out(h: Host, g: Graph, b: BasicBlock, overwritten: Vec[isize]) -> isize {
+    let bid = b.id.index;
+    for id in b.values {
+        let v = g.values[id.index];
+        if v.memory {
+            let arg = last_memory_arg(g, v);
+            if arg >= 0 {
+                overwritten[arg] = bid;
+            }
+        }
+    }
+    let mut current = -1;
+    for id in b.values {
+        let v = g.values[id.index];
+        if v.memory && overwritten[id.index] != bid {
+            if current >= 0 {
+                reject(h, bid, id.index, "multiple outgoing memories");
+            }
+            current = id.index;
+        }
+    }
+    if current >= 0 {
+        return current
+    }
+    // A read-only block can expose its input even if it has no memory definition.
+    for id in b.values {
+        let arg = last_memory_arg(g, g.values[id.index]);
+        if arg >= 0 {
+            if current >= 0 && current != arg {
+                reject(h, bid, id.index, "inconsistent read-only memory inputs");
+            }
+            current = arg;
+        }
+    }
+    current
+}
+
+fn verify_memory_chain(h: Host, g: Graph, scheduled: bool) -> () {
+    let overwritten = graph_indices(g.values.len(), -1);
+    let last = graph_indices(g.blocks.len(), -1);
+    let work: Vec[BlockId] = Vec::with_capacity(g.blocks.len());
+    for b in g.blocks {
+        if b.live {
+            let m = memory_out(h, g, b, overwritten);
+            if m >= 0 {
+                last[b.id.index] = m;
+                work.push(b.id);
+            }
+        }
+    }
+    // Blocks without memory operations forward memory unchanged. Each
+    // block is enqueued once even in loops and reverse block order.
+    let mut next = 0;
+    while next < work.len() {
+        let id = work[next].index;
+        next += 1;
+        for e in g.blocks[id].succs {
+            let target = e.block.index;
+            if last[target] < 0 {
+                last[target] = last[id];
+                work.push(e.block);
+            }
+        }
+    }
+    for b in g.blocks {
+        if !b.live {
+            continue
+        }
+        let mut current = if b.preds.is_empty() {
+            -1
+        } else {
+            last[b.preds[0].block.index]
+        };
+        for id in b.values {
+            let v = g.values[id.index];
+            if v.phi && v.memory {
+                for i in 0..b.preds.len() {
+                    if last[b.preds[i].block.index] != v.args[i].index {
+                        reject(h, b.id.index, id.index, "memory phi disagrees with predecessor");
+                    }
+                }
+            } else if scheduled {
+                let arg = last_memory_arg(g, v);
+                if arg >= 0 && arg != current {
+                    reject(h, b.id.index, id.index, "scheduled read of stale memory");
+                }
+            }
+            if v.memory {
+                current = id.index;
+            }
+        }
+    }
+}
+
+#[go_method("IsPtrShaped")]
+extern fn graph_ptr(t: Ty) -> bool;
+
+#[go_method("IsUintptr")]
+extern fn graph_uintptr(t: Ty) -> bool;
+
+#[go_method("GraphWordType")]
+extern fn graph_word_type(h: Host, t: Ty) -> bool;
+
+#[go_method("GraphIntType")]
+extern fn graph_int_type(h: Host, t: Ty) -> bool;
+
+#[go_method("GraphSoftFloat")]
+extern fn graph_soft_float(h: Host) -> bool;
+
+#[go_method("GraphVarDef")]
+extern fn graph_var_def(h: Host, aux: Aux) -> bool;
+
+fn nil_pointer_type(t: Ty) -> bool {
+    graph_ptr(t) || graph_uintptr(t)
+}
+
+// The initial generic graph still has source-level widths. Later native
+// rewrites can use a wider machine word for a narrow input. The typed view
+// always requires a positive match, even when this early check is over.
+
+fn verify_initial_operands(h: Host, g: Graph, v: RawValue) -> () {
+    let b = v.block.index;
+    let id = v.id.index;
+    match v.opcode {
+        OpAdd8 | OpAdd16 | OpAdd32 | OpAdd64 | OpSub8 | OpSub16 | OpSub32 | OpSub64 | OpMul8 | OpMul16 | OpMul32 | OpMul64 => {
+            let bytes = sized_op(int_width(v.opcode), 1, 2, 4, 8).to_i64();
+            if !integer_or_address(v.ty, bytes) {
+                reject(h, b, id, "invalid integer result type");
+            }
+            for arg in v.args {
+                let a = g.values[arg.index];
+                if a.opcode != OpUnknown && !integer_or_address(a.ty, bytes) {
+                    reject(h, b, id, "invalid integer operand type");
+                }
+            }
+        },
+        OpLoad | OpStore => {
+            let a = g.values[v.args[0].index];
+            if a.opcode != OpUnknown && !graph_ptr(a.ty) && !int_result(a.ty) {
+                reject(h, b, id, "invalid memory address type");
+            }
+        },
+        _ => (),
+    }
+}
+
+fn integer_or_address(ty: Ty, bytes: i64) -> bool {
+    (int_result(ty) || graph_ptr(ty)) && int_byte_size(ty) == bytes
+}
+
+// Called after arity and reference validation, so each operand index is safe.
+
+fn verify_type(h: Host, g: Graph, v: RawValue, scheduled: bool, allocated: bool) -> () {
+    let b = v.block.index;
+    let id = v.id.index;
+    if allocated && graph_float(v.ty) && graph_soft_float(h) {
+        reject(h, b, id, "floating-point value after soft-float register allocation");
+    }
+    match v.opcode {
+        OpSP | OpSB => {
+            if !graph_word_type(h, v.ty) {
+                reject(h, b, id, "SP and SB must have type uintptr");
+            }
+        },
+        OpAddr => {
+            if g.values[v.args[0].index].opcode != OpSB {
+                reject(h, b, id, "address base must be SB");
+            }
+        },
+        OpLocalAddr => {
+            if g.values[v.args[0].index].opcode != OpSP || !g.values[v.args[1].index].memory {
+                reject(h, b, id, "local address requires SP and memory");
+            }
+        },
+        OpAddPtr => {
+            let base = g.values[v.args[0].index].ty;
+            if !graph_ptr(base) && !graph_word_type(h, base) {
+                reject(h, b, id, "pointer addition requires a pointer base");
+            }
+            if !int_result(g.values[v.args[1].index].ty) {
+                reject(h, b, id, "pointer addition requires an integer offset");
+            }
+        },
+        OpStringLen => {
+            if !graph_int_type(h, v.ty) {
+                reject(h, b, id, "string length must have type int");
+            }
+        },
+        OpStructMake | OpArrayMake1 => {
+            if int_byte_size(v.ty) == 0 {
+                reject(h, b, id, "zero-size aggregate must use Empty");
+            }
+        },
+        OpVarDef => {
+            if !graph_var_def(h, v.aux) {
+                reject(h, b, id, "VarDef requires pointers or a merge candidate");
+            }
+        },
+        OpNilCheck => {
+            if !nil_pointer_type(g.values[v.args[0].index].ty) || !g.values[v.args[1].index].memory {
+                reject(h, b, id, "nil check requires a pointer and memory");
+            }
+            if scheduled {
+                if !graph_void(v.ty) || v.uses != 0 {
+                    reject(h, b, id, "scheduled nil check must be void and unused");
+                }
+            } else if !nil_pointer_type(v.ty) {
+                reject(h, b, id, "unscheduled nil check must return a pointer");
+            }
+        },
+        _ => (),
+    }
+}

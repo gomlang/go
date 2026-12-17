@@ -1,0 +1,175 @@
+package main;
+
+use std::ffi;
+
+// A projection of the typed, pre-escape function for one allocation.
+// Site numbers identify uses in the frontend. Only types and indices
+// cross into the virtual object analysis.
+
+#[go_type("cmd/compile/internal/ssagen", "TypedObject")]
+extern type GoObject;
+
+type ObjectPlan = ffi::Ptr[GoObject];
+
+#[go_method("ObjectType")]
+extern fn object_type(o: ObjectPlan) -> Ty;
+
+#[go_method("NumFields")]
+extern fn num_fields(t: Ty) -> isize;
+
+#[go_method("FieldType")]
+extern fn field_type(o: ObjectPlan, i: isize) -> Ty;
+
+#[go_method("IsScalar")]
+extern fn is_scalar(t: Ty) -> bool;
+
+#[go_method("Counts")]
+extern fn object_counts(o: ObjectPlan) -> (isize, isize);
+
+#[go_method("UseInfo")]
+extern fn use_info(o: ObjectPlan, site: isize) -> (Op, isize, Ty);
+
+#[go_method("Body")]
+extern fn object_body(o: ObjectPlan) -> Slice[Node];
+
+#[go_method("AtUse")]
+extern fn at_use(o: ObjectPlan, site: isize, n: Node) -> bool;
+
+#[go_method("OwnField")]
+extern fn own_field(o: ObjectPlan, n: Node) -> bool;
+
+#[go_method("PlainLocal")]
+extern fn plain_local(o: ObjectPlan, n: Node) -> bool;
+
+#[go_method("StartFields")]
+extern fn start_fields(o: ObjectPlan) -> ();
+
+#[go_method("UseField")]
+extern fn use_field(o: ObjectPlan, site: isize, field: isize) -> ();
+
+#[go_method("Materialize")]
+extern fn materialize(o: ObjectPlan, site: isize, result: isize) -> ();
+
+enum ObjectUse {
+    ScalarField(isize),
+    ReturnPointer(isize),
+    PublishPointer,
+}
+
+struct VirtualObject {
+    fields: Vec[Ty],
+    uses: Vec[ObjectUse],
+    exits: isize,
+}
+
+// A publication creates an alias. Reusing a scalar after it is safe
+// only if the tail cannot modify the published object through that alias.
+
+fn snapshot_result(o: ObjectPlan, n: Node) -> bool {
+    if initializers(n).len() != 0 {
+        return false
+    }
+    match op_name(op(n)) {
+        "LITERAL" | "NIL" => true,
+        "NAME" => plain_local(o, n),
+        "DOTPTR" => own_field(o, n),
+        "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "ADD" | "SUB" | "MUL" | "AND" | "OR" | "XOR" | "ANDNOT" => {
+            let (x, y) = operands(n);
+            snapshot_result(o, x) && snapshot_result(o, y)
+        },
+        _ => false,
+    }
+}
+
+fn terminal_publication(o: ObjectPlan, site: isize, top: isize) -> bool {
+    let body = object_body(o);
+    if top + 2 != body.len() || op_name(op(body[top])) != "IF" {
+        return false
+    }
+    let (_, yes, no, _) = if_parts(body[top]);
+    if yes.len() != 1 || no.len() != 0 || !at_use(o, site, yes[0]) {
+        return false
+    }
+    let ret = body[top + 1];
+    if op_name(op(ret)) != "RETURN" || initializers(ret).len() != 0 {
+        return false
+    }
+    for result in list(ret) {
+        if !snapshot_result(o, result) {
+            return false
+        }
+    }
+    true
+}
+
+fn virtual_object(o: ObjectPlan) -> Option[VirtualObject] {
+    let ty = object_type(o);
+    let fields: Vec[Ty] = Vec::new();
+    for i in 0..num_fields(ty) {
+        let t = field_type(o, i);
+        if !is_scalar(t) && !is_pointer(t) && !is_string(t) {
+            return None
+        }
+        fields.push(t);
+    }
+    let (count, exits) = object_counts(o);
+    let uses: Vec[ObjectUse] = Vec::with_capacity(count);
+    for site in 0..count {
+        let (op, index, t) = use_info(o, site);
+        if index < 0 {
+            return None
+        }
+        let action = match op_name(op) {
+            "DOTPTR" if index < fields.len() && identical(fields[index], t) => ScalarField(index),
+            "RETURN" if identical(ty, t) => ReturnPointer(index),
+            "AS" if identical(ty, t) && terminal_publication(o, site, index) => PublishPointer,
+            _ => return None,
+        };
+        uses.push(action);
+    }
+    Some(VirtualObject { fields, uses, exits })
+}
+
+// Returns end disjoint paths. A conditional publication can only be
+// followed by reads of the scalar snapshot. Do not clone arbitrarily
+// many materializations or split objects that have no field accesses.
+
+fn optimize_object(o: ObjectPlan) -> () {
+    let Some(obj) = virtual_object(o) else {
+        return ()
+    };
+    let mut published = false;
+    let mut escapes = 0;
+    let mut accesses = 0;
+    for u in obj.uses {
+        match u {
+            ScalarField(_) => {
+                accesses += 1;
+            },
+            ReturnPointer(_) if !published => {
+                escapes += 1;
+            },
+            PublishPointer if !published => {
+                published = true;
+                escapes += 1;
+            },
+            _ => return (),
+        }
+    }
+    if accesses == 0 || escapes > 4 {
+        return ()
+    }
+    // If every return after the definition exports this pointer, moving
+    // the allocation into each return only duplicates the constructor.
+    if !published && escapes > 0 && escapes >= obj.exits {
+        return ()
+    }
+    start_fields(o);
+    for site in 0..obj.uses.len() {
+        match obj.uses[site] {
+            ScalarField(i) => use_field(o, site, i),
+            ReturnPointer(i) => materialize(o, site, i),
+            PublishPointer => materialize(o, site, 0),
+        }
+    }
+}

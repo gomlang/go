@@ -1,0 +1,148 @@
+package main;
+
+use std::ffi;
+
+#[go_method("Convert")]
+extern fn convert(
+    b: Backend,
+    key: ValueID,
+    pos: Pos,
+    from: Ty,
+    to: Ty,
+    x: Value,
+    nop: bool,
+    check: bool,
+    elem: Emit,
+) -> Value;
+
+#[go_method("NilValue")]
+extern fn nil_value(b: Backend, t: Ty) -> Value;
+
+#[go_method("Append")]
+extern fn append_values(
+    b: Backend,
+    site: AppendInfo,
+    count: isize,
+    inplace: bool,
+    base: Emit,
+    elem: Emit,
+    arg: EmitArg,
+) -> Value;
+
+#[go_method("MoveSlice")]
+extern fn move_slice(b: Backend, storage: StorageInfo, preserve: bool, x: Value, rt: Emit) -> Value;
+
+#[go_method("MinMax")]
+extern fn min_max(b: Backend, op: Op, t: Ty, count: isize, arg: EmitArg) -> Value;
+
+#[go_method("CheckPtrEnabled")]
+extern fn check_ptr_enabled(b: Backend) -> bool;
+
+#[go_method("Slice")]
+extern fn slice_parts(b: Backend, v: Value, i: Value, j: Value, k: Value, bounded: bool) -> (
+    Value,
+    Value,
+    Value,
+);
+
+#[go_method("CheckAlignment")]
+extern fn check_alignment(b: Backend, t: Ty, v: Value, k: Value, elem: Emit) -> ();
+
+#[go_method("SliceHeader")]
+extern fn slice_header(b: Backend, t: Ty, p: Value, l: Value, c: Value) -> Value;
+
+#[go_method("StringHeader")]
+extern fn string_header(b: Backend, t: Ty, p: Value, l: Value) -> Value;
+
+#[go_method("IsSlice")]
+extern fn is_slice(t: Ty) -> bool;
+
+#[go_method("SlicePointer")]
+extern fn slice_pointer(b: Backend, t: Ty, v: Value, slice: bool, bounded: bool) -> Value;
+
+#[go_method("ArrayPointer")]
+extern fn array_pointer(b: Backend, t: Ty, v: Value) -> Value;
+
+#[go_method("TempString")]
+extern fn temp_string(b: Backend, t: Ty, v: Value) -> Value;
+
+#[go_method("TempBytes")]
+extern fn temp_bytes(b: Backend, t: Ty, v: Value, non_nil: bool) -> Value;
+
+#[go_method("CodePointer")]
+extern fn code_pointer(b: Backend, t: Ty, n: Name) -> Value;
+
+#[go_method("Itab")]
+extern fn itab_of(b: Backend, t: Ty, v: Value) -> Value;
+
+#[go_method("InterfaceData")]
+extern fn interface_data(b: Backend, t: Ty, v: Value) -> Value;
+
+#[go_method("MakeInterface")]
+extern fn make_interface(b: Backend, t: Ty, tab: Value, data: Value) -> Value;
+
+#[go_method("NewObject")]
+extern fn new_object(b: Backend, t: Ty, rt: Value) -> Value;
+
+#[go_method("UnsafeAdd")]
+extern fn unsafe_add(b: Backend, t: Ty, p: Value, n: Value) -> Value;
+
+#[go_method("GetG")]
+extern fn get_g(b: Backend, t: Ty) -> Value;
+
+#[go_method("CallerSP")]
+extern fn caller_sp(b: Backend, t: Ty) -> Value;
+
+fn emit_slice(
+    b: Backend,
+    t: Ty,
+    x: Expr,
+    low: Option[Expr],
+    high: Option[Expr],
+    max: Option[Expr],
+    safe: bool,
+    delayed: bool,
+) -> Value {
+    let check = delayed && check_ptr_enabled(b);
+    let v = emit_checked(b, x, !check);
+    let i = emit_optional(b, low);
+    let j = emit_optional(b, high);
+    let k = emit_optional(b, max);
+    let (p, l, c) = slice_parts(b, v, i, j, k, safe);
+    if check {
+        match x.kind.get() {
+            Convert(conv) => check_alignment(
+                b,
+                x.ty,
+                v,
+                k,
+                ffi::func_from_closure(|| emit_optional(b, conv.array_elem_type)),
+            ),
+            _ => invalid(x.pos, "expected pointer conversion before slice"),
+        }
+    }
+    if is_string(t) {
+        string_header(b, t, p, l)
+    } else {
+        slice_header(b, t, p, l, c)
+    }
+}
+
+fn emit_append(b: Backend, a: AppendArgs, inplace: bool) -> Value {
+    let base: Emit = ffi::func_from_closure(
+        || if inplace {
+            emit_address(b, a.slice)
+        } else {
+            emit_expr(b, a.slice)
+        },
+    );
+    append_values(
+        b,
+        a.site,
+        a.elements.len(),
+        inplace,
+        base,
+        ffi::func_from_closure(|| emit_expr(b, a.elem_type)),
+        arg_emitter(b, a.elements),
+    )
+}

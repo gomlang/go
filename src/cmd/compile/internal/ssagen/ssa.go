@@ -391,7 +391,7 @@ func buildssa(fn *ir.Func, worker int, isPgoHot bool) *ssa.Func {
 
 	// Allocate starting values
 	s.labels = map[string]*ssaLabel{}
-	s.fwdVars = map[ir.Node]*ssa.Value{}
+	s.fwdVars = map[variableKey]*ssa.Value{}
 	s.startmem = s.entryNewValue0(ssa.OpInitMem, types.TypeMem)
 
 	s.hasOpenDefers = base.Flag.N == 0 && s.hasdefer && !s.curfn.OpenCodedDeferDisallowed()
@@ -497,7 +497,7 @@ func buildssa(fn *ir.Func, worker int, isPgoHot bool) *ssa.Func {
 		if n.Class == ir.PPARAM {
 			if s.canSSA(n) {
 				v := s.newValue0A(ssa.OpArg, n.Type(), n)
-				s.vars[n] = v
+				s.vars[namedVar(n)] = v
 				s.addNamedValue(n, v) // This helps with debugging information, not needed for compilation itself.
 			} else { // address was taken AND/OR too large for SSA
 				paramAssignment := ssa.ParamAssignmentForArgName(s.f, n)
@@ -571,7 +571,11 @@ func buildssa(fn *ir.Func, worker int, isPgoHot bool) *ssa.Func {
 	}
 	s.zeroResults()
 	s.paramsToHeap()
-	s.stmtList(fn.Body)
+	if base.Debug.TypedIR != 0 {
+		s.typedBody()
+	} else {
+		s.stmtList(fn.Body)
+	}
 
 	// fallthrough to exit
 	if s.curBlock != nil {
@@ -678,7 +682,7 @@ func (s *state) paramsToHeap() {
 			}
 			s.newHeapaddr(n)
 			if n.Class == ir.PPARAM {
-				s.move(n.Type(), s.expr(n.Heapaddr), s.decladdrs[n])
+				s.move(n.Type(), s.readName(n.Heapaddr, n.Heapaddr.Type()), s.decladdrs[n])
 			}
 		}
 	}
@@ -888,16 +892,23 @@ func (s *state) newObjectNonSpecialized(typ *types.Type, rtype *ssa.Value) *ssa.
 	return s.rtcall(ir.Syms.Newobject, true, []*types.Type{types.NewPtr(typ)}, rtype)[0]
 }
 
-func (s *state) checkPtrAlignment(n *ir.ConvExpr, v *ssa.Value, count *ssa.Value) {
-	if !n.Type().IsPtr() {
-		s.Fatalf("expected pointer type: %v", n.Type())
+func (s *state) optionalType(n ir.Node) *ssa.Value {
+	if n == nil {
+		return nil
 	}
-	elem, rtypeExpr := n.Type().Elem(), n.ElemRType
+	return s.expr(n)
+}
+
+func (s *state) checkPtrAlignment(to *types.Type, v *ssa.Value, count *ssa.Value, emitType func() *ssa.Value) {
+	if !to.IsPtr() {
+		s.Fatalf("expected pointer type: %v", to)
+	}
+	elem := to.Elem()
 	if count != nil {
 		if !elem.IsArray() {
 			s.Fatalf("expected array type: %v", elem)
 		}
-		elem, rtypeExpr = elem.Elem(), n.ElemElemRType
+		elem = elem.Elem()
 	}
 	size := elem.Size()
 	// Casting from larger type to smaller one is ok, so for smallest type, do nothing.
@@ -910,10 +921,8 @@ func (s *state) checkPtrAlignment(n *ir.ConvExpr, v *ssa.Value, count *ssa.Value
 	if count.Type.Size() != s.config.PtrSize {
 		s.Fatalf("expected count fit to a uintptr size, have: %d, want: %d", count.Type.Size(), s.config.PtrSize)
 	}
-	var rtype *ssa.Value
-	if rtypeExpr != nil {
-		rtype = s.expr(rtypeExpr)
-	} else {
+	rtype := emitType()
+	if rtype == nil {
 		rtype = s.reflectType(elem)
 	}
 	s.rtcall(ir.Syms.CheckPtrAlignment, true, nil, v, rtype, count)
@@ -1009,8 +1018,9 @@ func (s *state) updateUnsetPredPos(b *ssa.Block) {
 
 // Information about each open-coded defer.
 type openDeferInfo struct {
-	// The node representing the call of the defer
-	n *ir.CallExpr
+	// Call information needed when generating the deferred exit.
+	signature *types.Type
+	static    *ir.Name
 	// If defer call is closure call, the address of the argtmp where the
 	// closure is stored.
 	closure *ssa.Value
@@ -1041,17 +1051,15 @@ type state struct {
 	curBlock *ssa.Block
 
 	// variable assignments in the current block (map from variable symbol to ssa value)
-	// *Node is the unique identifier (an ONAME Node) for the variable.
 	// TODO: keep a single varnum map, then make all of these maps slices instead?
-	vars map[ir.Node]*ssa.Value
+	vars map[variableKey]*ssa.Value
 
 	// fwdVars are variables that are used before they are defined in the current block.
 	// This map exists just to coalesce multiple references into a single FwdRef op.
-	// *Node is the unique identifier (an ONAME Node) for the variable.
-	fwdVars map[ir.Node]*ssa.Value
+	fwdVars map[variableKey]*ssa.Value
 
 	// all defined variables at the end of each block. Indexed by block ID.
-	defvars []map[ir.Node]*ssa.Value
+	defvars []map[variableKey]*ssa.Value
 
 	// addresses of PPARAM and PPARAMOUT variables on the stack.
 	decladdrs map[*ir.Name]*ssa.Value
@@ -1100,15 +1108,16 @@ type state struct {
 	// but the offsets are not set yet, and the type of the runtime call is also not final.
 	pendingHeapAllocations []*ssa.Value
 
-	// First argument of append calls that could be stack allocated.
-	appendTargets map[ir.Node]bool
+	// The original AST path allocates its IDs during SSA generation.
+	// The typed path has already allocated them in the frontend.
+	astIDs ASTIDs
 
 	// Block starting position, indexed by block id.
 	blockStarts []src.XPos
 
 	// Information for stack allocation. Indexed by the first argument
 	// to an append call. Normally a slice-typed variable, but not always.
-	backingStores map[ir.Node]*backingStoreInfo
+	backingStores map[StorageID]*backingStoreInfo
 }
 
 type backingStoreInfo struct {
@@ -1154,8 +1163,8 @@ func (s *state) Fatalf(msg string, args ...any) {
 func (s *state) Warnl(pos src.XPos, msg string, args ...any) { s.f.Warnl(pos, msg, args...) }
 func (s *state) Debug_checknil() bool                        { return s.f.Frontend().Debug_checknil() }
 
-func ssaMarker(name string) *ir.Name {
-	return ir.NewNameAt(base.Pos, &types.Sym{Name: name}, nil)
+func ssaMarker(name string) variableKey {
+	return namedVar(ir.NewNameAt(base.Pos, &types.Sym{Name: name}, nil))
 }
 
 var (
@@ -1178,7 +1187,7 @@ func (s *state) startBlock(b *ssa.Block) {
 		s.Fatalf("starting block %v when block %v has not ended", b, s.curBlock)
 	}
 	s.curBlock = b
-	s.vars = map[ir.Node]*ssa.Value{}
+	s.vars = map[variableKey]*ssa.Value{}
 	clear(s.fwdVars)
 	for len(s.blockStarts) <= int(b.ID) {
 		s.blockStarts = append(s.blockStarts, src.NoXPos)
@@ -1663,8 +1672,108 @@ func peelConvNop(n ir.Node) ir.Node {
 	return n
 }
 
+func (s *state) declare(v *ir.Name) {
+	if v.Esc() == ir.EscHeap {
+		s.newHeapaddr(v)
+	}
+}
+
+func (s *state) labelTarget(sym *types.Sym) *ssa.Block {
+	lab := s.label(sym)
+	if lab.target == nil {
+		lab.target = s.f.NewBlock(ssa.BlockPlain)
+	}
+	return lab.target
+}
+
+func (s *state) markLabel(sym *types.Sym) {
+	if sym.IsBlank() {
+		// The label isn't targetable. See issue 52278.
+		return
+	}
+	target := s.labelTarget(sym)
+	// Pretend "label:" is preceded by "goto label" for reachable code.
+	if b := s.endBlock(); b != nil {
+		b.AddEdgeTo(target)
+	}
+	s.startBlock(target)
+}
+
+func (s *state) jumpTo(op ir.Op, sym *types.Sym) {
+	var to *ssa.Block
+	switch op {
+	case ir.OGOTO:
+		to = s.labelTarget(sym)
+	case ir.OBREAK:
+		to = s.breakTo
+		if sym != nil {
+			to = s.label(sym).breakTarget
+		}
+	case ir.OCONTINUE:
+		to = s.continueTo
+		if sym != nil {
+			to = s.label(sym).continueTarget
+		}
+	default:
+		s.Fatalf("unexpected jump %v", op)
+	}
+	b := s.endBlock()
+	b.Pos = s.lastPos.WithIsStmt() // Do this even for an empty block.
+	b.AddEdgeTo(to)
+}
+
+// BranchTargets saves the enclosing targets while emitting a loop, switch or select.
+type BranchTargets struct {
+	done, step *ssa.Block
+	label      *ssaLabel
+}
+
+func (s *state) enterTargets(sym *types.Sym, done, step *ssa.Block) BranchTargets {
+	previous := BranchTargets{done: s.breakTo, step: s.continueTo}
+	s.breakTo = done
+	if step != nil {
+		s.continueTo = step
+	}
+	if sym != nil {
+		previous.label = s.label(sym)
+		previous.label.breakTarget = done
+		previous.label.continueTarget = step
+	}
+	return previous
+}
+
+func (s *state) leaveTargets(previous BranchTargets) {
+	s.breakTo, s.continueTo = previous.done, previous.step
+	if lab := previous.label; lab != nil {
+		lab.breakTarget, lab.continueTarget = nil, nil
+	}
+}
+
+func (s *state) loopBackedge(head *ssa.Block) {
+	if b := s.endBlock(); b != nil {
+		b.AddEdgeTo(head)
+		// A block containing only VARKILL may have no position.
+		if b.Pos == src.NoXPos {
+			b.Pos = head.Pos
+		}
+	}
+}
+
+func (s *state) endCases() {
+	// Walk adds explicit OBREAKs to all reachable paths through a switch or select.
+	if s.curBlock != nil {
+		m := s.mem()
+		b := s.endBlock()
+		b.Kind = ssa.BlockExit
+		b.SetControl(m)
+	}
+}
+
 // stmt converts the statement n to SSA and adds it to s.
 func (s *state) stmt(n ir.Node) {
+	if base.Debug.TypedIR != 0 {
+		s.Fatalf("typed IR bypass: stmt %v", n.Op())
+	}
 	s.pushLine(n.Pos())
 	defer s.popLine()
 
@@ -1693,39 +1802,13 @@ func (s *state) stmt(n ir.Node) {
 		fallthrough
 
 	case ir.OCALLINTER:
-		n := n.(*ir.CallExpr)
-		s.callResult(n, callNormal)
-		if n.Op() == ir.OCALLFUNC && n.Fun.Op() == ir.ONAME && n.Fun.(*ir.Name).Class == ir.PFUNC {
-			if fn := n.Fun.Sym().Name; base.Flag.CompilingRuntime && fn == "throw" ||
-				n.Fun.Sym().Pkg == ir.Pkgs.Runtime &&
-					(fn == "throwinit" || fn == "gopanic" || fn == "panicwrap" || fn == "block" ||
-						fn == "panicmakeslicelen" || fn == "panicmakeslicecap" || fn == "panicunsafeslicelen" ||
-						fn == "panicunsafeslicenilptr" || fn == "panicunsafestringlen" || fn == "panicunsafestringnilptr" ||
-						fn == "panicrangestate") {
-				m := s.mem()
-				b := s.endBlock()
-				b.Kind = ssa.BlockExit
-				b.SetControl(m)
-				// TODO: never rewrite OPANIC to OCALLFUNC in the
-				// first place. Need to wait until all backends
-				// go through SSA.
-			}
-		}
+		s.callStmt(s.astCallOperands(n.(*ir.CallExpr), nil))
 	case ir.ODEFER:
 		n := n.(*ir.GoDeferStmt)
-		if base.Debug.Defer > 0 {
-			var defertype string
-			if s.hasOpenDefers {
-				defertype = "open-coded"
-			} else if n.Esc() == ir.EscNever {
-				defertype = "stack-allocated"
-			} else {
-				defertype = "heap-allocated"
-			}
-			base.WarnfAt(n.Pos(), "%s defer", defertype)
-		}
+		s.logDefer(n.Pos(), n.Esc() == ir.EscNever)
 		if s.hasOpenDefers {
-			s.openDeferRecord(n.Call.(*ir.CallExpr))
+			call := n.Call.(*ir.CallExpr)
+			s.openDeferRecord(s.astCallOperands(call, nil))
 		} else {
 			d := callDefer
 			if n.Esc() == ir.EscNever && n.DeferAt == nil {
@@ -1776,180 +1859,34 @@ func (s *state) stmt(n ir.Node) {
 		return
 
 	case ir.ODCL:
-		n := n.(*ir.Decl)
-		if v := n.X; v.Esc() == ir.EscHeap {
-			s.newHeapaddr(v)
-		}
-
+		s.declare(n.(*ir.Decl).X)
 	case ir.OLABEL:
-		n := n.(*ir.LabelStmt)
-		sym := n.Label
-		if sym.IsBlank() {
-			// Nothing to do because the label isn't targetable. See issue 52278.
-			break
-		}
-		lab := s.label(sym)
-
-		// The label might already have a target block via a goto.
-		if lab.target == nil {
-			lab.target = s.f.NewBlock(ssa.BlockPlain)
-		}
-
-		// Go to that label.
-		// (We pretend "label:" is preceded by "goto label", unless the predecessor is unreachable.)
-		if s.curBlock != nil {
-			b := s.endBlock()
-			b.AddEdgeTo(lab.target)
-		}
-		s.startBlock(lab.target)
-
-	case ir.OGOTO:
-		n := n.(*ir.BranchStmt)
-		sym := n.Label
-
-		lab := s.label(sym)
-		if lab.target == nil {
-			lab.target = s.f.NewBlock(ssa.BlockPlain)
-		}
-
-		b := s.endBlock()
-		b.Pos = s.lastPos.WithIsStmt() // Do this even if b is an empty block.
-		b.AddEdgeTo(lab.target)
+		s.markLabel(n.(*ir.LabelStmt).Label)
+	case ir.OGOTO, ir.OCONTINUE, ir.OBREAK:
+		s.jumpTo(n.Op(), n.(*ir.BranchStmt).Label)
 
 	case ir.OAS:
-		n := n.(*ir.AssignStmt)
-		if n.X == n.Y && n.X.Op() == ir.ONAME {
-			// An x=x assignment. No point in doing anything
-			// here. In addition, skipping this assignment
-			// prevents generating:
-			//   VARDEF x
-			//   COPY x -> x
-			// which is bad because x is incorrectly considered
-			// dead before the vardef. See issue #14904.
-			return
-		}
-
-		// mayOverlap keeps track of whether the LHS and RHS might
-		// refer to partially overlapping memory. Partial overlapping can
-		// only happen for arrays, see the comment in moveWhichMayOverlap.
-		//
-		// If both sides of the assignment are not dereferences, then partial
-		// overlap can't happen. Partial overlap can only occur only when the
-		// arrays referenced are strictly smaller parts of the same base array.
-		// If one side of the assignment is a full array, then partial overlap
-		// can't happen. (The arrays are either disjoint or identical.)
-		ny := peelConvNop(n.Y)
-		mayOverlap := n.X.Op() == ir.ODEREF && (n.Y != nil && ny.Op() == ir.ODEREF)
-		if ny != nil && ny.Op() == ir.ODEREF {
-			p := peelConvNop(ny.(*ir.StarExpr).X)
-			if p.Op() == ir.OSPTR && p.(*ir.UnaryExpr).X.Type().IsString() {
-				// Pointer fields of strings point to unmodifiable memory.
-				// That memory can't overlap with the memory being written.
-				mayOverlap = false
-			}
-		}
-
-		// Evaluate RHS.
-		rhs := n.Y
-		if rhs != nil {
-			switch rhs.Op() {
-			case ir.OSTRUCTLIT, ir.OARRAYLIT, ir.OSLICELIT:
-				// All literals with nonzero fields have already been
-				// rewritten during walk. Any that remain are just T{}
-				// or equivalents. Use the zero value.
-				if !ir.IsZero(rhs) {
-					s.Fatalf("literal with nonzero value in SSA: %v", rhs)
-				}
-				rhs = nil
-			case ir.OAPPEND:
-				rhs := rhs.(*ir.CallExpr)
-				// Check whether we're writing the result of an append back to the same slice.
-				// If so, we handle it specially to avoid write barriers on the fast
-				// (non-growth) path.
-				if !ir.SameSafeExpr(n.X, rhs.Args[0]) || base.Flag.N != 0 {
-					break
-				}
-				// If the slice can be SSA'd, it'll be on the stack,
-				// so there will be no write barriers,
-				// so there's no need to attempt to prevent them.
-				if s.canSSA(n.X) {
-					if base.Debug.Append > 0 { // replicating old diagnostic message
-						base.WarnfAt(n.Pos(), "append: len-only update (in local slice)")
-					}
-					break
-				}
-				if base.Debug.Append > 0 {
-					base.WarnfAt(n.Pos(), "append: len-only update")
-				}
-				s.append(rhs, true)
-				return
-			}
-		}
-
-		if ir.IsBlank(n.X) {
-			// _ = rhs
-			// Just evaluate rhs for side-effects.
+		dst, rhs, flags := TypedAssignment(n)
+		if dst == nil {
 			if rhs != nil {
 				s.expr(rhs)
 			}
 			return
 		}
-
-		var t *types.Type
-		if n.Y != nil {
-			t = n.Y.Type()
-		} else {
-			t = n.X.Type()
+		if flags.appendToSelf && flags.InPlace(n.Pos(), s.canSSA(dst)) {
+			s.append(rhs.(*ir.CallExpr), true)
+			return
 		}
-
 		var r *ssa.Value
-		deref := !ssa.CanSSA(t)
-		if deref {
-			if rhs == nil {
-				r = nil // Signal assign to use OpZero.
-			} else {
-				r = s.addr(rhs)
-			}
-		} else {
-			if rhs == nil {
-				r = s.zeroVal(t)
-			} else {
-				r = s.expr(rhs)
-			}
+		switch {
+		case rhs == nil && !flags.deref:
+			r = s.zeroVal(flags.valueType)
+		case rhs != nil && flags.deref:
+			r = s.addr(rhs)
+		case rhs != nil:
+			r = s.expr(rhs)
 		}
-
-		var skip skipMask
-		if rhs != nil && (rhs.Op() == ir.OSLICE || rhs.Op() == ir.OSLICE3 || rhs.Op() == ir.OSLICESTR) && ir.SameSafeExpr(rhs.(*ir.SliceExpr).X, n.X) {
-			// We're assigning a slicing operation back to its source.
-			// Don't write back fields we aren't changing. See issue #14855.
-			rhs := rhs.(*ir.SliceExpr)
-			i, j, k := rhs.Low, rhs.High, rhs.Max
-			if i != nil && (i.Op() == ir.OLITERAL && i.Val().Kind() == constant.Int && ir.Int64Val(i) == 0) {
-				// [0:...] is the same as [:...]
-				i = nil
-			}
-			// TODO: detect defaults for len/cap also.
-			// Currently doesn't really work because (*p)[:len(*p)] appears here as:
-			//    tmp = len(*p)
-			//    (*p)[:tmp]
-			// if j != nil && (j.Op == OLEN && SameSafeExpr(j.Left, n.Left)) {
-			//      j = nil
-			// }
-			// if k != nil && (k.Op == OCAP && SameSafeExpr(k.Left, n.Left)) {
-			//      k = nil
-			// }
-			if i == nil {
-				skip |= skipPtr
-				if j == nil {
-					skip |= skipLen
-				}
-				if k == nil {
-					skip |= skipCap
-				}
-			}
-		}
-
-		s.assignWhichMayOverlap(n.X, r, deref, skip, mayOverlap)
+		s.assignWhichMayOverlap(dst, r, flags.deref, flags.skip, flags.mayOverlap)
 
 	case ir.OIF:
 		n := n.(*ir.IfStmt)
@@ -2007,37 +1944,7 @@ func (s *state) stmt(n ir.Node) {
 	case ir.OTAILCALL:
 		n := n.(*ir.TailCallStmt)
 		s.callResult(n.Call, callTail)
-		call := s.mem()
-		b := s.endBlock()
-		b.Kind = ssa.BlockRetJmp // could use BlockExit. BlockRetJmp is mostly for clarity.
-		b.SetControl(call)
-
-	case ir.OCONTINUE, ir.OBREAK:
-		n := n.(*ir.BranchStmt)
-		var to *ssa.Block
-		if n.Label == nil {
-			// plain break/continue
-			switch n.Op() {
-			case ir.OCONTINUE:
-				to = s.continueTo
-			case ir.OBREAK:
-				to = s.breakTo
-			}
-		} else {
-			// labeled break/continue; look up the target
-			sym := n.Label
-			lab := s.label(sym)
-			switch n.Op() {
-			case ir.OCONTINUE:
-				to = lab.continueTarget
-			case ir.OBREAK:
-				to = lab.breakTarget
-			}
-		}
-
-		b := s.endBlock()
-		b.Pos = s.lastPos.WithIsStmt() // Do this even if b is an empty block.
-		b.AddEdgeTo(to)
+		s.finishTail()
 
 	case ir.OFOR:
 		// OFOR: for Ninit; Left; Right { Nbody }
@@ -2066,30 +1973,10 @@ func (s *state) stmt(n ir.Node) {
 			b.AddEdgeTo(bBody)
 		}
 
-		// set up for continue/break in body
-		prevContinue := s.continueTo
-		prevBreak := s.breakTo
-		s.continueTo = bIncr
-		s.breakTo = bEnd
-		var lab *ssaLabel
-		if sym := n.Label; sym != nil {
-			// labeled for loop
-			lab = s.label(sym)
-			lab.continueTarget = bIncr
-			lab.breakTarget = bEnd
-		}
-
-		// generate body
+		previous := s.enterTargets(n.Label, bEnd, bIncr)
 		s.startBlock(bBody)
 		s.stmtList(n.Body)
-
-		// tear down continue/break
-		s.continueTo = prevContinue
-		s.breakTo = prevBreak
-		if lab != nil {
-			lab.continueTarget = nil
-			lab.breakTarget = nil
-		}
+		s.leaveTargets(previous)
 
 		// done with body, goto incr
 		if b := s.endBlock(); b != nil {
@@ -2101,14 +1988,7 @@ func (s *state) stmt(n ir.Node) {
 		if n.Post != nil {
 			s.stmt(n.Post)
 		}
-		if b := s.endBlock(); b != nil {
-			b.AddEdgeTo(bCond)
-			// It can happen that bIncr ends in a block containing only VARKILL,
-			// and that muddles the debugging experience.
-			if b.Pos == src.NoXPos {
-				b.Pos = bCond.Pos
-			}
-		}
+		s.loopBackedge(bCond)
 
 		s.startBlock(bEnd)
 
@@ -2117,230 +1997,21 @@ func (s *state) stmt(n ir.Node) {
 		// Our main task is to correctly hook up any break statements.
 		bEnd := s.f.NewBlock(ssa.BlockPlain)
 
-		prevBreak := s.breakTo
-		s.breakTo = bEnd
-		var sym *types.Sym
-		var body ir.Nodes
-		if n.Op() == ir.OSWITCH {
-			n := n.(*ir.SwitchStmt)
-			sym = n.Label
-			body = n.Compiled
-		} else {
-			n := n.(*ir.SelectStmt)
-			sym = n.Label
-			body = n.Compiled
-		}
-
-		var lab *ssaLabel
-		if sym != nil {
-			// labeled
-			lab = s.label(sym)
-			lab.breakTarget = bEnd
-		}
-
-		// generate body code
+		label, body := CompiledCases(n)
+		previous := s.enterTargets(label, bEnd, nil)
 		s.stmtList(body)
-
-		s.breakTo = prevBreak
-		if lab != nil {
-			lab.breakTarget = nil
-		}
-
-		// walk adds explicit OBREAK nodes to the end of all reachable code paths.
-		// If we still have a current block here, then mark it unreachable.
-		if s.curBlock != nil {
-			m := s.mem()
-			b := s.endBlock()
-			b.Kind = ssa.BlockExit
-			b.SetControl(m)
-		}
+		s.leaveTargets(previous)
+		s.endCases()
 		s.startBlock(bEnd)
 
 	case ir.OJUMPTABLE:
 		n := n.(*ir.JumpTableStmt)
 
-		// Make blocks we'll need.
-		jt := s.f.NewBlock(ssa.BlockJumpTable)
-		bEnd := s.f.NewBlock(ssa.BlockPlain)
-
-		// The only thing that needs evaluating is the index we're looking up.
-		idx := s.expr(n.Idx)
-		unsigned := idx.Type.IsUnsigned()
-
-		// Extend so we can do everything in uintptr arithmetic.
-		t := types.Types[types.TUINTPTR]
-		idx = s.conv(nil, idx, idx.Type, t)
-
-		// The ending condition for the current block decides whether we'll use
-		// the jump table at all.
-		// We check that min <= idx <= max and jump around the jump table
-		// if that test fails.
-		// We implement min <= idx <= max with 0 <= idx-min <= max-min, because
-		// we'll need idx-min anyway as the control value for the jump table.
-		var min, max uint64
-		if unsigned {
-			min, _ = constant.Uint64Val(n.Cases[0])
-			max, _ = constant.Uint64Val(n.Cases[len(n.Cases)-1])
-		} else {
-			mn, _ := constant.Int64Val(n.Cases[0])
-			mx, _ := constant.Int64Val(n.Cases[len(n.Cases)-1])
-			min = uint64(mn)
-			max = uint64(mx)
-		}
-		// Compare idx-min with max-min, to see if we can use the jump table.
-		idx = s.newValue2(s.ssaOp(ir.OSUB, t), t, idx, s.uintptrConstant(min))
-		width := s.uintptrConstant(max - min)
-		cmp := s.newValue2(s.ssaOp(ir.OLE, t), types.Types[types.TBOOL], idx, width)
-		b := s.endBlock()
-		b.Kind = ssa.BlockIf
-		b.SetControl(cmp)
-		b.AddEdgeTo(jt)             // in range - use jump table
-		b.AddEdgeTo(bEnd)           // out of range - no case in the jump table will trigger
-		b.Likely = ssa.BranchLikely // TODO: assumes missing the table entirely is unlikely. True?
-
-		// Build jump table block.
-		s.startBlock(jt)
-		jt.Pos = n.Pos()
-		if base.Flag.Cfg.SpectreIndex {
-			idx = s.newValue2(ssa.OpSpectreSliceIndex, t, idx, width)
-		}
-		jt.SetControl(idx)
-
-		// Figure out where we should go for each index in the table.
-		table := make([]*ssa.Block, max-min+1)
-		for i := range table {
-			table[i] = bEnd // default target
-		}
-		for i := range n.Targets {
-			c := n.Cases[i]
-			lab := s.label(n.Targets[i])
-			if lab.target == nil {
-				lab.target = s.f.NewBlock(ssa.BlockPlain)
-			}
-			var val uint64
-			if unsigned {
-				val, _ = constant.Uint64Val(c)
-			} else {
-				vl, _ := constant.Int64Val(c)
-				val = uint64(vl)
-			}
-			// Overwrite the default target.
-			table[val-min] = lab.target
-		}
-		for _, t := range table {
-			jt.AddEdgeTo(t)
-		}
-		s.endBlock()
-
-		s.startBlock(bEnd)
+		s.jumpTable(n.Pos(), n.Cases, n.Targets, func() *ssa.Value { return s.expr(n.Idx) })
 
 	case ir.OINTERFACESWITCH:
 		n := n.(*ir.InterfaceSwitchStmt)
-		typs := s.f.Config.Types
-
-		t := s.expr(n.RuntimeType)
-		h := s.expr(n.Hash)
-		d := s.newValue1A(ssa.OpAddr, typs.BytePtr, n.Descriptor, s.sb)
-
-		// Check the cache first.
-		var merge *ssa.Block
-		if base.Flag.N == 0 && rtabi.UseInterfaceSwitchCache(Arch.LinkArch.Family) {
-			// Note: we can only use the cache if we have the right atomic load instruction.
-			// Double-check that here.
-			if intrinsics.lookup(Arch.LinkArch.Arch, "internal/runtime/atomic", "Loadp") == nil {
-				s.Fatalf("atomic load not available")
-			}
-			merge = s.f.NewBlock(ssa.BlockPlain)
-			cacheHit := s.f.NewBlock(ssa.BlockPlain)
-			cacheMiss := s.f.NewBlock(ssa.BlockPlain)
-			loopHead := s.f.NewBlock(ssa.BlockPlain)
-			loopBody := s.f.NewBlock(ssa.BlockPlain)
-
-			// Pick right size ops.
-			var mul, and, add, zext ssa.Op
-			if s.config.PtrSize == 4 {
-				mul = ssa.OpMul32
-				and = ssa.OpAnd32
-				add = ssa.OpAdd32
-				zext = ssa.OpCopy
-			} else {
-				mul = ssa.OpMul64
-				and = ssa.OpAnd64
-				add = ssa.OpAdd64
-				zext = ssa.OpZeroExt32to64
-			}
-
-			// Load cache pointer out of descriptor, with an atomic load so
-			// we ensure that we see a fully written cache.
-			atomicLoad := s.newValue2(ssa.OpAtomicLoadPtr, types.NewTuple(typs.BytePtr, types.TypeMem), d, s.mem())
-			cache := s.newValue1(ssa.OpSelect0, typs.BytePtr, atomicLoad)
-			s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, atomicLoad)
-
-			// Initialize hash variable.
-			s.vars[hashVar] = s.newValue1(zext, typs.Uintptr, h)
-
-			// Load mask from cache.
-			mask := s.newValue2(ssa.OpLoad, typs.Uintptr, cache, s.mem())
-			// Jump to loop head.
-			b := s.endBlock()
-			b.AddEdgeTo(loopHead)
-
-			// At loop head, get pointer to the cache entry.
-			//   e := &cache.Entries[hash&mask]
-			s.startBlock(loopHead)
-			entries := s.newValue2(ssa.OpAddPtr, typs.UintptrPtr, cache, s.uintptrConstant(uint64(s.config.PtrSize)))
-			idx := s.newValue2(and, typs.Uintptr, s.variable(hashVar, typs.Uintptr), mask)
-			idx = s.newValue2(mul, typs.Uintptr, idx, s.uintptrConstant(uint64(3*s.config.PtrSize)))
-			e := s.newValue2(ssa.OpAddPtr, typs.UintptrPtr, entries, idx)
-			//   hash++
-			s.vars[hashVar] = s.newValue2(add, typs.Uintptr, s.variable(hashVar, typs.Uintptr), s.uintptrConstant(1))
-
-			// Look for a cache hit.
-			//   if e.Typ == t { goto hit }
-			eTyp := s.newValue2(ssa.OpLoad, typs.Uintptr, e, s.mem())
-			cmp1 := s.newValue2(ssa.OpEqPtr, typs.Bool, t, eTyp)
-			b = s.endBlock()
-			b.Kind = ssa.BlockIf
-			b.SetControl(cmp1)
-			b.AddEdgeTo(cacheHit)
-			b.AddEdgeTo(loopBody)
-
-			// Look for an empty entry, the tombstone for this hash table.
-			//   if e.Typ == nil { goto miss }
-			s.startBlock(loopBody)
-			cmp2 := s.newValue2(ssa.OpEqPtr, typs.Bool, eTyp, s.constNil(typs.BytePtr))
-			b = s.endBlock()
-			b.Kind = ssa.BlockIf
-			b.SetControl(cmp2)
-			b.AddEdgeTo(cacheMiss)
-			b.AddEdgeTo(loopHead)
-
-			// On a hit, load the data fields of the cache entry.
-			//   Case = e.Case
-			//   Itab = e.Itab
-			s.startBlock(cacheHit)
-			eCase := s.newValue2(ssa.OpLoad, typs.Int, s.newValue1I(ssa.OpOffPtr, typs.IntPtr, s.config.PtrSize, e), s.mem())
-			eItab := s.newValue2(ssa.OpLoad, typs.BytePtr, s.newValue1I(ssa.OpOffPtr, typs.BytePtrPtr, 2*s.config.PtrSize, e), s.mem())
-			s.assign(n.Case, eCase, false, 0)
-			s.assign(n.Itab, eItab, false, 0)
-			b = s.endBlock()
-			b.AddEdgeTo(merge)
-
-			// On a miss, call into the runtime to get the answer.
-			s.startBlock(cacheMiss)
-		}
-
-		r := s.rtcall(ir.Syms.InterfaceSwitch, true, []*types.Type{typs.Int, typs.BytePtr}, d, t)
-		s.assign(n.Case, r[0], false, 0)
-		s.assign(n.Itab, r[1], false, 0)
-
-		if merge != nil {
-			// Cache hits merge in here.
-			b := s.endBlock()
-			b.Kind = ssa.BlockPlain
-			b.AddEdgeTo(merge)
-			s.startBlock(merge)
-		}
+		s.interfaceSwitch(s.expr(n.RuntimeType), s.expr(n.Hash), n.Case, n.Itab, n.Descriptor)
 
 	case ir.OCHECKNIL:
 		n := n.(*ir.UnaryExpr)
@@ -2354,6 +2025,189 @@ func (s *state) stmt(n ir.Node) {
 
 	default:
 		s.Fatalf("unhandled stmt %v", n.Op())
+	}
+}
+
+func (s *state) jumpTable(pos src.XPos, cases []constant.Value, targets []*types.Sym, index func() *ssa.Value) {
+	// Make blocks we'll need.
+	jt := s.f.NewBlock(ssa.BlockJumpTable)
+	bEnd := s.f.NewBlock(ssa.BlockPlain)
+
+	// The only thing that needs evaluating is the index we're looking up.
+	idx := index()
+	unsigned := idx.Type.IsUnsigned()
+
+	// Extend so we can do everything in uintptr arithmetic.
+	t := types.Types[types.TUINTPTR]
+	idx = s.conv(conversionSite{}, idx, idx.Type, t)
+
+	// The ending condition for the current block decides whether we'll use
+	// the jump table at all.
+	// We check that min <= idx <= max and jump around the jump table
+	// if that test fails.
+	// We implement min <= idx <= max with 0 <= idx-min <= max-min, because
+	// we'll need idx-min anyway as the control value for the jump table.
+	var min, max uint64
+	if unsigned {
+		min, _ = constant.Uint64Val(cases[0])
+		max, _ = constant.Uint64Val(cases[len(cases)-1])
+	} else {
+		mn, _ := constant.Int64Val(cases[0])
+		mx, _ := constant.Int64Val(cases[len(cases)-1])
+		min = uint64(mn)
+		max = uint64(mx)
+	}
+	// Compare idx-min with max-min, to see if we can use the jump table.
+	idx = s.newValue2(s.ssaOp(ir.OSUB, t), t, idx, s.uintptrConstant(min))
+	width := s.uintptrConstant(max - min)
+	cmp := s.newValue2(s.ssaOp(ir.OLE, t), types.Types[types.TBOOL], idx, width)
+	b := s.endBlock()
+	b.Kind = ssa.BlockIf
+	b.SetControl(cmp)
+	b.AddEdgeTo(jt)             // in range - use jump table
+	b.AddEdgeTo(bEnd)           // out of range - no case in the jump table will trigger
+	b.Likely = ssa.BranchLikely // TODO: assumes missing the table entirely is unlikely. True?
+
+	// Build jump table block.
+	s.startBlock(jt)
+	jt.Pos = pos
+	if base.Flag.Cfg.SpectreIndex {
+		idx = s.newValue2(ssa.OpSpectreSliceIndex, t, idx, width)
+	}
+	jt.SetControl(idx)
+
+	// Figure out where we should go for each index in the table.
+	table := make([]*ssa.Block, max-min+1)
+	for i := range table {
+		table[i] = bEnd // default target
+	}
+	for i := range targets {
+		c := cases[i]
+		lab := s.label(targets[i])
+		if lab.target == nil {
+			lab.target = s.f.NewBlock(ssa.BlockPlain)
+		}
+		var val uint64
+		if unsigned {
+			val, _ = constant.Uint64Val(c)
+		} else {
+			vl, _ := constant.Int64Val(c)
+			val = uint64(vl)
+		}
+		// Overwrite the default target.
+		table[val-min] = lab.target
+	}
+	for _, t := range table {
+		jt.AddEdgeTo(t)
+	}
+	s.endBlock()
+
+	s.startBlock(bEnd)
+}
+
+func (s *state) interfaceSwitch(t, h *ssa.Value, index, itab ir.Node, descriptor *obj.LSym) {
+	typs := s.f.Config.Types
+
+	d := s.newValue1A(ssa.OpAddr, typs.BytePtr, descriptor, s.sb)
+
+	// Check the cache first.
+	var merge *ssa.Block
+	if base.Flag.N == 0 && rtabi.UseInterfaceSwitchCache(Arch.LinkArch.Family) {
+		// Note: we can only use the cache if we have the right atomic load instruction.
+		// Double-check that here.
+		if intrinsics.lookup(Arch.LinkArch.Arch, "internal/runtime/atomic", "Loadp") == nil {
+			s.Fatalf("atomic load not available")
+		}
+		merge = s.f.NewBlock(ssa.BlockPlain)
+		cacheHit := s.f.NewBlock(ssa.BlockPlain)
+		cacheMiss := s.f.NewBlock(ssa.BlockPlain)
+		loopHead := s.f.NewBlock(ssa.BlockPlain)
+		loopBody := s.f.NewBlock(ssa.BlockPlain)
+
+		// Pick right size ops.
+		var mul, and, add, zext ssa.Op
+		if s.config.PtrSize == 4 {
+			mul = ssa.OpMul32
+			and = ssa.OpAnd32
+			add = ssa.OpAdd32
+			zext = ssa.OpCopy
+		} else {
+			mul = ssa.OpMul64
+			and = ssa.OpAnd64
+			add = ssa.OpAdd64
+			zext = ssa.OpZeroExt32to64
+		}
+
+		// Load cache pointer out of descriptor, with an atomic load so
+		// we ensure that we see a fully written cache.
+		atomicLoad := s.newValue2(ssa.OpAtomicLoadPtr, types.NewTuple(typs.BytePtr, types.TypeMem), d, s.mem())
+		cache := s.newValue1(ssa.OpSelect0, typs.BytePtr, atomicLoad)
+		s.vars[memVar] = s.newValue1(ssa.OpSelect1, types.TypeMem, atomicLoad)
+
+		// Initialize hash variable.
+		s.vars[hashVar] = s.newValue1(zext, typs.Uintptr, h)
+
+		// Load mask from cache.
+		mask := s.newValue2(ssa.OpLoad, typs.Uintptr, cache, s.mem())
+		// Jump to loop head.
+		b := s.endBlock()
+		b.AddEdgeTo(loopHead)
+
+		// At loop head, get pointer to the cache entry.
+		//   e := &cache.Entries[hash&mask]
+		s.startBlock(loopHead)
+		entries := s.newValue2(ssa.OpAddPtr, typs.UintptrPtr, cache, s.uintptrConstant(uint64(s.config.PtrSize)))
+		idx := s.newValue2(and, typs.Uintptr, s.variable(hashVar, typs.Uintptr), mask)
+		idx = s.newValue2(mul, typs.Uintptr, idx, s.uintptrConstant(uint64(3*s.config.PtrSize)))
+		e := s.newValue2(ssa.OpAddPtr, typs.UintptrPtr, entries, idx)
+		//   hash++
+		s.vars[hashVar] = s.newValue2(add, typs.Uintptr, s.variable(hashVar, typs.Uintptr), s.uintptrConstant(1))
+
+		// Look for a cache hit.
+		//   if e.Typ == t { goto hit }
+		eTyp := s.newValue2(ssa.OpLoad, typs.Uintptr, e, s.mem())
+		cmp1 := s.newValue2(ssa.OpEqPtr, typs.Bool, t, eTyp)
+		b = s.endBlock()
+		b.Kind = ssa.BlockIf
+		b.SetControl(cmp1)
+		b.AddEdgeTo(cacheHit)
+		b.AddEdgeTo(loopBody)
+
+		// Look for an empty entry, the tombstone for this hash table.
+		//   if e.Typ == nil { goto miss }
+		s.startBlock(loopBody)
+		cmp2 := s.newValue2(ssa.OpEqPtr, typs.Bool, eTyp, s.constNil(typs.BytePtr))
+		b = s.endBlock()
+		b.Kind = ssa.BlockIf
+		b.SetControl(cmp2)
+		b.AddEdgeTo(cacheMiss)
+		b.AddEdgeTo(loopHead)
+
+		// On a hit, load the data fields of the cache entry.
+		//   Case = e.Case
+		//   Itab = e.Itab
+		s.startBlock(cacheHit)
+		eCase := s.newValue2(ssa.OpLoad, typs.Int, s.newValue1I(ssa.OpOffPtr, typs.IntPtr, s.config.PtrSize, e), s.mem())
+		eItab := s.newValue2(ssa.OpLoad, typs.BytePtr, s.newValue1I(ssa.OpOffPtr, typs.BytePtrPtr, 2*s.config.PtrSize, e), s.mem())
+		s.assign(index, eCase, false, 0)
+		s.assign(itab, eItab, false, 0)
+		b = s.endBlock()
+		b.AddEdgeTo(merge)
+
+		// On a miss, call into the runtime to get the answer.
+		s.startBlock(cacheMiss)
+	}
+
+	r := s.rtcall(ir.Syms.InterfaceSwitch, true, []*types.Type{typs.Int, typs.BytePtr}, d, t)
+	s.assign(index, r[0], false, 0)
+	s.assign(itab, r[1], false, 0)
+
+	if merge != nil {
+		// Cache hits merge in here.
+		b := s.endBlock()
+		b.Kind = ssa.BlockPlain
+		b.AddEdgeTo(merge)
+		s.startBlock(merge)
 	}
 }
 
@@ -2403,13 +2257,13 @@ func (s *state) exit() *ssa.Block {
 				// We are about to store to the result slot.
 				s.vars[memVar] = s.newValue1A(ssa.OpVarDef, types.TypeMem, n, s.mem())
 			}
-			results[i] = s.variable(n, n.Type())
+			results[i] = s.variable(namedVar(n), n.Type())
 		} else if !n.OnStack() { // result is actually heap allocated
 			// We are about to copy the in-heap result to the result slot.
 			if n.Type().HasPointers() {
 				s.vars[memVar] = s.newValue1A(ssa.OpVarDef, types.TypeMem, n, s.mem())
 			}
-			ha := s.expr(n.Heapaddr)
+			ha := s.readName(n.Heapaddr, n.Heapaddr.Type())
 			s.instrumentFields(n.Type(), ha, instrumentRead)
 			results[i] = s.newValue2(ssa.OpDereference, n.Type(), ha, s.mem())
 		} else { // result is not SSA-able; not escaped, so not on heap, but too large for SSA.
@@ -2823,7 +2677,7 @@ func (s *state) uintptrConstant(v uint64) *ssa.Value {
 	return s.newValue0I(ssa.OpConst64, types.Types[types.TUINTPTR], int64(v))
 }
 
-func (s *state) conv(n ir.Node, v *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) conv(n conversionSite, v *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	if ft.IsBoolean() && tt.IsKind(types.TUINT8) {
 		// Bool -> uint8 is generated internally when indexing into runtime.staticbyte.
 		return s.newValue1(ssa.OpCvtBoolToUint8, tt, v)
@@ -2927,7 +2781,7 @@ func (s *state) conv(n ir.Node, v *ssa.Value, ft, tt *types.Type) *ssa.Value {
 		conv, ok := fpConvOpToSSA[twoTypes{cft, ctt}]
 		// there's a change to a conversion-op table, this restores the old behavior if ConvertHash is false.
 		// use salted hash to distinguish unsigned convert at a Pos from signed convert at a Pos
-		if ctt == types.TUINT32 && ft.IsFloat() && !base.ConvertHash.MatchPosWithInfo(n.Pos(), "U", nil) {
+		if ctt == types.TUINT32 && ft.IsFloat() && !base.ConvertHash.MatchPosWithInfo(n.pos, "U", nil) {
 			// revert to old behavior
 			conv.op1 = ssa.OpCvt64Fto64
 			if cft == types.TFLOAT32 {
@@ -3030,6 +2884,9 @@ func (s *state) expr(n ir.Node) *ssa.Value {
 }
 
 func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
+	if base.Debug.TypedIR != 0 {
+		s.Fatalf("typed IR bypass: expression %v", n.Op())
+	}
 	if ir.HasUniquePos(n) {
 		// ONAMEs and named OLITERALs have the line number
 		// of the decl, not the use. See issue 14742.
@@ -3042,43 +2899,16 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 	case ir.OBYTES2STRTMP:
 		n := n.(*ir.ConvExpr)
 		slice := s.expr(n.X)
-		ptr := s.newValue1(ssa.OpSlicePtr, s.f.Config.Types.BytePtr, slice)
-		len := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], slice)
-		return s.newValue2(ssa.OpStringMake, n.Type(), ptr, len)
+		return s.tempString(n.Type(), slice)
 	case ir.OSTR2BYTESTMP:
 		n := n.(*ir.ConvExpr)
 		str := s.expr(n.X)
-		ptr := s.newValue1(ssa.OpStringPtr, s.f.Config.Types.BytePtr, str)
-		if !n.NonNil() {
-			// We need to ensure []byte("") evaluates to []byte{}, and not []byte(nil).
-			//
-			// TODO(mdempsky): Investigate using "len != 0" instead of "ptr != nil".
-			cond := s.newValue2(ssa.OpNeqPtr, types.Types[types.TBOOL], ptr, s.constNil(ptr.Type))
-			zerobase := s.newValue1A(ssa.OpAddr, ptr.Type, ir.Syms.Zerobase, s.sb)
-			ptr = s.ternary(cond, ptr, zerobase)
-		}
-		len := s.newValue1(ssa.OpStringLen, types.Types[types.TINT], str)
-		return s.newValue3(ssa.OpSliceMake, n.Type(), ptr, len, len)
+		return s.tempBytes(n.Type(), str, n.NonNil())
 	case ir.OCFUNC:
 		n := n.(*ir.UnaryExpr)
-		aux := n.X.(*ir.Name).Linksym()
-		// OCFUNC is used to build function values, which must
-		// always reference ABIInternal entry points.
-		if aux.ABI() != obj.ABIInternal {
-			s.Fatalf("expected ABIInternal: %v", aux.ABI())
-		}
-		return s.entryNewValue1A(ssa.OpAddr, n.Type(), aux, s.sb)
+		return s.codePointer(n.Type(), n.X.(*ir.Name))
 	case ir.ONAME:
-		n := n.(*ir.Name)
-		if n.Class == ir.PFUNC {
-			// "value" of a function is the address of the function's closure
-			sym := staticdata.FuncLinksym(n)
-			return s.entryNewValue1A(ssa.OpAddr, types.NewPtr(n.Type()), sym, s.sb)
-		}
-		if s.canSSA(n) {
-			return s.variable(n, n.Type())
-		}
-		return s.load(n.Type(), s.addr(n))
+		return s.readName(n.(*ir.Name), n.Type())
 	case ir.OLINKSYMOFFSET:
 		n := n.(*ir.LinksymOffsetExpr)
 		return s.load(n.Type(), s.addr(n))
@@ -3094,139 +2924,14 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 			return s.constNil(t)
 		}
 	case ir.OLITERAL:
-		switch u := n.Val(); u.Kind() {
-		case constant.Int:
-			i := ir.IntVal(n.Type(), u)
-			switch n.Type().Size() {
-			case 1:
-				return s.constInt8(n.Type(), int8(i))
-			case 2:
-				return s.constInt16(n.Type(), int16(i))
-			case 4:
-				return s.constInt32(n.Type(), int32(i))
-			case 8:
-				return s.constInt64(n.Type(), i)
-			default:
-				s.Fatalf("bad integer size %d", n.Type().Size())
-				return nil
-			}
-		case constant.String:
-			i := constant.StringVal(u)
-			if i == "" {
-				return s.constEmptyString(n.Type())
-			}
-			return s.entryNewValue0A(ssa.OpConstString, n.Type(), ssa.StringToAux(i))
-		case constant.Bool:
-			return s.constBool(constant.BoolVal(u))
-		case constant.Float:
-			f, _ := constant.Float64Val(u)
-			switch n.Type().Size() {
-			case 4:
-				return s.constFloat32(n.Type(), f)
-			case 8:
-				return s.constFloat64(n.Type(), f)
-			default:
-				s.Fatalf("bad float size %d", n.Type().Size())
-				return nil
-			}
-		case constant.Complex:
-			re, _ := constant.Float64Val(constant.Real(u))
-			im, _ := constant.Float64Val(constant.Imag(u))
-			switch n.Type().Size() {
-			case 8:
-				pt := types.Types[types.TFLOAT32]
-				return s.newValue2(ssa.OpComplexMake, n.Type(),
-					s.constFloat32(pt, re),
-					s.constFloat32(pt, im))
-			case 16:
-				pt := types.Types[types.TFLOAT64]
-				return s.newValue2(ssa.OpComplexMake, n.Type(),
-					s.constFloat64(pt, re),
-					s.constFloat64(pt, im))
-			default:
-				s.Fatalf("bad complex size %d", n.Type().Size())
-				return nil
-			}
-		default:
-			s.Fatalf("unhandled OLITERAL %v", u.Kind())
-			return nil
-		}
+		return s.literal(n.Type(), n.Val())
 	case ir.OCONVNOP:
 		n := n.(*ir.ConvExpr)
-		to := n.Type()
-		from := n.X.Type()
-
-		// Assume everything will work out, so set up our return value.
-		// Anything interesting that happens from here is a fatal.
-		x := s.expr(n.X)
-		if to == from {
-			return x
-		}
-
-		// Special case for not confusing GC and liveness.
-		// We don't want pointers accidentally classified
-		// as not-pointers or vice-versa because of copy
-		// elision.
-		if to.IsPtrShaped() != from.IsPtrShaped() {
-			return s.newValue2(ssa.OpConvert, to, x, s.mem())
-		}
-
-		v := s.newValue1(ssa.OpCopy, to, x) // ensure that v has the right type
-
-		// CONVNOP closure
-		if to.Kind() == types.TFUNC && from.IsPtrShaped() {
-			return v
-		}
-
-		// named <--> unnamed type or typed <--> untyped const
-		if from.Kind() == to.Kind() {
-			return v
-		}
-
-		// unsafe.Pointer <--> *T
-		if to.IsUnsafePtr() && from.IsPtrShaped() || from.IsUnsafePtr() && to.IsPtrShaped() {
-			if s.checkPtrEnabled && checkPtrOK && to.IsPtr() && from.IsUnsafePtr() {
-				s.checkPtrAlignment(n, v, nil)
-			}
-			return v
-		}
-
-		// map <--> *internal/runtime/maps.Map
-		mt := types.NewPtr(reflectdata.MapType())
-		if to.Kind() == types.TMAP && from == mt {
-			return v
-		}
-
-		types.CalcSize(from)
-		types.CalcSize(to)
-		if from.Size() != to.Size() {
-			s.Fatalf("CONVNOP width mismatch %v (%d) -> %v (%d)\n", from, from.Size(), to, to.Size())
-			return nil
-		}
-		if etypesign(from.Kind()) != etypesign(to.Kind()) {
-			s.Fatalf("CONVNOP sign mismatch %v (%s) -> %v (%s)\n", from, from.Kind(), to, to.Kind())
-			return nil
-		}
-
-		if base.Flag.Cfg.Instrumenting {
-			// These appear to be fine, but they fail the
-			// integer constraint below, so okay them here.
-			// Sample non-integer conversion: map[string]string -> *uint8
-			return v
-		}
-
-		if etypesign(from.Kind()) == 0 {
-			s.Fatalf("CONVNOP unrecognized non-integer %v -> %v\n", from, to)
-			return nil
-		}
-
-		// integer, same width, same sign
-		return v
-
+		return s.convNop(n.X.Type(), n.Type(), s.expr(n.X), checkPtrOK, func() *ssa.Value { return s.optionalType(n.ElemRType) })
 	case ir.OCONV:
 		n := n.(*ir.ConvExpr)
 		x := s.expr(n.X)
-		return s.conv(n, x, n.X.Type(), n.Type())
+		return s.conv(conversionSite{s.astIDs.FreshValue(), n.Pos()}, x, n.X.Type(), n.Type())
 
 	case ir.ODOTTYPE:
 		n := n.(*ir.TypeAssertExpr)
@@ -3238,177 +2943,15 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 		res, _ := s.dynamicDottype(n, false)
 		return res
 
-	// binary ops
-	case ir.OLT, ir.OEQ, ir.ONE, ir.OLE, ir.OGE, ir.OGT:
+	case ir.OLT, ir.OEQ, ir.ONE, ir.OLE, ir.OGE, ir.OGT,
+		ir.OMUL, ir.ODIV, ir.OMOD, ir.OADD, ir.OSUB,
+		ir.OAND, ir.OOR, ir.OXOR, ir.OANDNOT, ir.OLSH, ir.ORSH, ir.OCOMPLEX:
 		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		if n.X.Type().IsComplex() {
-			pt := types.FloatForComplex(n.X.Type())
-			op := s.ssaOp(ir.OEQ, pt)
-			r := s.newValueOrSfCall2(op, types.Types[types.TBOOL], s.newValue1(ssa.OpComplexReal, pt, a), s.newValue1(ssa.OpComplexReal, pt, b))
-			i := s.newValueOrSfCall2(op, types.Types[types.TBOOL], s.newValue1(ssa.OpComplexImag, pt, a), s.newValue1(ssa.OpComplexImag, pt, b))
-			c := s.newValue2(ssa.OpAndB, types.Types[types.TBOOL], r, i)
-			switch n.Op() {
-			case ir.OEQ:
-				return c
-			case ir.ONE:
-				return s.newValue1(ssa.OpNot, types.Types[types.TBOOL], c)
-			default:
-				s.Fatalf("ordered complex compare %v", n.Op())
-			}
-		}
+		return s.binary(n.Op(), n.Type(), n.X.Type(), s.expr(n.X), s.expr(n.Y))
 
-		// Convert OGE and OGT into OLE and OLT.
-		op := n.Op()
-		switch op {
-		case ir.OGE:
-			op, a, b = ir.OLE, b, a
-		case ir.OGT:
-			op, a, b = ir.OLT, b, a
-		}
-		if n.X.Type().IsFloat() {
-			// float comparison
-			return s.newValueOrSfCall2(s.ssaOp(op, n.X.Type()), types.Types[types.TBOOL], a, b)
-		}
-		// integer comparison
-		return s.newValue2(s.ssaOp(op, n.X.Type()), types.Types[types.TBOOL], a, b)
-	case ir.OMUL:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		if n.Type().IsComplex() {
-			mulop := ssa.OpMul64F
-			addop := ssa.OpAdd64F
-			subop := ssa.OpSub64F
-			pt := types.FloatForComplex(n.Type()) // Could be Float32 or Float64
-			wt := types.Types[types.TFLOAT64]     // Compute in Float64 to minimize cancellation error
-
-			areal := s.newValue1(ssa.OpComplexReal, pt, a)
-			breal := s.newValue1(ssa.OpComplexReal, pt, b)
-			aimag := s.newValue1(ssa.OpComplexImag, pt, a)
-			bimag := s.newValue1(ssa.OpComplexImag, pt, b)
-
-			if pt != wt { // Widen for calculation
-				areal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, areal)
-				breal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, breal)
-				aimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, aimag)
-				bimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, bimag)
-			}
-
-			xreal := s.newValueOrSfCall2(subop, wt, s.newValueOrSfCall2(mulop, wt, areal, breal), s.newValueOrSfCall2(mulop, wt, aimag, bimag))
-			ximag := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, areal, bimag), s.newValueOrSfCall2(mulop, wt, aimag, breal))
-
-			if pt != wt { // Narrow to store back
-				xreal = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, xreal)
-				ximag = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, ximag)
-			}
-
-			return s.newValue2(ssa.OpComplexMake, n.Type(), xreal, ximag)
-		}
-
-		if n.Type().IsFloat() {
-			return s.newValueOrSfCall2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-		}
-
-		return s.newValue2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-
-	case ir.ODIV:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		if n.Type().IsComplex() {
-			// TODO this is not executed because the front-end substitutes a runtime call.
-			// That probably ought to change; with modest optimization the widen/narrow
-			// conversions could all be elided in larger expression trees.
-			mulop := ssa.OpMul64F
-			addop := ssa.OpAdd64F
-			subop := ssa.OpSub64F
-			divop := ssa.OpDiv64F
-			pt := types.FloatForComplex(n.Type()) // Could be Float32 or Float64
-			wt := types.Types[types.TFLOAT64]     // Compute in Float64 to minimize cancellation error
-
-			areal := s.newValue1(ssa.OpComplexReal, pt, a)
-			breal := s.newValue1(ssa.OpComplexReal, pt, b)
-			aimag := s.newValue1(ssa.OpComplexImag, pt, a)
-			bimag := s.newValue1(ssa.OpComplexImag, pt, b)
-
-			if pt != wt { // Widen for calculation
-				areal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, areal)
-				breal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, breal)
-				aimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, aimag)
-				bimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, bimag)
-			}
-
-			denom := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, breal, breal), s.newValueOrSfCall2(mulop, wt, bimag, bimag))
-			xreal := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, areal, breal), s.newValueOrSfCall2(mulop, wt, aimag, bimag))
-			ximag := s.newValueOrSfCall2(subop, wt, s.newValueOrSfCall2(mulop, wt, aimag, breal), s.newValueOrSfCall2(mulop, wt, areal, bimag))
-
-			// TODO not sure if this is best done in wide precision or narrow
-			// Double-rounding might be an issue.
-			// Note that the pre-SSA implementation does the entire calculation
-			// in wide format, so wide is compatible.
-			xreal = s.newValueOrSfCall2(divop, wt, xreal, denom)
-			ximag = s.newValueOrSfCall2(divop, wt, ximag, denom)
-
-			if pt != wt { // Narrow to store back
-				xreal = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, xreal)
-				ximag = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, ximag)
-			}
-			return s.newValue2(ssa.OpComplexMake, n.Type(), xreal, ximag)
-		}
-		if n.Type().IsFloat() {
-			return s.newValueOrSfCall2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-		}
-		return s.intDivide(n, a, b)
-	case ir.OMOD:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		return s.intDivide(n, a, b)
-	case ir.OADD, ir.OSUB:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		if n.Type().IsComplex() {
-			pt := types.FloatForComplex(n.Type())
-			op := s.ssaOp(n.Op(), pt)
-			return s.newValue2(ssa.OpComplexMake, n.Type(),
-				s.newValueOrSfCall2(op, pt, s.newValue1(ssa.OpComplexReal, pt, a), s.newValue1(ssa.OpComplexReal, pt, b)),
-				s.newValueOrSfCall2(op, pt, s.newValue1(ssa.OpComplexImag, pt, a), s.newValue1(ssa.OpComplexImag, pt, b)))
-		}
-		if n.Type().IsFloat() {
-			return s.newValueOrSfCall2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-		}
-		return s.newValue2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-	case ir.OAND, ir.OOR, ir.OXOR:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		return s.newValue2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
-	case ir.OANDNOT:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		b = s.newValue1(s.ssaOp(ir.OBITNOT, b.Type), b.Type, b)
-		return s.newValue2(s.ssaOp(ir.OAND, n.Type()), a.Type, a, b)
-	case ir.OLSH, ir.ORSH:
-		n := n.(*ir.BinaryExpr)
-		a := s.expr(n.X)
-		b := s.expr(n.Y)
-		bt := b.Type
-		if bt.IsSigned() {
-			cmp := s.newValue2(s.ssaOp(ir.OLE, bt), types.Types[types.TBOOL], s.zeroVal(bt), b)
-			s.check(cmp, ir.Syms.Panicshift)
-			bt = bt.ToUnsigned()
-		}
-		return s.newValue2(s.ssaShiftOp(n.Op(), n.Type(), bt), a.Type, a, b)
 	case ir.OANDAND, ir.OOROR:
-		// To implement OANDAND (and OOROR), we introduce a
-		// new temporary variable to hold the result. The
-		// variable is associated with the OANDAND node in the
-		// s.vars table (normally variables are only
-		// associated with ONAME nodes). We convert
+		// Short-circuit evaluation merges the two definitions of a
+		// temporary at the result block. We convert
 		//     A && B
 		// to
 		//     var = A
@@ -3418,8 +2961,9 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 		// Using var in the subsequent block introduces the
 		// necessary phi variable.
 		n := n.(*ir.LogicalExpr)
+		key := valueVar(s.astIDs.FreshValue())
 		el := s.expr(n.X)
-		s.vars[n] = el
+		s.vars[key] = el
 
 		b := s.endBlock()
 		b.Kind = ssa.BlockIf
@@ -3441,42 +2985,17 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 
 		s.startBlock(bRight)
 		er := s.expr(n.Y)
-		s.vars[n] = er
+		s.vars[key] = er
 
 		b = s.endBlock()
 		b.AddEdgeTo(bResult)
 
 		s.startBlock(bResult)
-		return s.variable(n, types.Types[types.TBOOL])
-	case ir.OCOMPLEX:
-		n := n.(*ir.BinaryExpr)
-		r := s.expr(n.X)
-		i := s.expr(n.Y)
-		return s.newValue2(ssa.OpComplexMake, n.Type(), r, i)
+		return s.variable(key, types.Types[types.TBOOL])
 
-	// unary ops
-	case ir.ONEG:
+	case ir.ONEG, ir.ONOT, ir.OBITNOT, ir.OIMAG, ir.OREAL, ir.OPLUS:
 		n := n.(*ir.UnaryExpr)
-		a := s.expr(n.X)
-		if n.Type().IsComplex() {
-			tp := types.FloatForComplex(n.Type())
-			negop := s.ssaOp(n.Op(), tp)
-			return s.newValue2(ssa.OpComplexMake, n.Type(),
-				s.newValue1(negop, tp, s.newValue1(ssa.OpComplexReal, tp, a)),
-				s.newValue1(negop, tp, s.newValue1(ssa.OpComplexImag, tp, a)))
-		}
-		return s.newValue1(s.ssaOp(n.Op(), n.Type()), a.Type, a)
-	case ir.ONOT, ir.OBITNOT:
-		n := n.(*ir.UnaryExpr)
-		a := s.expr(n.X)
-		return s.newValue1(s.ssaOp(n.Op(), n.Type()), a.Type, a)
-	case ir.OIMAG, ir.OREAL:
-		n := n.(*ir.UnaryExpr)
-		a := s.expr(n.X)
-		return s.newValue1(s.ssaOp(n.Op(), n.X.Type()), n.Type(), a)
-	case ir.OPLUS:
-		n := n.(*ir.UnaryExpr)
-		return s.expr(n.X)
+		return s.unary(n.Op(), n.Type(), n.X.Type(), s.expr(n.X))
 
 	case ir.OADDR:
 		n := n.(*ir.AddrExpr)
@@ -3538,37 +3057,17 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 			}
 			a := s.expr(n.X)
 			i := s.expr(n.Index)
-			len := s.newValue1(ssa.OpStringLen, types.Types[types.TINT], a)
-			i = s.boundsCheck(i, len, ssa.BoundsIndex, n.Bounded())
-			ptrtyp := s.f.Config.Types.BytePtr
-			ptr := s.newValue1(ssa.OpStringPtr, ptrtyp, a)
+			var idx constant.Value
 			if ir.IsConst(n.Index, constant.Int) {
-				ptr = s.newValue1I(ssa.OpOffPtr, ptrtyp, ir.Int64Val(n.Index), ptr)
-			} else {
-				ptr = s.newValue2(ssa.OpAddPtr, ptrtyp, ptr, i)
+				idx = n.Index.Val()
 			}
-			return s.load(types.Types[types.TUINT8], ptr)
+			return s.indexString(a, i, n.Bounded(), idx)
 		case n.X.Type().IsSlice():
 			p := s.addr(n)
 			return s.load(n.X.Type().Elem(), p)
 		case n.X.Type().IsArray():
 			if ssa.CanSSA(n.X.Type()) {
-				// SSA can handle arrays of length at most 1.
-				bound := n.X.Type().NumElem()
-				a := s.expr(n.X)
-				i := s.expr(n.Index)
-				if bound == 0 {
-					// Bounds check will never succeed.  Might as well
-					// use constants for the bounds check.
-					z := s.constInt(types.Types[types.TINT], 0)
-					s.boundsCheck(z, z, ssa.BoundsIndex, false)
-					// The return value won't be live, return junk.
-					// But not quite junk, in case bounds checks are turned off. See issue 48092.
-					return s.zeroVal(n.Type())
-				}
-				len := s.constInt(types.Types[types.TINT], bound)
-				s.boundsCheck(i, len, ssa.BoundsIndex, n.Bounded()) // checks i == 0
-				return s.newValue1I(ssa.OpArraySelect, n.Type(), 0, a)
+				return s.indexArray(n.X.Type(), n.Type(), s.expr(n.X), s.expr(n.Index), n.Bounded())
 			}
 			p := s.addr(n)
 			return s.load(n.X.Type().Elem(), p)
@@ -3581,40 +3080,12 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 		n := n.(*ir.UnaryExpr)
 		// Note: all constant cases are handled by the frontend. If len or cap
 		// makes it here, we want the side effects of the argument. See issue 72844.
-		a := s.expr(n.X)
-		t := n.X.Type()
-		switch {
-		case t.IsSlice():
-			op := ssa.OpSliceLen
-			if n.Op() == ir.OCAP {
-				op = ssa.OpSliceCap
-			}
-			return s.newValue1(op, types.Types[types.TINT], a)
-		case t.IsString(): // string; not reachable for OCAP
-			return s.newValue1(ssa.OpStringLen, types.Types[types.TINT], a)
-		case t.IsMap(), t.IsChan():
-			return s.referenceTypeBuiltin(n, a)
-		case t.IsArray():
-			return s.constInt(types.Types[types.TINT], t.NumElem())
-		case t.IsPtr() && t.Elem().IsArray():
-			return s.constInt(types.Types[types.TINT], t.Elem().NumElem())
-		default:
-			s.Fatalf("bad type in len/cap: %v", t)
-			return nil
-		}
+		return s.lenCap(s.astIDs.FreshValue(), n.Op(), n.Type(), n.X.Type(), s.expr(n.X))
 
 	case ir.OSPTR:
 		n := n.(*ir.UnaryExpr)
 		a := s.expr(n.X)
-		if n.X.Type().IsSlice() {
-			if n.Bounded() {
-				return s.newValue1(ssa.OpSlicePtr, n.Type(), a)
-			}
-			return s.newValue1(ssa.OpSlicePtrUnchecked, n.Type(), a)
-		} else {
-			return s.newValue1(ssa.OpStringPtr, n.Type(), a)
-		}
-
+		return s.slicePointer(n.Type(), a, n.X.Type().IsSlice(), n.Bounded())
 	case ir.OITAB:
 		n := n.(*ir.UnaryExpr)
 		a := s.expr(n.X)
@@ -3661,7 +3132,7 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 		p, l, c := s.slice(v, i, j, k, n.Bounded())
 		if check {
 			// Emit checkptr instrumentation after bound check to prevent false positive, see #46938.
-			s.checkPtrAlignment(n.X.(*ir.ConvExpr), v, s.conv(n.Max, k, k.Type, types.Types[types.TUINTPTR]))
+			s.checkPtrAlignment(n.X.Type(), v, s.conv(conversionSite{}, k, k.Type, types.Types[types.TUINTPTR]), func() *ssa.Value { return s.optionalType(n.X.(*ir.ConvExpr).ElemElemRType) })
 		}
 		return s.newValue3(ssa.OpSliceMake, n.Type(), p, l, c)
 
@@ -3685,16 +3156,7 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 		// slice.ptr
 		n := n.(*ir.ConvExpr)
 		v := s.expr(n.X)
-		nelem := n.Type().Elem().NumElem()
-		arrlen := s.constInt(types.Types[types.TINT], nelem)
-		cap := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], v)
-		s.boundsCheck(arrlen, cap, ssa.BoundsConvert, false)
-		op := ssa.OpSlicePtr
-		if nelem == 0 {
-			op = ssa.OpSlicePtrUnchecked
-		}
-		return s.newValue1(op, n.Type(), v)
-
+		return s.sliceToArrayPointer(n.Type(), v)
 	case ir.OCALLFUNC:
 		n := n.(*ir.CallExpr)
 		if ir.IsIntrinsicCall(n) {
@@ -3747,12 +3209,399 @@ func (s *state) exprCheckPtr(n ir.Node, checkPtrOK bool) *ssa.Value {
 
 		// Force len to uintptr to prevent misuse of garbage bits in the
 		// upper part of the register (#48536).
-		len = s.conv(n, len, len.Type, types.Types[types.TUINTPTR])
+		len = s.conv(conversionSite{}, len, len.Type, types.Types[types.TUINTPTR])
 
 		return s.newValue2(ssa.OpAddPtr, n.Type(), ptr, len)
 
 	default:
 		s.Fatalf("unhandled expr %v", n.Op())
+		return nil
+	}
+}
+
+func (s *state) tempString(t *types.Type, slice *ssa.Value) *ssa.Value {
+	ptr := s.newValue1(ssa.OpSlicePtr, s.f.Config.Types.BytePtr, slice)
+	len := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], slice)
+	return s.newValue2(ssa.OpStringMake, t, ptr, len)
+}
+
+func (s *state) tempBytes(t *types.Type, str *ssa.Value, nonNil bool) *ssa.Value {
+	ptr := s.newValue1(ssa.OpStringPtr, s.f.Config.Types.BytePtr, str)
+	if !nonNil {
+		// We need to ensure []byte("") evaluates to []byte{}, and not []byte(nil).
+		//
+		// TODO(mdempsky): Investigate using "len != 0" instead of "ptr != nil".
+		cond := s.newValue2(ssa.OpNeqPtr, types.Types[types.TBOOL], ptr, s.constNil(ptr.Type))
+		zerobase := s.newValue1A(ssa.OpAddr, ptr.Type, ir.Syms.Zerobase, s.sb)
+		ptr = s.ternary(cond, ptr, zerobase)
+	}
+	len := s.newValue1(ssa.OpStringLen, types.Types[types.TINT], str)
+	return s.newValue3(ssa.OpSliceMake, t, ptr, len, len)
+}
+
+func (s *state) codePointer(t *types.Type, fn *ir.Name) *ssa.Value {
+	aux := fn.Linksym()
+	// OCFUNC is used to build function values, which must
+	// always reference ABIInternal entry points.
+	if aux.ABI() != obj.ABIInternal {
+		s.Fatalf("expected ABIInternal: %v", aux.ABI())
+	}
+	return s.entryNewValue1A(ssa.OpAddr, t, aux, s.sb)
+}
+
+func (s *state) slicePointer(t *types.Type, a *ssa.Value, slice, bounded bool) *ssa.Value {
+	if slice {
+		if bounded {
+			return s.newValue1(ssa.OpSlicePtr, t, a)
+		}
+		return s.newValue1(ssa.OpSlicePtrUnchecked, t, a)
+	} else {
+		return s.newValue1(ssa.OpStringPtr, t, a)
+	}
+}
+
+func (s *state) sliceToArrayPointer(t *types.Type, v *ssa.Value) *ssa.Value {
+	nelem := t.Elem().NumElem()
+	arrlen := s.constInt(types.Types[types.TINT], nelem)
+	cap := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], v)
+	s.boundsCheck(arrlen, cap, ssa.BoundsConvert, false)
+	op := ssa.OpSlicePtr
+	if nelem == 0 {
+		op = ssa.OpSlicePtrUnchecked
+	}
+	return s.newValue1(op, t, v)
+}
+
+func (s *state) readName(n *ir.Name, t *types.Type) *ssa.Value {
+	if n.Class == ir.PFUNC {
+		// "value" of a function is the address of the function's closure
+		sym := staticdata.FuncLinksym(n)
+		return s.entryNewValue1A(ssa.OpAddr, types.NewPtr(t), sym, s.sb)
+	}
+	if s.canSSA(n) {
+		return s.variable(namedVar(n), t)
+	}
+	return s.load(t, s.addr(n))
+}
+
+func (s *state) literal(t *types.Type, u constant.Value) *ssa.Value {
+	switch u.Kind() {
+	case constant.Int:
+		i := ir.IntVal(t, u)
+		switch t.Size() {
+		case 1:
+			return s.constInt8(t, int8(i))
+		case 2:
+			return s.constInt16(t, int16(i))
+		case 4:
+			return s.constInt32(t, int32(i))
+		case 8:
+			return s.constInt64(t, i)
+		default:
+			s.Fatalf("bad integer size %d", t.Size())
+			return nil
+		}
+	case constant.String:
+		i := constant.StringVal(u)
+		if i == "" {
+			return s.constEmptyString(t)
+		}
+		return s.entryNewValue0A(ssa.OpConstString, t, ssa.StringToAux(i))
+	case constant.Bool:
+		return s.constBool(constant.BoolVal(u))
+	case constant.Float:
+		f, _ := constant.Float64Val(u)
+		switch t.Size() {
+		case 4:
+			return s.constFloat32(t, f)
+		case 8:
+			return s.constFloat64(t, f)
+		default:
+			s.Fatalf("bad float size %d", t.Size())
+			return nil
+		}
+	case constant.Complex:
+		re, _ := constant.Float64Val(constant.Real(u))
+		im, _ := constant.Float64Val(constant.Imag(u))
+		switch t.Size() {
+		case 8:
+			pt := types.Types[types.TFLOAT32]
+			return s.newValue2(ssa.OpComplexMake, t,
+				s.constFloat32(pt, re),
+				s.constFloat32(pt, im))
+		case 16:
+			pt := types.Types[types.TFLOAT64]
+			return s.newValue2(ssa.OpComplexMake, t,
+				s.constFloat64(pt, re),
+				s.constFloat64(pt, im))
+		default:
+			s.Fatalf("bad complex size %d", t.Size())
+			return nil
+		}
+	default:
+		s.Fatalf("unhandled OLITERAL %v", u.Kind())
+		return nil
+	}
+}
+
+func (s *state) convNop(from, to *types.Type, x *ssa.Value, checkPtrOK bool, emitType func() *ssa.Value) *ssa.Value {
+	// Assume everything will work out, so set up our return value.
+	// Anything interesting that happens from here is a fatal.
+	if to == from {
+		return x
+	}
+
+	// Special case for not confusing GC and liveness.
+	// We don't want pointers accidentally classified
+	// as not-pointers or vice-versa because of copy
+	// elision.
+	if to.IsPtrShaped() != from.IsPtrShaped() {
+		return s.newValue2(ssa.OpConvert, to, x, s.mem())
+	}
+
+	v := s.newValue1(ssa.OpCopy, to, x) // ensure that v has the right type
+
+	// CONVNOP closure
+	if to.Kind() == types.TFUNC && from.IsPtrShaped() {
+		return v
+	}
+
+	// named <--> unnamed type or typed <--> untyped const
+	if from.Kind() == to.Kind() {
+		return v
+	}
+
+	// unsafe.Pointer <--> *T
+	if to.IsUnsafePtr() && from.IsPtrShaped() || from.IsUnsafePtr() && to.IsPtrShaped() {
+		if s.checkPtrEnabled && checkPtrOK && to.IsPtr() && from.IsUnsafePtr() {
+			s.checkPtrAlignment(to, v, nil, emitType)
+		}
+		return v
+	}
+
+	// map <--> *internal/runtime/maps.Map
+	mt := types.NewPtr(reflectdata.MapType())
+	if to.Kind() == types.TMAP && from == mt {
+		return v
+	}
+
+	types.CalcSize(from)
+	types.CalcSize(to)
+	if from.Size() != to.Size() {
+		s.Fatalf("CONVNOP width mismatch %v (%d) -> %v (%d)\n", from, from.Size(), to, to.Size())
+		return nil
+	}
+	if etypesign(from.Kind()) != etypesign(to.Kind()) {
+		s.Fatalf("CONVNOP sign mismatch %v (%s) -> %v (%s)\n", from, from.Kind(), to, to.Kind())
+		return nil
+	}
+
+	if base.Flag.Cfg.Instrumenting {
+		// These appear to be fine, but they fail the
+		// integer constraint below, so okay them here.
+		// Sample non-integer conversion: map[string]string -> *uint8
+		return v
+	}
+
+	if etypesign(from.Kind()) == 0 {
+		s.Fatalf("CONVNOP unrecognized non-integer %v -> %v\n", from, to)
+		return nil
+	}
+
+	// integer, same width, same sign
+	return v
+}
+
+func (s *state) binary(op ir.Op, t, input *types.Type, a, b *ssa.Value) *ssa.Value {
+	switch op {
+	case ir.OLT, ir.OEQ, ir.ONE, ir.OLE, ir.OGE, ir.OGT:
+		if input.IsComplex() {
+			pt := types.FloatForComplex(input)
+			eq := s.ssaOp(ir.OEQ, pt)
+			r := s.newValueOrSfCall2(eq, types.Types[types.TBOOL], s.newValue1(ssa.OpComplexReal, pt, a), s.newValue1(ssa.OpComplexReal, pt, b))
+			i := s.newValueOrSfCall2(eq, types.Types[types.TBOOL], s.newValue1(ssa.OpComplexImag, pt, a), s.newValue1(ssa.OpComplexImag, pt, b))
+			c := s.newValue2(ssa.OpAndB, types.Types[types.TBOOL], r, i)
+			switch op {
+			case ir.OEQ:
+				return c
+			case ir.ONE:
+				return s.newValue1(ssa.OpNot, types.Types[types.TBOOL], c)
+			default:
+				s.Fatalf("ordered complex compare %v", op)
+			}
+		}
+
+		// Convert OGE and OGT into OLE and OLT.
+		switch op {
+		case ir.OGE:
+			op, a, b = ir.OLE, b, a
+		case ir.OGT:
+			op, a, b = ir.OLT, b, a
+		}
+		if input.IsFloat() {
+			// float comparison
+			return s.newValueOrSfCall2(s.ssaOp(op, input), types.Types[types.TBOOL], a, b)
+		}
+		// integer comparison
+		return s.newValue2(s.ssaOp(op, input), types.Types[types.TBOOL], a, b)
+	case ir.OMUL:
+		if t.IsComplex() {
+			mulop := ssa.OpMul64F
+			addop := ssa.OpAdd64F
+			subop := ssa.OpSub64F
+			pt := types.FloatForComplex(t)    // Could be Float32 or Float64
+			wt := types.Types[types.TFLOAT64] // Compute in Float64 to minimize cancellation error
+
+			areal := s.newValue1(ssa.OpComplexReal, pt, a)
+			breal := s.newValue1(ssa.OpComplexReal, pt, b)
+			aimag := s.newValue1(ssa.OpComplexImag, pt, a)
+			bimag := s.newValue1(ssa.OpComplexImag, pt, b)
+
+			if pt != wt { // Widen for calculation
+				areal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, areal)
+				breal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, breal)
+				aimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, aimag)
+				bimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, bimag)
+			}
+
+			xreal := s.newValueOrSfCall2(subop, wt, s.newValueOrSfCall2(mulop, wt, areal, breal), s.newValueOrSfCall2(mulop, wt, aimag, bimag))
+			ximag := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, areal, bimag), s.newValueOrSfCall2(mulop, wt, aimag, breal))
+
+			if pt != wt { // Narrow to store back
+				xreal = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, xreal)
+				ximag = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, ximag)
+			}
+
+			return s.newValue2(ssa.OpComplexMake, t, xreal, ximag)
+		}
+
+		if t.IsFloat() {
+			return s.newValueOrSfCall2(s.ssaOp(op, t), a.Type, a, b)
+		}
+
+		return s.newValue2(s.ssaOp(op, t), a.Type, a, b)
+
+	case ir.ODIV:
+		if t.IsComplex() {
+			// TODO this is not executed because the front-end substitutes a runtime call.
+			// That probably ought to change; with modest optimization the widen/narrow
+			// conversions could all be elided in larger expression trees.
+			mulop := ssa.OpMul64F
+			addop := ssa.OpAdd64F
+			subop := ssa.OpSub64F
+			divop := ssa.OpDiv64F
+			pt := types.FloatForComplex(t)    // Could be Float32 or Float64
+			wt := types.Types[types.TFLOAT64] // Compute in Float64 to minimize cancellation error
+
+			areal := s.newValue1(ssa.OpComplexReal, pt, a)
+			breal := s.newValue1(ssa.OpComplexReal, pt, b)
+			aimag := s.newValue1(ssa.OpComplexImag, pt, a)
+			bimag := s.newValue1(ssa.OpComplexImag, pt, b)
+
+			if pt != wt { // Widen for calculation
+				areal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, areal)
+				breal = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, breal)
+				aimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, aimag)
+				bimag = s.newValueOrSfCall1(ssa.OpCvt32Fto64F, wt, bimag)
+			}
+
+			denom := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, breal, breal), s.newValueOrSfCall2(mulop, wt, bimag, bimag))
+			xreal := s.newValueOrSfCall2(addop, wt, s.newValueOrSfCall2(mulop, wt, areal, breal), s.newValueOrSfCall2(mulop, wt, aimag, bimag))
+			ximag := s.newValueOrSfCall2(subop, wt, s.newValueOrSfCall2(mulop, wt, aimag, breal), s.newValueOrSfCall2(mulop, wt, areal, bimag))
+
+			// TODO not sure if this is best done in wide precision or narrow
+			// Double-rounding might be an issue.
+			// Note that the pre-SSA implementation does the entire calculation
+			// in wide format, so wide is compatible.
+			xreal = s.newValueOrSfCall2(divop, wt, xreal, denom)
+			ximag = s.newValueOrSfCall2(divop, wt, ximag, denom)
+
+			if pt != wt { // Narrow to store back
+				xreal = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, xreal)
+				ximag = s.newValueOrSfCall1(ssa.OpCvt64Fto32F, pt, ximag)
+			}
+			return s.newValue2(ssa.OpComplexMake, t, xreal, ximag)
+		}
+		if t.IsFloat() {
+			return s.newValueOrSfCall2(s.ssaOp(op, t), a.Type, a, b)
+		}
+		return s.intDivide(op, t, a, b)
+	case ir.OMOD:
+		return s.intDivide(op, t, a, b)
+	case ir.OADD, ir.OSUB:
+		if t.IsComplex() {
+			pt := types.FloatForComplex(t)
+			op := s.ssaOp(op, pt)
+			return s.newValue2(ssa.OpComplexMake, t,
+				s.newValueOrSfCall2(op, pt, s.newValue1(ssa.OpComplexReal, pt, a), s.newValue1(ssa.OpComplexReal, pt, b)),
+				s.newValueOrSfCall2(op, pt, s.newValue1(ssa.OpComplexImag, pt, a), s.newValue1(ssa.OpComplexImag, pt, b)))
+		}
+		if t.IsFloat() {
+			return s.newValueOrSfCall2(s.ssaOp(op, t), a.Type, a, b)
+		}
+		return s.newValue2(s.ssaOp(op, t), a.Type, a, b)
+	case ir.OAND, ir.OOR, ir.OXOR:
+		return s.newValue2(s.ssaOp(op, t), a.Type, a, b)
+	case ir.OANDNOT:
+		b = s.newValue1(s.ssaOp(ir.OBITNOT, b.Type), b.Type, b)
+		return s.newValue2(s.ssaOp(ir.OAND, t), a.Type, a, b)
+	case ir.OLSH, ir.ORSH:
+		bt := b.Type
+		if bt.IsSigned() {
+			cmp := s.newValue2(s.ssaOp(ir.OLE, bt), types.Types[types.TBOOL], s.zeroVal(bt), b)
+			s.check(cmp, ir.Syms.Panicshift)
+			bt = bt.ToUnsigned()
+		}
+		return s.newValue2(s.ssaShiftOp(op, t, bt), a.Type, a, b)
+	case ir.OCOMPLEX:
+		return s.newValue2(ssa.OpComplexMake, t, a, b)
+	default:
+		s.Fatalf("unexpected binary op %v", op)
+		return nil
+	}
+}
+
+func (s *state) unary(op ir.Op, t, input *types.Type, a *ssa.Value) *ssa.Value {
+	switch op {
+	case ir.ONEG:
+		if t.IsComplex() {
+			tp := types.FloatForComplex(t)
+			negop := s.ssaOp(op, tp)
+			return s.newValue2(ssa.OpComplexMake, t,
+				s.newValue1(negop, tp, s.newValue1(ssa.OpComplexReal, tp, a)),
+				s.newValue1(negop, tp, s.newValue1(ssa.OpComplexImag, tp, a)))
+		}
+		return s.newValue1(s.ssaOp(op, t), a.Type, a)
+	case ir.ONOT, ir.OBITNOT:
+		return s.newValue1(s.ssaOp(op, t), a.Type, a)
+	case ir.OIMAG, ir.OREAL:
+		return s.newValue1(s.ssaOp(op, input), t, a)
+	case ir.OPLUS:
+		return a
+	default:
+		s.Fatalf("unexpected unary op %v", op)
+		return nil
+	}
+}
+
+func (s *state) lenCap(id ValueID, operator ir.Op, result, t *types.Type, a *ssa.Value) *ssa.Value {
+	switch {
+	case t.IsSlice():
+		op := ssa.OpSliceLen
+		if operator == ir.OCAP {
+			op = ssa.OpSliceCap
+		}
+		return s.newValue1(op, types.Types[types.TINT], a)
+	case t.IsString(): // string; not reachable for OCAP
+		return s.newValue1(ssa.OpStringLen, types.Types[types.TINT], a)
+	case t.IsMap(), t.IsChan():
+		return s.referenceTypeBuiltin(valueVar(id), operator, result, t, a)
+	case t.IsArray():
+		return s.constInt(types.Types[types.TINT], t.NumElem())
+	case t.IsPtr() && t.Elem().IsArray():
+		return s.constInt(types.Types[types.TINT], t.Elem().NumElem())
+	default:
+		s.Fatalf("bad type in len/cap: %v", t)
 		return nil
 	}
 }
@@ -3781,15 +3630,8 @@ func (s *state) resultAddrOfCall(c *ssa.Value, which int64, t *types.Type) *ssa.
 	return addr
 }
 
-// Get backing store information for an append call.
-func (s *state) getBackingStoreInfoForAppend(n *ir.CallExpr) *backingStoreInfo {
-	if n.Esc() != ir.EscNone {
-		return nil
-	}
-	return s.getBackingStoreInfo(n.Args[0])
-}
-func (s *state) getBackingStoreInfo(n ir.Node) *backingStoreInfo {
-	t := n.Type()
+func (s *state) getBackingStoreInfo(storage StorageInfo) *backingStoreInfo {
+	t := storage.typ
 	et := t.Elem()
 	maxStackSize := int64(base.Debug.VariableMakeThreshold)
 	if et.Size() == 0 || et.Size() > maxStackSize {
@@ -3798,10 +3640,10 @@ func (s *state) getBackingStoreInfo(n ir.Node) *backingStoreInfo {
 	if base.Flag.N != 0 {
 		return nil
 	}
-	if !base.VariableMakeHash.MatchPos(n.Pos(), nil) {
+	if !base.VariableMakeHash.MatchPos(storage.pos, nil) {
 		return nil
 	}
-	i := s.backingStores[n]
+	i := s.backingStores[storage.id]
 	if i != nil {
 		return i
 	}
@@ -3822,24 +3664,24 @@ func (s *state) getBackingStoreInfo(n ir.Node) *backingStoreInfo {
 	types.CalcStructSize(storeTyp)
 
 	// Make backing store variable.
-	backingStore := typecheck.TempAt(n.Pos(), s.curfn, storeTyp)
+	backingStore := typecheck.TempAt(storage.pos, s.curfn, storeTyp)
 	backingStore.SetAddrtaken(true)
 
 	// Make "used" boolean.
-	used := typecheck.TempAt(n.Pos(), s.curfn, types.Types[types.TBOOL])
+	used := typecheck.TempAt(storage.pos, s.curfn, types.Types[types.TBOOL])
 	if s.curBlock == s.f.Entry {
-		s.vars[used] = s.constBool(false)
+		s.vars[namedVar(used)] = s.constBool(false)
 	} else {
 		// initialize this variable at end of entry block
-		s.defvars[s.f.Entry.ID][used] = s.constBool(false)
+		s.defvars[s.f.Entry.ID][namedVar(used)] = s.constBool(false)
 	}
 
 	// Initialize an info structure.
 	if s.backingStores == nil {
-		s.backingStores = map[ir.Node]*backingStoreInfo{}
+		s.backingStores = map[StorageID]*backingStoreInfo{}
 	}
 	i = &backingStoreInfo{K: K, store: backingStore, used: used, usedStatic: false}
-	s.backingStores[n] = i
+	s.backingStores[storage.id] = i
 	return i
 }
 
@@ -3884,30 +3726,44 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 	// *(ptr+(len-2)) = e2
 	// *(ptr+(len-1)) = e3
 
-	et := n.Type().Elem()
+	return s.appendValues(s.astIDs.appendInfo(n), len(n.Args)-1, inplace, func() *ssa.Value {
+		if inplace {
+			return s.addr(n.Args[0])
+		}
+		return s.expr(n.Args[0])
+	}, func() *ssa.Value { return s.expr(n.Fun) }, func(i int, addr bool) *ssa.Value {
+		x := n.Args[i+1]
+		if addr {
+			return s.addr(x)
+		}
+		return s.expr(x)
+	})
+}
+
+func (s *state) appendValues(site AppendInfo, count int, inplace bool, baseValue, elemType func() *ssa.Value, emitArg func(int, bool) *ssa.Value) *ssa.Value {
+	et := site.typ.Elem()
 	pt := types.NewPtr(et)
 
 	// Evaluate slice
-	sn := n.Args[0] // the slice node is the first in the list
 	var slice, addr *ssa.Value
 	if inplace {
-		addr = s.addr(sn)
-		slice = s.load(n.Type(), addr)
+		addr = baseValue()
+		slice = s.load(site.typ, addr)
 	} else {
-		slice = s.expr(sn)
+		slice = baseValue()
 	}
 
 	// Allocate new blocks
 	grow := s.f.NewBlock(ssa.BlockPlain)
 	assign := s.f.NewBlock(ssa.BlockPlain)
 
-	// Decomposse input slice.
+	// Decompose input slice.
 	p := s.newValue1(ssa.OpSlicePtr, pt, slice)
 	l := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], slice)
 	c := s.newValue1(ssa.OpSliceCap, types.Types[types.TINT], slice)
 
 	// Add number of new elements to length.
-	nargs := s.constInt(types.Types[types.TINT], int64(len(n.Args)-1))
+	nargs := s.constInt(types.Types[types.TINT], int64(count))
 	oldLen := l
 	l = s.newValue2(s.ssaOp(ir.OADD, types.Types[types.TINT]), types.Types[types.TINT], l, nargs)
 
@@ -3951,11 +3807,11 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 	// TODO: handle ... append case? Currently we handle only
 	// a fixed number of appended elements.
 	var info *backingStoreInfo
-	if !inplace {
-		info = s.getBackingStoreInfoForAppend(n)
+	if !inplace && !site.escapes {
+		info = s.getBackingStoreInfo(site.base)
 	}
 
-	if !inplace && info != nil && !n.UseBuf && !info.usedStatic {
+	if !inplace && info != nil && !site.useBuf && !info.usedStatic {
 		// if l <= K {
 		//   if !used {
 		//     if oldLen == 0 {
@@ -3977,8 +3833,7 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 		//
 		// We also do this for append(x, ...) once for every x.
 		// It is ok to do it more often, but it is probably helpful only for
-		// the first instance. TODO: this could use more tuning. Using ir.Node
-		// as the key works for *ir.Name instances but probably nothing else.
+		// the first instance. Shared operands have the same StorageID.
 		info.usedStatic = true
 		// TODO: unset usedStatic somehow?
 
@@ -4001,7 +3856,7 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 
 		// if !used
 		s.startBlock(usedTestBlock)
-		usedTest := s.newValue1(ssa.OpNot, tBool, s.expr(info.used))
+		usedTest := s.newValue1(ssa.OpNot, tBool, s.readName(info.used, info.used.Type()))
 		b = s.endBlock()
 		b.Kind = ssa.BlockIf
 		b.SetControl(usedTest)
@@ -4043,41 +3898,41 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 
 	// Call growslice
 	s.startBlock(grow)
-	taddr := s.expr(n.Fun)
+	taddr := elemType()
 	var r []*ssa.Value
-	if info != nil && n.UseBuf {
+	if info != nil && site.useBuf {
 		// Use stack-allocated buffer as backing store, if we can.
 		if et.HasPointers() && !info.usedStatic {
 			// Initialize in the function header. Not the best place,
 			// but it makes sure we don't scan this area before it is
 			// initialized.
 			mem := s.defvars[s.f.Entry.ID][memVar]
-			mem = s.f.Entry.NewValue1A(n.Pos(), ssa.OpVarDef, types.TypeMem, info.store, mem)
-			addr := s.f.Entry.NewValue2A(n.Pos(), ssa.OpLocalAddr, types.NewPtr(info.store.Type()), info.store, s.sp, mem)
-			mem = s.f.Entry.NewValue2I(n.Pos(), ssa.OpZero, types.TypeMem, info.store.Type().Size(), addr, mem)
+			mem = s.f.Entry.NewValue1A(site.pos, ssa.OpVarDef, types.TypeMem, info.store, mem)
+			addr := s.f.Entry.NewValue2A(site.pos, ssa.OpLocalAddr, types.NewPtr(info.store.Type()), info.store, s.sp, mem)
+			mem = s.f.Entry.NewValue2I(site.pos, ssa.OpZero, types.TypeMem, info.store.Type().Size(), addr, mem)
 			mem.Aux = info.store.Type()
 			s.defvars[s.f.Entry.ID][memVar] = mem
 			info.usedStatic = true
 		}
 		fn := ir.Syms.GrowsliceBuf
-		if goexperiment.RuntimeFreegc && n.AppendNoAlias && !et.HasPointers() {
+		if goexperiment.RuntimeFreegc && site.noAlias && !et.HasPointers() {
 			// The append is for a non-aliased slice where the runtime knows how to free
 			// the old logically dead backing store after growth.
 			// TODO(thepudds): for now, we only use the NoAlias version for element types
 			// without pointers while waiting on additional runtime support (CL 698515).
 			fn = ir.Syms.GrowsliceBufNoAlias
 		}
-		r = s.rtcall(fn, true, []*types.Type{n.Type()}, p, l, c, nargs, taddr, s.addr(info.store), s.constInt(types.Types[types.TINT], info.K))
+		r = s.rtcall(fn, true, []*types.Type{site.typ}, p, l, c, nargs, taddr, s.addr(info.store), s.constInt(types.Types[types.TINT], info.K))
 	} else {
 		fn := ir.Syms.Growslice
-		if goexperiment.RuntimeFreegc && n.AppendNoAlias && !et.HasPointers() {
+		if goexperiment.RuntimeFreegc && site.noAlias && !et.HasPointers() {
 			// The append is for a non-aliased slice where the runtime knows how to free
 			// the old logically dead backing store after growth.
 			// TODO(thepudds): for now, we only use the NoAlias version for element types
 			// without pointers while waiting on additional runtime support (CL 698515).
 			fn = ir.Syms.GrowsliceNoAlias
 		}
-		r = s.rtcall(fn, true, []*types.Type{n.Type()}, p, l, c, nargs, taddr)
+		r = s.rtcall(fn, true, []*types.Type{site.typ}, p, l, c, nargs, taddr)
 	}
 
 	// Decompose output slice
@@ -4089,12 +3944,9 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 	s.vars[lenVar] = l
 	s.vars[capVar] = c
 	if inplace {
-		if sn.Op() == ir.ONAME {
-			sn := sn.(*ir.Name)
-			if sn.Class != ir.PEXTERN {
-				// Tell liveness we're about to build a new slice
-				s.vars[memVar] = s.newValue1A(ssa.OpVarDef, types.TypeMem, sn, s.mem())
-			}
+		if sn := site.base.name; sn != nil && sn.Class != ir.PEXTERN {
+			// Tell liveness we're about to build a new slice
+			s.vars[memVar] = s.newValue1A(ssa.OpVarDef, types.TypeMem, sn, s.mem())
 		}
 		capaddr := s.newValue1I(ssa.OpOffPtr, s.f.Config.Types.IntPtr, types.SliceCapOffset, addr)
 		s.store(types.Types[types.TINT], capaddr, c)
@@ -4126,14 +3978,10 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 		v     *ssa.Value
 		store bool
 	}
-	args := make([]argRec, 0, len(n.Args[1:]))
-	for _, n := range n.Args[1:] {
-		if ssa.CanSSA(n.Type()) {
-			args = append(args, argRec{v: s.expr(n), store: true})
-		} else {
-			v := s.addr(n)
-			args = append(args, argRec{v: v})
-		}
+	args := make([]argRec, 0, count)
+	direct := ssa.CanSSA(et)
+	for i := 0; i < count; i++ {
+		args = append(args, argRec{v: emitArg(i, !direct), store: direct})
 	}
 
 	// Write args into slice.
@@ -4162,10 +4010,14 @@ func (s *state) append(n *ir.CallExpr, inplace bool) *ssa.Value {
 	if inplace {
 		return nil
 	}
-	return s.newValue3(ssa.OpSliceMake, n.Type(), p, l, c)
+	return s.newValue3(ssa.OpSliceMake, site.typ, p, l, c)
 }
 
 func (s *state) move2heap(n *ir.MoveToHeapExpr) *ssa.Value {
+	return s.moveSlice(s.astIDs.StorageInfo(n), n.PreserveCapacity, s.expr(n.Slice), func() *ssa.Value { return s.expr(n.RType) })
+}
+
+func (s *state) moveSlice(storage StorageInfo, preserveCapacity bool, slice *ssa.Value, emitType func() *ssa.Value) *ssa.Value {
 	// s := n.Slice
 	// if s.ptr points to current stack frame {
 	//     s2 := make([]T, s.len, s.cap)
@@ -4174,11 +4026,10 @@ func (s *state) move2heap(n *ir.MoveToHeapExpr) *ssa.Value {
 	// }
 	// return s
 
-	slice := s.expr(n.Slice)
 	et := slice.Type.Elem()
 	pt := types.NewPtr(et)
 
-	info := s.getBackingStoreInfo(n)
+	info := s.getBackingStoreInfo(storage)
 	if info == nil {
 		// Backing store will never be stack allocated, so
 		// move2heap is a no-op.
@@ -4222,15 +4073,15 @@ func (s *state) move2heap(n *ir.MoveToHeapExpr) *ssa.Value {
 	s.startBlock(moveBlock)
 	var newSlice *ssa.Value
 	if et.HasPointers() {
-		typ := s.expr(n.RType)
-		if n.PreserveCapacity {
+		typ := emitType()
+		if preserveCapacity {
 			newSlice = s.rtcall(ir.Syms.MoveSlice, true, []*types.Type{slice.Type}, typ, p, l, c)[0]
 		} else {
 			newSlice = s.rtcall(ir.Syms.MoveSliceNoCap, true, []*types.Type{slice.Type}, typ, p, l)[0]
 		}
 	} else {
 		elemSize := s.constInt(types.Types[types.TUINTPTR], et.Size())
-		if n.PreserveCapacity {
+		if preserveCapacity {
 			newSlice = s.rtcall(ir.Syms.MoveSliceNoScan, true, []*types.Type{slice.Type}, elemSize, p, l, c)[0]
 		} else {
 			newSlice = s.rtcall(ir.Syms.MoveSliceNoCapNoScan, true, []*types.Type{slice.Type}, elemSize, p, l)[0]
@@ -4256,18 +4107,20 @@ func (s *state) move2heap(n *ir.MoveToHeapExpr) *ssa.Value {
 
 // minMax converts an OMIN/OMAX builtin call into SSA.
 func (s *state) minMax(n *ir.CallExpr) *ssa.Value {
+	return s.foldMinMax(n.Op(), n.Type(), len(n.Args), func(i int, _ bool) *ssa.Value { return s.expr(n.Args[i]) })
+}
+
+func (s *state) foldMinMax(operator ir.Op, typ *types.Type, count int, arg func(int, bool) *ssa.Value) *ssa.Value {
 	// The OMIN/OMAX builtin is variadic, but its semantics are
 	// equivalent to left-folding a binary min/max operation across the
 	// arguments list.
 	fold := func(op func(x, a *ssa.Value) *ssa.Value) *ssa.Value {
-		x := s.expr(n.Args[0])
-		for _, arg := range n.Args[1:] {
-			x = op(x, s.expr(arg))
+		x := arg(0, false)
+		for i := 1; i < count; i++ {
+			x = op(x, arg(i, false))
 		}
 		return x
 	}
-
-	typ := n.Type()
 
 	if typ.IsFloat() || typ.IsString() {
 		// min/max semantics for floats are tricky because of NaNs and
@@ -4290,13 +4143,13 @@ func (s *state) minMax(n *ir.CallExpr) *ssa.Value {
 			if hasIntrinsic {
 				var op ssa.Op
 				switch {
-				case typ.Kind() == types.TFLOAT64 && n.Op() == ir.OMIN:
+				case typ.Kind() == types.TFLOAT64 && operator == ir.OMIN:
 					op = ssa.OpMin64F
-				case typ.Kind() == types.TFLOAT64 && n.Op() == ir.OMAX:
+				case typ.Kind() == types.TFLOAT64 && operator == ir.OMAX:
 					op = ssa.OpMax64F
-				case typ.Kind() == types.TFLOAT32 && n.Op() == ir.OMIN:
+				case typ.Kind() == types.TFLOAT32 && operator == ir.OMIN:
 					op = ssa.OpMin32F
-				case typ.Kind() == types.TFLOAT32 && n.Op() == ir.OMAX:
+				case typ.Kind() == types.TFLOAT32 && operator == ir.OMAX:
 					op = ssa.OpMax32F
 				}
 				return fold(func(x, a *ssa.Value) *ssa.Value {
@@ -4307,21 +4160,21 @@ func (s *state) minMax(n *ir.CallExpr) *ssa.Value {
 		var name string
 		switch typ.Kind() {
 		case types.TFLOAT32:
-			switch n.Op() {
+			switch operator {
 			case ir.OMIN:
 				name = "fmin32"
 			case ir.OMAX:
 				name = "fmax32"
 			}
 		case types.TFLOAT64:
-			switch n.Op() {
+			switch operator {
 			case ir.OMIN:
 				name = "fmin64"
 			case ir.OMAX:
 				name = "fmax64"
 			}
 		case types.TSTRING:
-			switch n.Op() {
+			switch operator {
 			case ir.OMIN:
 				name = "strmin"
 			case ir.OMAX:
@@ -4339,13 +4192,13 @@ func (s *state) minMax(n *ir.CallExpr) *ssa.Value {
 		if Arch.LinkArch.Family == sys.RISCV64 && buildcfg.GORISCV64 >= 22 && typ.Size() == 8 {
 			var op ssa.Op
 			switch {
-			case typ.IsSigned() && n.Op() == ir.OMIN:
+			case typ.IsSigned() && operator == ir.OMIN:
 				op = ssa.OpMin64
-			case typ.IsSigned() && n.Op() == ir.OMAX:
+			case typ.IsSigned() && operator == ir.OMAX:
 				op = ssa.OpMax64
-			case typ.IsUnsigned() && n.Op() == ir.OMIN:
+			case typ.IsUnsigned() && operator == ir.OMIN:
 				op = ssa.OpMin64u
-			case typ.IsUnsigned() && n.Op() == ir.OMAX:
+			case typ.IsUnsigned() && operator == ir.OMAX:
 				op = ssa.OpMax64u
 			}
 			return fold(func(x, a *ssa.Value) *ssa.Value {
@@ -4357,7 +4210,7 @@ func (s *state) minMax(n *ir.CallExpr) *ssa.Value {
 	lt := s.ssaOp(ir.OLT, typ)
 
 	return fold(func(x, a *ssa.Value) *ssa.Value {
-		switch n.Op() {
+		switch operator {
 		case ir.OMIN:
 			// a < x ? a : x
 			return s.ternary(s.newValue2(lt, types.Types[types.TBOOL], a, x), a, x)
@@ -4441,7 +4294,10 @@ func (s *state) condBranch(cond ir.Node, yes, no *ssa.Block, likely int8) {
 		s.condBranch(cond.X, yes, no, likely)
 		return
 	}
-	c := s.expr(cond)
+	s.branch(s.expr(cond), yes, no, likely)
+}
+
+func (s *state) branch(c *ssa.Value, yes, no *ssa.Block, likely int8) {
 	b := s.endBlock()
 	b.Kind = ssa.BlockIf
 	b.SetControl(c)
@@ -4468,6 +4324,9 @@ func (s *state) assign(left ir.Node, right *ssa.Value, deref bool, skip skipMask
 	s.assignWhichMayOverlap(left, right, deref, skip, false)
 }
 func (s *state) assignWhichMayOverlap(left ir.Node, right *ssa.Value, deref bool, skip skipMask, mayOverlap bool) {
+	if base.Debug.TypedIR != 0 && left.Op() != ir.ONAME {
+		s.Fatalf("typed IR bypass: assignWhichMayOverlap %v", left.Op())
+	}
 	if left.Op() == ir.ONAME && ir.IsBlank(left) {
 		return
 	}
@@ -4490,29 +4349,15 @@ func (s *state) assignWhichMayOverlap(left ir.Node, right *ssa.Value, deref bool
 			// Grab information about the structure type.
 			left := left.(*ir.SelectorExpr)
 			t := left.X.Type()
-			nf := t.NumFields()
 			idx := fieldIdx(left)
 
 			// Grab old value of structure.
 			old := s.expr(left.X)
 
-			if left.Type().Size() == 0 {
-				// Nothing to do when assigning zero-sized things.
+			new := s.updateField(t, idx, old, right)
+			if new == nil {
 				return
 			}
-
-			// Make new structure.
-			new := s.newValue0(ssa.OpStructMake, t)
-
-			// Add fields as args.
-			for i := 0; i < nf; i++ {
-				if i == idx {
-					new.AddArg(right)
-				} else {
-					new.AddArg(s.newValue1I(ssa.OpStructSelect, t.FieldType(i), int64(i), old))
-				}
-			}
-
 			// Recursively assign the new value we've made to the base of the dot op.
 			s.assign(left.X, new, false, 0)
 			// TODO: do we need to update named values here?
@@ -4525,54 +4370,89 @@ func (s *state) assignWhichMayOverlap(left ir.Node, right *ssa.Value, deref bool
 			// We're assigning to an element of an ssa-able array.
 			// a[i] = v
 			t := left.X.Type()
-			n := t.NumElem()
-
-			i := s.expr(left.Index) // index
-			if n == 0 {
-				// The bounds check must fail.  Might as well
-				// ignore the actual index and just use zeros.
-				z := s.constInt(types.Types[types.TINT], 0)
-				s.boundsCheck(z, z, ssa.BoundsIndex, false)
+			v := s.updateElement(t, s.expr(left.Index), right)
+			if v == nil {
 				return
 			}
-			if n != 1 {
-				// This can happen in weird, always-panics cases, like:
-				//     var x [0][2]int
-				//     x[i][j] = 5
-				// We know it always panics because the LHS is ssa-able,
-				// and arrays of length > 1 can't be ssa-able unless
-				// they are somewhere inside an outer [0].
-				// We can ignore the actual assignment, it is dynamically
-				// unreachable. See issue 77635.
-				return
-			}
-			if t.Size() == 0 {
-				return
-			}
-
-			// Rewrite to a = [1]{v}
-			len := s.constInt(types.Types[types.TINT], 1)
-			s.boundsCheck(i, len, ssa.BoundsIndex, false) // checks i == 0
-			v := s.newValue1(ssa.OpArrayMake1, t, right)
 			s.assign(left.X, v, false, 0)
 			return
 		}
 		left := left.(*ir.Name)
 		// Update variable assignment.
-		s.vars[left] = right
+		s.vars[namedVar(left)] = right
 		s.addNamedValue(left, right)
 		return
 	}
 
-	// If this assignment clobbers an entire local variable, then emit
-	// OpVarDef so liveness analysis knows the variable is redefined.
-	if base, ok := clobberBase(left).(*ir.Name); ok && base.OnStack() && skip == 0 && (t.HasPointers() || ssa.IsMergeCandidate(base)) {
-		s.vars[memVar] = s.newValue1Apos(ssa.OpVarDef, types.TypeMem, base, s.mem(), !ir.IsAutoTmp(base))
+	base, _ := clobberBase(left).(*ir.Name)
+	s.beforeStore(t, base, skip)
+	s.finishStore(t, s.addr(left), right, deref, skip, mayOverlap, ir.IsReflectHeaderDataField(left), ir.IsAutoTmp(left))
+}
+
+func (s *state) updateField(t *types.Type, idx int, old, right *ssa.Value) *ssa.Value {
+	nf := t.NumFields()
+	if t.FieldType(idx).Size() == 0 {
+		// Nothing to do when assigning zero-sized things.
+		return nil
 	}
 
-	// Left is not ssa-able. Compute its address.
-	addr := s.addr(left)
-	if ir.IsReflectHeaderDataField(left) {
+	// Make new structure.
+	new := s.newValue0(ssa.OpStructMake, t)
+
+	// Add fields as args.
+	for i := 0; i < nf; i++ {
+		if i == idx {
+			new.AddArg(right)
+		} else {
+			new.AddArg(s.newValue1I(ssa.OpStructSelect, t.FieldType(i), int64(i), old))
+		}
+	}
+
+	return new
+}
+
+func (s *state) updateElement(t *types.Type, i, right *ssa.Value) *ssa.Value {
+	n := t.NumElem()
+
+	if n == 0 {
+		// The bounds check must fail.  Might as well
+		// ignore the actual index and just use zeros.
+		z := s.constInt(types.Types[types.TINT], 0)
+		s.boundsCheck(z, z, ssa.BoundsIndex, false)
+		return nil
+	}
+	if n != 1 {
+		// This can happen in weird, always-panics cases, like:
+		//     var x [0][2]int
+		//     x[i][j] = 5
+		// We know it always panics because the LHS is ssa-able,
+		// and arrays of length > 1 can't be ssa-able unless
+		// they are somewhere inside an outer [0].
+		// We can ignore the actual assignment, it is dynamically
+		// unreachable. See issue 77635.
+		return nil
+	}
+	if t.Size() == 0 {
+		return nil
+	}
+
+	// Rewrite to a = [1]{v}
+	len := s.constInt(types.Types[types.TINT], 1)
+	s.boundsCheck(i, len, ssa.BoundsIndex, false) // checks i == 0
+	v := s.newValue1(ssa.OpArrayMake1, t, right)
+	return v
+}
+
+func (s *state) beforeStore(t *types.Type, base *ir.Name, skip skipMask) {
+	// If this assignment clobbers an entire local variable, then emit
+	// OpVarDef so liveness analysis knows the variable is redefined.
+	if base != nil && base.OnStack() && skip == 0 && (t.HasPointers() || ssa.IsMergeCandidate(base)) {
+		s.vars[memVar] = s.newValue1Apos(ssa.OpVarDef, types.TypeMem, base, s.mem(), !ir.IsAutoTmp(base))
+	}
+}
+
+func (s *state) finishStore(t *types.Type, addr, right *ssa.Value, deref bool, skip skipMask, mayOverlap, headerData, temporary bool) {
+	if headerData {
 		// Package unsafe's documentation says storing pointers into
 		// reflect.SliceHeader and reflect.StringHeader's Data fields
 		// is valid, even though they have type uintptr (#19168).
@@ -4590,7 +4470,7 @@ func (s *state) assignWhichMayOverlap(left ir.Node, right *ssa.Value, deref bool
 		return
 	}
 	// Treat as a store.
-	s.storeType(t, addr, right, skip, !ir.IsAutoTmp(left))
+	s.storeType(t, addr, right, skip, !temporary)
 }
 
 // zeroVal returns the zero value for type t.
@@ -4769,7 +4649,17 @@ func (s *state) split(v *ssa.Value) (*ssa.Value, *ssa.Value) {
 
 // intrinsicCall converts a call to a recognized intrinsic function into the intrinsic SSA operation.
 func (s *state) intrinsicCall(n *ir.CallExpr) *ssa.Value {
-	v := findIntrinsic(n.Fun.Sym())(s, n, s.intrinsicArgs(n))
+	return s.emitIntrinsic(s.astCallOperands(n, nil))
+}
+
+// Some intrinsics branch on CPU features. The ordinary call in the other
+// branch uses these same lazy operands and evaluates them in its own block.
+func (s *state) emitIntrinsic(c *CallOperands) *ssa.Value {
+	args := make([]*ssa.Value, c.count)
+	for i := range args {
+		args[i] = c.arg(i, false)
+	}
+	v := findIntrinsic(c.static.Sym())(s, c, args)
 	if ssa.IntrinsicsDebug > 0 {
 		x := v
 		if x == nil {
@@ -4778,42 +4668,38 @@ func (s *state) intrinsicCall(n *ir.CallExpr) *ssa.Value {
 		if x.Op == ssa.OpSelect0 || x.Op == ssa.OpSelect1 {
 			x = x.Args[0]
 		}
-		base.WarnfAt(n.Pos(), "intrinsic substitution for %v with %s", n.Fun.Sym().Name, x.LongString())
+		base.WarnfAt(c.pos, "intrinsic substitution for %v with %s", c.static.Sym().Name, x.LongString())
 	}
 	return v
 }
 
-// intrinsicArgs extracts args from n, evaluates them to SSA values, and returns them.
-func (s *state) intrinsicArgs(n *ir.CallExpr) []*ssa.Value {
-	args := make([]*ssa.Value, len(n.Args))
-	for i, n := range n.Args {
-		args[i] = s.expr(n)
+func (s *state) logDefer(pos src.XPos, stack bool) {
+	if base.Debug.Defer > 0 {
+		var defertype string
+		if s.hasOpenDefers {
+			defertype = "open-coded"
+		} else if stack {
+			defertype = "stack-allocated"
+		} else {
+			defertype = "heap-allocated"
+		}
+		base.WarnfAt(pos, "%s defer", defertype)
 	}
-	return args
 }
 
-// openDeferRecord adds code to evaluate and store the function for an open-code defer
-// call, and records info about the defer, so we can generate proper code on the
-// exit paths. n is the sub-node of the defer node that is the actual function
-// call. We will also record funcdata information on where the function is stored
-// (as well as the deferBits variable), and this will enable us to run the proper
-// defer calls during panics.
-func (s *state) openDeferRecord(n *ir.CallExpr) {
-	if len(n.Args) != 0 || n.Op() != ir.OCALLFUNC || n.Fun.Type().NumResults() != 0 {
-		s.Fatalf("defer call with arguments or results: %v", n)
+// openDeferRecord evaluates and saves the function value for an open-coded
+// defer. Record the information needed by both normal and panic exits.
+func (s *state) openDeferRecord(c *CallOperands) {
+	if c.count != 0 || c.inter || c.signature.NumResults() != 0 {
+		s.Fatalf("defer call with arguments or results: %v", c.signature)
 	}
-
-	opendefer := &openDeferInfo{
-		n: n,
-	}
-	fn := n.Fun
+	opendefer := &openDeferInfo{signature: c.signature, static: c.static}
 	// We must always store the function value in a stack slot for the
 	// runtime panic code to use. But in the defer exit code, we will
 	// call the function directly if it is a static function.
-	closureVal := s.expr(fn)
-	closure := s.openDeferSave(fn.Type(), closureVal)
+	closure := s.openDeferSave(c.signature, c.target())
 	opendefer.closureNode = closure.Aux.(*ir.Name)
-	if !(fn.Op() == ir.ONAME && fn.(*ir.Name).Class == ir.PFUNC) {
+	if c.static == nil {
 		opendefer.closure = closure
 	}
 	index := len(s.openDefers)
@@ -4920,8 +4806,7 @@ func (s *state) openDeferExit() {
 		// Generate code to call the function call of the defer, using the
 		// closure that were stored in argtmps at the point of the defer
 		// statement.
-		fn := r.n.Fun
-		stksize := fn.Type().ArgWidth()
+		stksize := r.signature.ArgWidth()
 		var callArgs []*ssa.Value
 		var call *ssa.Value
 		if r.closure != nil {
@@ -4931,7 +4816,7 @@ func (s *state) openDeferExit() {
 			aux := ssa.ClosureAuxCall(s.f.ABIDefault.ABIAnalyzeTypes(nil, nil))
 			call = s.newValue2A(ssa.OpClosureLECall, aux.LateExpansionResultType(), aux, codeptr, v)
 		} else {
-			aux := ssa.StaticAuxCall(fn.(*ir.Name).Linksym(), s.f.ABIDefault.ABIAnalyzeTypes(nil, nil))
+			aux := ssa.StaticAuxCall(r.static.Linksym(), s.f.ABIDefault.ABIAnalyzeTypes(nil, nil))
 			call = s.newValue0A(ssa.OpStaticLECall, aux.LateExpansionResultType(), aux)
 		}
 		callArgs = append(callArgs, s.mem())
@@ -4951,6 +4836,33 @@ func (s *state) openDeferExit() {
 	}
 }
 
+func (s *state) finishTail() {
+	call := s.mem()
+	b := s.endBlock()
+	b.Kind = ssa.BlockRetJmp // could use BlockExit. BlockRetJmp is mostly for clarity.
+	b.SetControl(call)
+}
+
+func (s *state) callStmt(c *CallOperands) {
+	s.callWithArgs(c, callNormal, false)
+	if c.static != nil {
+		if fn := c.static.Sym().Name; base.Flag.CompilingRuntime && fn == "throw" ||
+			c.static.Sym().Pkg == ir.Pkgs.Runtime &&
+				(fn == "throwinit" || fn == "gopanic" || fn == "panicwrap" || fn == "block" ||
+					fn == "panicmakeslicelen" || fn == "panicmakeslicecap" || fn == "panicunsafeslicelen" ||
+					fn == "panicunsafeslicenilptr" || fn == "panicunsafestringlen" || fn == "panicunsafestringnilptr" ||
+					fn == "panicrangestate") {
+			m := s.mem()
+			b := s.endBlock()
+			b.Kind = ssa.BlockExit
+			b.SetControl(m)
+			// TODO: never rewrite OPANIC to OCALLFUNC in the
+			// first place. Need to wait until all backends
+			// go through SSA.
+		}
+	}
+}
+
 func (s *state) callResult(n *ir.CallExpr, k callKind) *ssa.Value {
 	return s.call(n, k, false, nil)
 }
@@ -4959,32 +4871,72 @@ func (s *state) callAddr(n *ir.CallExpr, k callKind) *ssa.Value {
 	return s.call(n, k, true, nil)
 }
 
-// Calls the function n using the specified call type.
-// Returns the address of the return value (or nil if none).
+// call returns the first result, its address, or nil for calls without a result.
 func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExtra ir.Expr) *ssa.Value {
+	return s.callWithArgs(s.astCallOperands(n, deferExtra), k, returnResultAddr)
+}
+
+// astCallOperands supplies lazy operands for the original AST path.
+func (s *state) astCallOperands(n *ir.CallExpr, extra ir.Expr) *CallOperands {
+	if base.Debug.TypedIR != 0 {
+		s.Fatalf("typed IR bypass: call %v", n)
+	}
+	c := &CallOperands{
+		id: s.astIDs.FreshValue(), pos: n.Pos(), signature: n.Fun.Type(), result: n.Type(),
+		keepAlive: n.KeepAlive, count: len(n.Args), inter: n.Op() == ir.OCALLINTER,
+	}
+	target := n.Fun
+	if c.inter {
+		if target.Op() != ir.ODOTINTER {
+			s.Fatalf("OCALLINTER: n.Left not an ODOTINTER: %v", target.Op())
+		}
+		sel := target.(*ir.SelectorExpr)
+		target, c.offset = sel.X, sel.Offset()
+	} else if fn, ok := target.(*ir.Name); ok && fn.Class == ir.PFUNC {
+		c.static = fn
+	} else if target.Op() == ir.OMETHEXPR {
+		c.static = ir.MethodExprName(target)
+	}
+	c.target = func() *ssa.Value { return s.expr(target) }
+	if extra != nil {
+		c.extra = func() *ssa.Value { return s.expr(extra) }
+	}
+	c.arg = func(i int, addr bool) *ssa.Value {
+		if addr {
+			return s.addr(n.Args[i])
+		}
+		return s.expr(n.Args[i])
+	}
+	return c
+}
+
+// callWithArgs evaluates operands at their ABI lowering points, including after the
+// entry block split required for open-coded defers.
+func (s *state) callWithArgs(operands *CallOperands, k callKind, returnResultAddr bool) *ssa.Value {
+	signature := operands.signature
 	s.prevCall = nil
 	var calleeLSym *obj.LSym // target function (if static)
 	var closure *ssa.Value   // ptr to closure to run (if dynamic)
 	var codeptr *ssa.Value   // ptr to target code (if dynamic)
 	var dextra *ssa.Value    // defer extra arg
 	var rcvr *ssa.Value      // receiver to set
-	fn := n.Fun
+
 	var ACArgs []*types.Type    // AuxCall args
 	var ACResults []*types.Type // AuxCall results
 	var callArgs []*ssa.Value   // For late-expansion, the args themselves (not stored, args to the call instead).
 
 	callABI := s.f.ABIDefault
 
-	if k != callNormal && k != callTail && (len(n.Args) != 0 || n.Op() == ir.OCALLINTER || n.Fun.Type().NumResults() != 0) {
-		s.Fatalf("go/defer call with arguments: %v", n)
+	if k != callNormal && k != callTail && (operands.count != 0 || operands.inter || signature.NumResults() != 0) {
+		s.Fatalf("go/defer call with arguments: %v", signature)
 	}
 
 	isCallDeferRangeFunc := false
 
-	switch n.Op() {
-	case ir.OCALLFUNC:
-		if (k == callNormal || k == callTail) && fn.Op() == ir.ONAME && fn.(*ir.Name).Class == ir.PFUNC {
-			fn := fn.(*ir.Name)
+	switch {
+	case !operands.inter:
+		if (k == callNormal || k == callTail) && operands.static != nil {
+			fn := operands.static
 			calleeLSym = callTargetLSym(fn)
 			if buildcfg.Experiment.RegabiArgs {
 				// This is a static call, so it may be
@@ -5003,39 +4955,35 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 					callABI = s.f.ABI1
 				}
 			}
-			if fn := n.Fun.Sym().Name; n.Fun.Sym().Pkg == ir.Pkgs.Runtime && fn == "deferrangefunc" {
+			if fn.Sym().Pkg == ir.Pkgs.Runtime && fn.Sym().Name == "deferrangefunc" {
 				isCallDeferRangeFunc = true
 			}
 			break
 		}
-		closure = s.expr(fn)
+		closure = operands.target()
 		if k != callDefer && k != callDeferStack {
 			// Deferred nil function needs to panic when the function is invoked,
 			// not the point of defer statement.
 			s.maybeNilCheckClosure(closure, k)
 		}
-	case ir.OCALLINTER:
-		if fn.Op() != ir.ODOTINTER {
-			s.Fatalf("OCALLINTER: n.Left not an ODOTINTER: %v", fn.Op())
-		}
-		fn := fn.(*ir.SelectorExpr)
+	default:
 		var iclosure *ssa.Value
-		iclosure, rcvr = s.getClosureAndRcvr(fn)
+		iclosure, rcvr = s.closureAndRcvr(operands.target(), operands.offset)
 		if k == callNormal {
 			codeptr = s.load(types.Types[types.TUINTPTR], iclosure)
 		} else {
 			closure = iclosure
 		}
 	}
-	if deferExtra != nil {
-		dextra = s.expr(deferExtra)
+	if operands.extra != nil {
+		dextra = operands.extra()
 	}
 
-	params := callABI.ABIAnalyze(n.Fun.Type(), false /* Do not set (register) nNames from caller side -- can cause races. */)
-	types.CalcSize(fn.Type())
+	params := callABI.ABIAnalyze(signature, false /* Do not set (register) nNames from caller side -- can cause races. */)
+	types.CalcSize(signature)
 	stksize := params.ArgWidth() // includes receiver, args, and results
 
-	res := n.Fun.Type().Results()
+	res := signature.Results()
 	if k == callNormal || k == callTail {
 		for _, p := range params.OutParams() {
 			ACResults = append(ACResults, p.Type)
@@ -5045,11 +4993,11 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 	var call *ssa.Value
 	if k == callDeferStack {
 		if stksize != 0 {
-			s.Fatalf("deferprocStack with non-zero stack size %d: %v", stksize, n)
+			s.Fatalf("deferprocStack with non-zero stack size %d: %v", stksize, signature)
 		}
 		// Make a defer struct on the stack.
 		t := deferstruct()
-		n, addr := s.temp(n.Pos(), t)
+		n, addr := s.temp(operands.pos, t)
 		n.SetNonMergeable(true)
 		s.store(closure.Type,
 			s.newValue1I(ssa.OpOffPtr, closure.Type.PtrTo(), t.FieldOff(deferStructFnField), addr),
@@ -5088,9 +5036,6 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 		}
 
 		// Write args.
-		t := n.Fun.Type()
-		args := n.Args
-
 		for _, p := range params.InParams() { // includes receiver for interface calls
 			ACArgs = append(ACArgs, p.Type)
 		}
@@ -5106,8 +5051,20 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 			s.startBlock(curb)
 		}
 
-		for i, n := range args {
-			callArgs = append(callArgs, s.putArg(n, t.Param(i).Type))
+		// A direct method call can have an explicit receiver argument
+		// (e.g. GenIntrinsicBody). Interface calls supplied rcvr above.
+		formals := signature.RecvParams()
+		if operands.inter {
+			formals = signature.Params()
+		}
+		for i := 0; i < operands.count; i++ {
+			typ := formals[i].Type
+			addr := !ssa.CanSSA(typ)
+			arg := operands.arg(i, addr)
+			if addr {
+				arg = s.newValue2(ssa.OpDereference, typ, arg, s.mem())
+			}
+			callArgs = append(callArgs, arg)
 		}
 
 		callArgs = append(callArgs, s.mem())
@@ -5145,7 +5102,7 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 				stksize = 0 // Tail call does not use stack. We reuse caller's frame.
 			}
 		default:
-			s.Fatalf("bad call type %v %v", n.Op(), n)
+			s.Fatalf("bad call kind %v for %v", k, signature)
 		}
 		call.AddArgs(callArgs...)
 		call.AuxInt = stksize // Call operations carry the argsize of the callee along with them
@@ -5153,7 +5110,7 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 	s.prevCall = call
 	s.vars[memVar] = s.newValue1I(ssa.OpSelectN, types.TypeMem, int64(len(ACResults)), call)
 	// Insert VarLive opcodes.
-	for _, v := range n.KeepAlive {
+	for _, v := range operands.keepAlive {
 		if !v.Addrtaken() {
 			s.Fatalf("KeepAlive variable %v must have Addrtaken set", v)
 		}
@@ -5163,6 +5120,19 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 			s.Fatalf("KeepAlive variable %v must be Auto or Arg", v)
 		}
 		s.vars[memVar] = s.newValue1A(ssa.OpVarLive, types.TypeMem, v, s.mem())
+	}
+
+	// Select the result in the call block. In particular, deferrangefunc
+	// returns a token and splits control flow. Selecting the token in the
+	// successor would carry both the call tuple and its memory projection
+	// across the edge as live memory values.
+	var result *ssa.Value
+	if k == callNormal && len(res) != 0 {
+		if returnResultAddr {
+			result = s.resultAddrOfCall(call, 0, res[0].Type)
+		} else {
+			result = s.newValue1I(ssa.OpSelectN, res[0].Type, 0, call)
+		}
 	}
 
 	// Finish block for defers
@@ -5184,15 +5154,7 @@ func (s *state) call(n *ir.CallExpr, k callKind, returnResultAddr bool, deferExt
 		s.startBlock(bNext)
 	}
 
-	if len(res) == 0 || k != callNormal {
-		// call has no return value. Continue with the next statement.
-		return nil
-	}
-	fp := res[0]
-	if returnResultAddr {
-		return s.resultAddrOfCall(call, 0, fp.Type)
-	}
-	return s.newValue1I(ssa.OpSelectN, fp.Type, 0, call)
+	return result
 }
 
 // maybeNilCheckClosure checks if a nil check of a closure is needed in some
@@ -5205,13 +5167,12 @@ func (s *state) maybeNilCheckClosure(closure *ssa.Value, k callKind) {
 	}
 }
 
-// getClosureAndRcvr returns values for the appropriate closure and receiver of an
+// closureAndRcvr returns values for the appropriate closure and receiver of an
 // interface call
-func (s *state) getClosureAndRcvr(fn *ir.SelectorExpr) (*ssa.Value, *ssa.Value) {
-	i := s.expr(fn.X)
+func (s *state) closureAndRcvr(i *ssa.Value, off int64) (*ssa.Value, *ssa.Value) {
 	itab := s.newValue1(ssa.OpITab, types.Types[types.TUINTPTR], i)
 	s.nilCheck(itab)
-	itabidx := fn.Offset() + rttype.ITab.OffsetOf("Fun")
+	itabidx := off + rttype.ITab.OffsetOf("Fun")
 	closure := s.newValue1I(ssa.OpOffPtr, s.f.Config.Types.UintptrPtr, itabidx, itab)
 	rcvr := s.newValue1(ssa.OpIData, s.f.Config.Types.BytePtr, i)
 	return closure, rcvr
@@ -5232,6 +5193,9 @@ func etypesign(e types.Kind) int8 {
 // addr converts the address of the expression n to SSA, adds it to s and returns the SSA result.
 // The value that the returned Value represents is guaranteed to be non-nil.
 func (s *state) addr(n ir.Node) *ssa.Value {
+	if base.Debug.TypedIR != 0 && n.Op() != ir.ONAME {
+		s.Fatalf("typed IR bypass: addr %v", n.Op())
+	}
 	if n.Op() != ir.ONAME {
 		s.pushLine(n.Pos())
 		defer s.popLine()
@@ -5250,27 +5214,19 @@ func (s *state) addr(n ir.Node) *ssa.Value {
 	}
 
 	t := types.NewPtr(n.Type())
-	linksymOffset := func(lsym *obj.LSym, offset int64) *ssa.Value {
-		v := s.entryNewValue1A(ssa.OpAddr, t, lsym, s.sb)
-		// TODO: Make OpAddr use AuxInt as well as Aux.
-		if offset != 0 {
-			v = s.entryNewValue1I(ssa.OpOffPtr, v.Type, offset, v)
-		}
-		return v
-	}
 	switch n.Op() {
 	case ir.OLINKSYMOFFSET:
 		no := n.(*ir.LinksymOffsetExpr)
-		return linksymOffset(no.Linksym, no.Offset_)
+		return s.linkAddress(t, no.Linksym, no.Offset_)
 	case ir.ONAME:
 		n := n.(*ir.Name)
 		if n.Heapaddr != nil {
-			return s.expr(n.Heapaddr)
+			return s.readName(n.Heapaddr, n.Heapaddr.Type())
 		}
 		switch n.Class {
 		case ir.PEXTERN:
 			// global variable
-			return linksymOffset(n.Linksym(), 0)
+			return s.linkAddress(t, n.Linksym(), 0)
 		case ir.PPARAM:
 			// parameter slot
 			v := s.decladdrs[n]
@@ -5296,20 +5252,13 @@ func (s *state) addr(n ir.Node) *ssa.Value {
 		return s.resultAddrOfCall(s.prevCall, n.Index, n.Type())
 	case ir.OINDEX:
 		n := n.(*ir.IndexExpr)
+		var base *ssa.Value
 		if n.X.Type().IsSlice() {
-			a := s.expr(n.X)
-			i := s.expr(n.Index)
-			len := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], a)
-			i = s.boundsCheck(i, len, ssa.BoundsIndex, n.Bounded())
-			p := s.newValue1(ssa.OpSlicePtr, t, a)
-			return s.newValue2(ssa.OpPtrIndex, t, p, i)
-		} else { // array
-			a := s.addr(n.X)
-			i := s.expr(n.Index)
-			len := s.constInt(types.Types[types.TINT], n.X.Type().NumElem())
-			i = s.boundsCheck(i, len, ssa.BoundsIndex, n.Bounded())
-			return s.newValue2(ssa.OpPtrIndex, types.NewPtr(n.X.Type().Elem()), a, i)
+			base = s.expr(n.X)
+		} else {
+			base = s.addr(n.X)
 		}
+		return s.indexAddress(n.X.Type(), n.Type(), base, s.expr(n.Index), n.Bounded())
 	case ir.ODEREF:
 		n := n.(*ir.StarExpr)
 		return s.exprPtr(n.X, n.Bounded(), n.Pos())
@@ -5351,12 +5300,64 @@ func (s *state) addr(n ir.Node) *ssa.Value {
 	}
 }
 
-// canSSA reports whether n is SSA-able.
-// n must be an ONAME (or an ODOT sequence with an ONAME base).
-func (s *state) canSSA(n ir.Node) bool {
-	if base.Flag.N != 0 {
-		return false
+func (s *state) linkAddress(t *types.Type, lsym *obj.LSym, offset int64) *ssa.Value {
+	v := s.entryNewValue1A(ssa.OpAddr, t, lsym, s.sb)
+	// TODO: Make OpAddr use AuxInt as well as Aux.
+	if offset != 0 {
+		v = s.entryNewValue1I(ssa.OpOffPtr, v.Type, offset, v)
 	}
+	return v
+}
+
+// In instantiated code the type of the index expression can be a shape
+// even when the element type of its container is a named type. Keep both.
+func (s *state) indexAddress(base, result *types.Type, a, i *ssa.Value, bounded bool) *ssa.Value {
+	if base.IsSlice() {
+		t := types.NewPtr(result)
+		len := s.newValue1(ssa.OpSliceLen, types.Types[types.TINT], a)
+		i = s.boundsCheck(i, len, ssa.BoundsIndex, bounded)
+		p := s.newValue1(ssa.OpSlicePtr, t, a)
+		return s.newValue2(ssa.OpPtrIndex, t, p, i)
+	}
+	len := s.constInt(types.Types[types.TINT], base.NumElem())
+	i = s.boundsCheck(i, len, ssa.BoundsIndex, bounded)
+	return s.newValue2(ssa.OpPtrIndex, types.NewPtr(base.Elem()), a, i)
+}
+
+func (s *state) indexString(a, i *ssa.Value, bounded bool, idx constant.Value) *ssa.Value {
+	len := s.newValue1(ssa.OpStringLen, types.Types[types.TINT], a)
+	i = s.boundsCheck(i, len, ssa.BoundsIndex, bounded)
+	ptrtyp := s.f.Config.Types.BytePtr
+	ptr := s.newValue1(ssa.OpStringPtr, ptrtyp, a)
+	if idx != nil {
+		offset, _ := constant.Int64Val(idx)
+		ptr = s.newValue1I(ssa.OpOffPtr, ptrtyp, offset, ptr)
+	} else {
+		ptr = s.newValue2(ssa.OpAddPtr, ptrtyp, ptr, i)
+	}
+	return s.load(types.Types[types.TUINT8], ptr)
+}
+
+func (s *state) indexArray(base, result *types.Type, a, i *ssa.Value, bounded bool) *ssa.Value {
+	// SSA can handle arrays of length at most 1.
+	bound := base.NumElem()
+
+	if bound == 0 {
+		// Bounds check will never succeed.  Might as well
+		// use constants for the bounds check.
+		z := s.constInt(types.Types[types.TINT], 0)
+		s.boundsCheck(z, z, ssa.BoundsIndex, false)
+		// The return value won't be live, return junk.
+		// But not quite junk, in case bounds checks are turned off. See issue 48092.
+		return s.zeroVal(result)
+	}
+	len := s.constInt(types.Types[types.TINT], bound)
+	s.boundsCheck(i, len, ssa.BoundsIndex, bounded) // checks i == 0
+	return s.newValue1I(ssa.OpArraySelect, result, 0, a)
+}
+
+// ssaBase strips projections that can participate in variable promotion.
+func ssaBase(n ir.Node) ir.Node {
 	for {
 		nn := n
 		if nn.Op() == ir.ODOT {
@@ -5373,6 +5374,16 @@ func (s *state) canSSA(n ir.Node) bool {
 		}
 		break
 	}
+	return n
+}
+
+// canSSA reports whether n is SSA-able.
+// n must be an ONAME (or an ODOT sequence with an ONAME base).
+func (s *state) canSSA(n ir.Node) bool {
+	if base.Flag.N != 0 {
+		return false
+	}
+	n = ssaBase(n)
 	if n.Op() != ir.ONAME {
 		return false
 	}
@@ -5405,8 +5416,11 @@ func (s *state) canSSAName(name *ir.Name) bool {
 
 // exprPtr evaluates n to a pointer and nil-checks it.
 func (s *state) exprPtr(n ir.Node, bounded bool, lineno src.XPos) *ssa.Value {
-	p := s.expr(n)
-	if bounded || n.NonNil() {
+	return s.checkedPointer(s.expr(n), bounded || n.NonNil(), lineno)
+}
+
+func (s *state) checkedPointer(p *ssa.Value, bounded bool, lineno src.XPos) *ssa.Value {
+	if bounded {
 		if s.f.Frontend().Debug_checknil() && lineno.Line() > 1 {
 			s.f.Warnl(lineno, "removed nil check")
 		}
@@ -5545,7 +5559,7 @@ func (s *state) check(cmp *ssa.Value, fn *obj.LSym) {
 	s.startBlock(bNext)
 }
 
-func (s *state) intDivide(n ir.Node, a, b *ssa.Value) *ssa.Value {
+func (s *state) intDivide(op ir.Op, t *types.Type, a, b *ssa.Value) *ssa.Value {
 	needcheck := true
 	switch b.Op {
 	case ssa.OpConst8, ssa.OpConst16, ssa.OpConst32, ssa.OpConst64:
@@ -5555,10 +5569,10 @@ func (s *state) intDivide(n ir.Node, a, b *ssa.Value) *ssa.Value {
 	}
 	if needcheck {
 		// do a size-appropriate check for zero
-		cmp := s.newValue2(s.ssaOp(ir.ONE, n.Type()), types.Types[types.TBOOL], b, s.zeroVal(n.Type()))
+		cmp := s.newValue2(s.ssaOp(ir.ONE, t), types.Types[types.TBOOL], b, s.zeroVal(t))
 		s.check(cmp, ir.Syms.Panicdivide)
 	}
-	return s.newValue2(s.ssaOp(n.Op(), n.Type()), a.Type, a, b)
+	return s.newValue2(s.ssaOp(op, t), a.Type, a, b)
 }
 
 // rtcall issues a call to the given runtime function fn with the listed args.
@@ -5727,17 +5741,6 @@ func (s *state) storeTypePtrs(t *types.Type, left, right *ssa.Value) {
 	}
 }
 
-// putArg evaluates n for the purpose of passing it as an argument to a function and returns the value for the call.
-func (s *state) putArg(n ir.Node, t *types.Type) *ssa.Value {
-	var a *ssa.Value
-	if !ssa.CanSSA(t) {
-		a = s.newValue2(ssa.OpDereference, t, s.addr(n), s.mem())
-	} else {
-		a = s.expr(n)
-	}
-	return a
-}
-
 // slice computes the slice v[i:j:k] and returns ptr, len, and cap of result.
 // i,j,k may be nil, in which case they are set to their default value.
 // v may be a slice, string or pointer to an array.
@@ -5879,15 +5882,15 @@ var u64_f32 = u642fcvtTab{
 	one:   (*state).constInt64,
 }
 
-func (s *state) uint64Tofloat64(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint64Tofloat64(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.uint64Tofloat(&u64_f64, n, x, ft, tt)
 }
 
-func (s *state) uint64Tofloat32(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint64Tofloat32(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.uint64Tofloat(&u64_f32, n, x, ft, tt)
 }
 
-func (s *state) uint64Tofloat(cvttab *u642fcvtTab, n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint64Tofloat(cvttab *u642fcvtTab, n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	// if x >= 0 {
 	//    result = (floatY) x
 	// } else {
@@ -5927,7 +5930,7 @@ func (s *state) uint64Tofloat(cvttab *u642fcvtTab, n ir.Node, x *ssa.Value, ft, 
 	b.AddEdgeTo(bThen)
 	s.startBlock(bThen)
 	a0 := s.newValue1(cvttab.cvt2F, tt, x)
-	s.vars[n] = a0
+	s.vars[valueVar(n.id)] = a0
 	s.endBlock()
 	bThen.AddEdgeTo(bAfter)
 
@@ -5939,12 +5942,12 @@ func (s *state) uint64Tofloat(cvttab *u642fcvtTab, n ir.Node, x *ssa.Value, ft, 
 	z = s.newValue2(cvttab.or, ft, z, y)
 	a := s.newValue1(cvttab.cvt2F, tt, z)
 	a1 := s.newValue2(cvttab.add, tt, a, a)
-	s.vars[n] = a1
+	s.vars[valueVar(n.id)] = a1
 	s.endBlock()
 	bElse.AddEdgeTo(bAfter)
 
 	s.startBlock(bAfter)
-	return s.variable(n, n.Type())
+	return s.variable(valueVar(n.id), tt)
 }
 
 type u322fcvtTab struct {
@@ -5961,15 +5964,15 @@ var u32_f32 = u322fcvtTab{
 	cvtF2F: ssa.OpCvt64Fto32F,
 }
 
-func (s *state) uint32Tofloat64(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint32Tofloat64(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.uint32Tofloat(&u32_f64, n, x, ft, tt)
 }
 
-func (s *state) uint32Tofloat32(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint32Tofloat32(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.uint32Tofloat(&u32_f32, n, x, ft, tt)
 }
 
-func (s *state) uint32Tofloat(cvttab *u322fcvtTab, n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) uint32Tofloat(cvttab *u322fcvtTab, n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	// if x >= 0 {
 	// 	result = floatY(x)
 	// } else {
@@ -5988,7 +5991,7 @@ func (s *state) uint32Tofloat(cvttab *u322fcvtTab, n ir.Node, x *ssa.Value, ft, 
 	b.AddEdgeTo(bThen)
 	s.startBlock(bThen)
 	a0 := s.newValue1(cvttab.cvtI2F, tt, x)
-	s.vars[n] = a0
+	s.vars[valueVar(n.id)] = a0
 	s.endBlock()
 	bThen.AddEdgeTo(bAfter)
 
@@ -5999,26 +6002,26 @@ func (s *state) uint32Tofloat(cvttab *u322fcvtTab, n ir.Node, x *ssa.Value, ft, 
 	a2 := s.newValue2(ssa.OpAdd64F, types.Types[types.TFLOAT64], a1, twoToThe32)
 	a3 := s.newValue1(cvttab.cvtF2F, tt, a2)
 
-	s.vars[n] = a3
+	s.vars[valueVar(n.id)] = a3
 	s.endBlock()
 	bElse.AddEdgeTo(bAfter)
 
 	s.startBlock(bAfter)
-	return s.variable(n, n.Type())
+	return s.variable(valueVar(n.id), tt)
 }
 
 // referenceTypeBuiltin generates code for the len/cap builtins for maps and channels.
-func (s *state) referenceTypeBuiltin(n *ir.UnaryExpr, x *ssa.Value) *ssa.Value {
-	if !n.X.Type().IsMap() && !n.X.Type().IsChan() {
+func (s *state) referenceTypeBuiltin(n variableKey, operator ir.Op, lenType, input *types.Type, x *ssa.Value) *ssa.Value {
+	if !input.IsMap() && !input.IsChan() {
 		s.Fatalf("node must be a map or a channel")
 	}
-	if n.X.Type().IsChan() && n.Op() == ir.OLEN {
+	if input.IsChan() && operator == ir.OLEN {
 		s.Fatalf("cannot inline len(chan)") // must use runtime.chanlen now
 	}
-	if n.X.Type().IsChan() && n.Op() == ir.OCAP {
+	if input.IsChan() && operator == ir.OCAP {
 		s.Fatalf("cannot inline cap(chan)") // must use runtime.chancap now
 	}
-	if n.X.Type().IsMap() && n.Op() == ir.OCAP {
+	if input.IsMap() && operator == ir.OCAP {
 		s.Fatalf("cannot inline cap(map)") // cap(map) does not exist
 	}
 	// if n == nil {
@@ -6029,7 +6032,6 @@ func (s *state) referenceTypeBuiltin(n *ir.UnaryExpr, x *ssa.Value) *ssa.Value {
 	//   // cap (chan only, not used for now)
 	//   return *(((*int)n)+1)
 	// }
-	lenType := n.Type()
 	nilValue := s.constNil(types.Types[types.TUINTPTR])
 	cmp := s.newValue2(ssa.OpEqPtr, types.Types[types.TBOOL], x, nilValue)
 	b := s.endBlock()
@@ -6050,13 +6052,13 @@ func (s *state) referenceTypeBuiltin(n *ir.UnaryExpr, x *ssa.Value) *ssa.Value {
 
 	b.AddEdgeTo(bElse)
 	s.startBlock(bElse)
-	switch n.Op() {
+	switch operator {
 	case ir.OLEN:
-		if n.X.Type().IsMap() {
+		if input.IsMap() {
 			// length is stored in the first word, but needs conversion to int.
 			loadType := reflectdata.MapType().Field(0).Type // uint64
 			load := s.load(loadType, x)
-			s.vars[n] = s.conv(nil, load, loadType, lenType) // integer conversion doesn't need Node
+			s.vars[n] = s.conv(conversionSite{}, load, loadType, lenType) // integer conversion needs no temporary
 		} else {
 			// length is stored in the first word for chan, no conversion needed.
 			s.vars[n] = s.load(lenType, x)
@@ -6122,22 +6124,22 @@ var f64_u32 = f2uCvtTab{
 	cutoff:     1 << 31,
 }
 
-func (s *state) float32ToUint64(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) float32ToUint64(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.floatToUint(&f32_u64, n, x, ft, tt)
 }
-func (s *state) float64ToUint64(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) float64ToUint64(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.floatToUint(&f64_u64, n, x, ft, tt)
 }
 
-func (s *state) float32ToUint32(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) float32ToUint32(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.floatToUint(&f32_u32, n, x, ft, tt)
 }
 
-func (s *state) float64ToUint32(n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) float64ToUint32(n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	return s.floatToUint(&f64_u32, n, x, ft, tt)
 }
 
-func (s *state) floatToUint(cvttab *f2uCvtTab, n ir.Node, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
+func (s *state) floatToUint(cvttab *f2uCvtTab, n conversionSite, x *ssa.Value, ft, tt *types.Type) *ssa.Value {
 	// cutoff:=1<<(intY_Size-1)
 	// if x < floatX(cutoff) {
 	// 	result = uintY(x) // bThen
@@ -6160,7 +6162,7 @@ func (s *state) floatToUint(cvttab *f2uCvtTab, n ir.Node, x *ssa.Value, ft, tt *
 
 	var bThen, bZero *ssa.Block
 	// use salted hash to distinguish unsigned convert at a Pos from signed convert at a Pos
-	newConversion := base.ConvertHash.MatchPosWithInfo(n.Pos(), "U", nil)
+	newConversion := base.ConvertHash.MatchPosWithInfo(n.pos, "U", nil)
 	if newConversion {
 		bZero = s.f.NewBlock(ssa.BlockPlain)
 		bThen = s.f.NewBlock(ssa.BlockIf)
@@ -6174,7 +6176,7 @@ func (s *state) floatToUint(cvttab *f2uCvtTab, n ir.Node, x *ssa.Value, ft, tt *
 	b.AddEdgeTo(bThen)
 	s.startBlock(bThen)
 	a0 := s.newValueOrSfCall1(cvttab.cvt2U, tt, x)
-	s.vars[n] = a0
+	s.vars[valueVar(n.id)] = a0
 
 	if newConversion {
 		cmpz := s.newValueOrSfCall2(cvttab.ltf, types.Types[types.TBOOL], x, cvttab.floatValue(s, ft, 0.0))
@@ -6185,7 +6187,7 @@ func (s *state) floatToUint(cvttab *f2uCvtTab, n ir.Node, x *ssa.Value, ft, tt *
 		bThen.AddEdgeTo(bAfter)
 
 		s.startBlock(bZero)
-		s.vars[n] = cvttab.intValue(s, tt, 0)
+		s.vars[valueVar(n.id)] = cvttab.intValue(s, tt, 0)
 		s.endBlock()
 		bZero.AddEdgeTo(bAfter)
 	} else {
@@ -6199,12 +6201,12 @@ func (s *state) floatToUint(cvttab *f2uCvtTab, n ir.Node, x *ssa.Value, ft, tt *
 	y = s.newValueOrSfCall1(cvttab.cvt2U, tt, y)
 	z := cvttab.intValue(s, tt, int64(-cvttab.cutoff))
 	a1 := s.newValue2(cvttab.or, tt, y, z)
-	s.vars[n] = a1
+	s.vars[valueVar(n.id)] = a1
 	s.endBlock()
 	bElse.AddEdgeTo(bAfter)
 
 	s.startBlock(bAfter)
-	return s.variable(n, n.Type())
+	return s.variable(valueVar(n.id), tt)
 }
 
 // dottype generates SSA for a type assertion node.
@@ -6218,11 +6220,15 @@ func (s *state) dottype(n *ir.TypeAssertExpr, commaok bool) (res, resok *ssa.Val
 		targetItab = s.expr(n.ITab)
 	}
 
-	if n.UseNilPanic {
+	return s.staticAssertion(n.Pos(), n.X.Type(), n.Type(), iface, target, targetItab, commaok, n.Descriptor, n.UseNilPanic)
+}
+
+func (s *state) staticAssertion(pos src.XPos, from, to *types.Type, iface, target, targetItab *ssa.Value, commaok bool, descriptor *obj.LSym, nilPanic bool) (*ssa.Value, *ssa.Value) {
+	if nilPanic {
 		if commaok {
 			base.Fatalf("unexpected *ir.TypeAssertExpr with UseNilPanic == true && commaok == true")
 		}
-		if n.Type().IsInterface() {
+		if to.IsInterface() {
 			// Currently we do not expect the compiler to emit type assertions with UseNilPanic, that asserts to an interface type.
 			// If needed, this can be relaxed in the future, but for now we can't assert that.
 			base.Fatalf("unexpected *ir.TypeAssertExpr with UseNilPanic == true && Type().IsInterface() == true")
@@ -6236,7 +6242,7 @@ func (s *state) dottype(n *ir.TypeAssertExpr, commaok bool) (res, resok *ssa.Val
 		)
 	}
 
-	return s.dottype1(n.Pos(), n.X.Type(), n.Type(), iface, nil, target, targetItab, commaok, n.Descriptor)
+	return s.dottype1(pos, from, to, iface, nil, target, targetItab, commaok, descriptor)
 }
 
 func (s *state) dynamicDottype(n *ir.DynamicTypeAssertExpr, commaok bool) (res, resok *ssa.Value) {
@@ -6613,7 +6619,7 @@ func (s *state) temp(pos src.XPos, t *types.Type) (*ir.Name, *ssa.Value) {
 }
 
 // variable returns the value of a variable at the current location.
-func (s *state) variable(n ir.Node, t *types.Type) *ssa.Value {
+func (s *state) variable(n variableKey, t *types.Type) *ssa.Value {
 	v := s.vars[n]
 	if v != nil {
 		return v
@@ -6631,8 +6637,8 @@ func (s *state) variable(n ir.Node, t *types.Type) *ssa.Value {
 	// We'll find the matching definition as part of insertPhis.
 	v = s.newValue0A(ssa.OpFwdRef, t, fwdRefAux{N: n})
 	s.fwdVars[n] = v
-	if n.Op() == ir.ONAME {
-		s.addNamedValue(n.(*ir.Name), v)
+	if n.name != nil {
+		s.addNamedValue(n.name, v)
 	}
 	return v
 }

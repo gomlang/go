@@ -1,0 +1,238 @@
+package main;
+
+#[go_method("IsUnsigned")]
+extern fn is_unsigned(t: Ty) -> bool;
+
+#[go_method("IsPtr")]
+extern fn is_pointer(t: Ty) -> bool;
+
+#[go_method("SameFileAndLine")]
+extern fn same_line(a: Pos, b: Pos) -> bool;
+
+#[go_method("Size")]
+extern fn type_size(t: Ty) -> i64;
+
+#[go_ffi("cmd/compile/internal/ir", "IntVal")]
+extern fn int_value(t: Ty, c: Constant) -> i64;
+
+#[go_ffi("go/constant", "MakeInt64")]
+extern fn signed_constant(x: i64) -> Constant;
+
+#[go_ffi("go/constant", "MakeUint64")]
+extern fn unsigned_constant(x: u64) -> Constant;
+
+#[go_ffi("go/constant", "MakeBool")]
+extern fn make_bool(x: bool) -> Constant;
+
+#[go_ffi("go/constant", "BoolVal")]
+extern fn bool_value(c: Constant) -> bool;
+
+// IntVal preserves all 64 bits of unsigned values. Narrow the result of
+// each operation to its target Go type before folding its parent.
+
+fn integer(t: Ty, bits: i64) -> Constant {
+    let shift = 64 - type_size(t).to_isize() * 8;
+    if is_unsigned(t) {
+        unsigned_constant((bits.to_u64() << shift) >> shift)
+    } else {
+        signed_constant((bits << shift) >> shift)
+    }
+}
+
+fn less(unsigned: bool, a: i64, b: i64) -> bool {
+    if unsigned {
+        a.to_u64() < b.to_u64()
+    } else {
+        a < b
+    }
+}
+
+fn fold_int(opcode: string, t: Ty, a: i64, b: i64, rhs: Ty) -> Option[Constant] {
+    let unsigned = is_unsigned(t);
+    if (opcode == "DIV" || opcode == "MOD") && b == 0 {
+        return None
+    }
+    let value = match opcode {
+        "EQ" => return Some(make_bool(a == b)),
+        "NE" => return Some(make_bool(a != b)),
+        "LT" => return Some(make_bool(less(unsigned, a, b))),
+        "LE" => return Some(make_bool(!less(unsigned, b, a))),
+        "GT" => return Some(make_bool(less(unsigned, b, a))),
+        "GE" => return Some(make_bool(!less(unsigned, a, b))),
+        "ADD" => a + b,
+        "SUB" => a - b,
+        "MUL" => a * b,
+        "DIV" => if unsigned {
+            (a.to_u64() / b.to_u64()).to_i64()
+        } else {
+            a / b
+        },
+        "MOD" => if unsigned {
+            (a.to_u64() % b.to_u64()).to_i64()
+        } else {
+            a % b
+        },
+        "AND" => a & b,
+        "OR" => a | b,
+        "XOR" => a ^ b,
+        "ANDNOT" => a & (-1 ^ b),
+        "LSH" | "RSH" => {
+            // Preserve negative-shift panics. Clamp oversized shifts before
+            // converting to the compiler host's isize.
+            if b < 0 && !is_unsigned(rhs) {
+                return None
+            }
+            let count = if b.to_u64() > 63 {
+                64
+            } else {
+                b.to_isize()
+            };
+            if opcode == "LSH" {
+                a << count
+            } else if unsigned {
+                (a.to_u64() >> count).to_i64()
+            } else {
+                a >> count
+            }
+        },
+        _ => return None,
+    };
+    Some(integer(t, value))
+}
+
+#[go_ffi("go/constant", "StringVal")]
+extern fn string_value(c: Constant) -> string;
+
+// The enclosing expression retains its initializer. Never discard a
+// child's initializer or move a possible panic to a different line.
+
+fn forward(e: Expr, x: Expr) -> () {
+    if x.init.is_empty() && identical(e.ty, x.ty) && (!x.unique || same_line(e.pos, x.pos)) {
+        e.kind.set(x.kind.get());
+    }
+}
+
+fn fold_unary(e: Expr, operator: Op, x: Expr) -> () {
+    if !x.init.is_empty() {
+        return ()
+    }
+    let opcode = op_name(operator);
+    match x.kind.get() {
+        Literal(c) if opcode == "NOT" => e.kind.set(Literal(make_bool(!bool_value(c)))),
+        Literal(c) if is_integer(e.ty) && is_integer(x.ty) => {
+            let a = int_value(x.ty, c);
+            let result = match opcode {
+                "NEG" => 0 - a,
+                "BITNOT" => -1 ^ a,
+                "PLUS" => a,
+                _ => return (),
+            };
+            e.kind.set(Literal(integer(e.ty, result)))
+        },
+        Unary(inner, y) if opcode == op_name(inner) => match opcode {
+            "NOT" | "BITNOT" => forward(e, y),
+            "NEG" if is_integer(e.ty) => forward(e, y),
+            _ => (),
+        },
+        _ if opcode == "PLUS" && is_integer(e.ty) => forward(e, x),
+        _ => (),
+    }
+}
+
+fn fold_binary(e: Expr, operator: Op, x: Expr, y: Expr) -> () {
+    if !x.init.is_empty() || !y.init.is_empty() {
+        return ()
+    }
+    let opcode = op_name(operator);
+    let left = x.kind.get();
+    let right = y.kind.get();
+    if is_boolean(x.ty) && is_boolean(y.ty) && (opcode == "EQ" || opcode == "NE") {
+        match (left, right) {
+            (Literal(a), Literal(b)) => {
+                let equal = bool_value(a) == bool_value(b);
+                e.kind.set(Literal(make_bool(equal == (opcode == "EQ"))))
+            },
+            (_, Literal(c)) if bool_value(c) == (opcode == "EQ") => forward(e, x),
+            (Literal(c), _) if bool_value(c) == (opcode == "EQ") => forward(e, y),
+            _ => (),
+        }
+    } else if is_integer(x.ty) && is_integer(y.ty) {
+        match (left, right) {
+            (Literal(a), Literal(b)) => {
+                if let Some(c) = fold_int(
+                    opcode,
+                    x.ty,
+                    int_value(x.ty, a),
+                    int_value(y.ty, b),
+                    y.ty,
+                ) {
+                    e.kind.set(Literal(c));
+                }
+            },
+            (_, Literal(c)) => {
+                let b = int_value(y.ty, c);
+                let neutral = match opcode {
+                    "ADD" | "SUB" | "OR" | "XOR" | "ANDNOT" | "LSH" | "RSH" => b == 0,
+                    "MUL" | "DIV" => b == 1,
+                    _ => false,
+                };
+                if neutral {
+                    forward(e, x);
+                }
+            },
+            (Literal(c), _) => {
+                let a = int_value(x.ty, c);
+                match opcode {
+                    "ADD" | "OR" | "XOR" if a == 0 => forward(e, y),
+                    "MUL" if a == 1 => forward(e, y),
+                    _ => (),
+                }
+            },
+            _ => (),
+        }
+    }
+}
+
+// A constant left operand can skip the entire right operand, including
+// its initializers. A constant right operand can never suppress the left.
+
+fn fold_logical(e: Expr, and: bool, x: Expr, y: Expr) -> () {
+    match (x.kind.get(), y.kind.get()) {
+        (Literal(c), _) if x.init.is_empty() => {
+            if bool_value(c) == and {
+                forward(e, y)
+            } else {
+                e.kind.set(Literal(c))
+            }
+        },
+        (_, Literal(c)) if y.init.is_empty() && bool_value(c) == and => forward(e, x),
+        _ => (),
+    }
+}
+
+fn fold_expr(e: Expr) -> () {
+    match e.kind.get() {
+        Logical(_, and, x, y) => fold_logical(e, and, x, y),
+        Unary(operator, x) => fold_unary(e, operator, x),
+        Binary(operator, x, y) => fold_binary(e, operator, x, y),
+        Convert(c) if c.value.init.is_empty() && c.elem_type.is_none()
+            && c.array_elem_type.is_none() => {
+            if let Literal(value) = c.value.kind.get() {
+                if is_integer(e.ty) && is_integer(c.value.ty) {
+                    e.kind.set(Literal(integer(e.ty, int_value(c.value.ty, value))));
+                } else if is_boolean(e.ty) && is_boolean(c.value.ty) {
+                    e.kind.set(Literal(value));
+                }
+            }
+        },
+        Length(_, _, x) if x.init.is_empty() => match x.kind.get() {
+            Literal(c) if is_string(x.ty) => e.kind.set(
+                Literal(signed_constant(string_value(c).byte_len().to_i64())),
+            ),
+            // A nil pointer to an array still has the array's length.
+            Nil if !is_pointer(x.ty) => e.kind.set(Literal(signed_constant(0))),
+            _ => (),
+        },
+        _ => (),
+    }
+}

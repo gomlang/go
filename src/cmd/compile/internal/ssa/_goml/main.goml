@@ -1,0 +1,44 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package main;
+
+use module::ir;
+use std::ffi;
+
+fn pipeline(h: ir::Host) -> () {
+    let generic = ir::start(h, optimize_generic);
+    let calls = ir::expand_calls(generic);
+    let expanded = ir::expand(calls);
+    let barriers = ir::barriers(expanded);
+    let lowering = ir::lower(barriers);
+    let lowered = ir::check_lower(lowering);
+    let prepared = ir::prepare(lowered);
+    let order = ir::layout(prepared);
+    let scheduled = ir::schedule(order);
+    let flagged = ir::flag_alloc(scheduled);
+    let allocated = ir::reg_alloc(flagged);
+    let _ = ir::finish(allocated);
+}
+
+fn optimize_only(h: ir::Host) -> () {
+    ir::optimize_only(h, optimize_generic)
+}
+
+fn audit_only(h: ir::Host, stage: string) -> () {
+    ir::audit_only(h, stage)
+}
+
+// The generator keeps this entry point and its private dependencies in
+// goml_generated_test.go. No interpreter is linked into cmd/compile.
+
+fn interpret(h: ir::Host, run: ir::Execution, budget: isize) -> () {
+    ir::interpret_generic(h, run, budget)
+}
+
+fn main() {
+    pipeline(ffi::null());
+    optimize_only(ffi::null());
+    audit_only(ffi::null(), "generic");
+    interpret(ffi::null(), ffi::null(), 0);
+}

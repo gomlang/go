@@ -1,0 +1,155 @@
+package main;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedCanSink")]
+extern fn can_sink() -> bool;
+
+// These definitions are private until a later statement uses them.
+// A composite literal also defines a temporary in the assignment's init.
+
+struct AllocationSite {
+    dst: Name,
+    tmp: Name,
+}
+
+fn fixed_new(e: Expr) -> bool {
+    match e.kind.get() {
+        New(None) => e.init.is_empty(),
+        _ => false,
+    }
+}
+
+fn allocation_site(s: Stmt) -> Option[AllocationSite] {
+    let Store(p, Some(e), _) = s.kind.get() else {
+        return None
+    };
+    if !is_pointer(e.ty) {
+        return None
+    }
+    let dst = local_of(p)?;
+    if auto_temp(dst) || !local_variable(dst) {
+        return None
+    }
+    if s.init.is_empty() && fixed_new(e) {
+        return Some(AllocationSite { dst, tmp: dst })
+    }
+    // p := &T{} is lowered to tmp = new(T), *tmp = zero, p = tmp.
+    if s.init.len() != 2 || !s.init[0].init.is_empty() || !s.init[1].init.is_empty() {
+        return None
+    }
+    let (tmp, obj) = stored(s.init[0])?;
+    let Store(place, None, _) = s.init[1].kind.get() else {
+        return None
+    };
+    let Indirect(ptr, _) = place.kind else {
+        return None
+    };
+    if !auto_temp(tmp) || !local_variable(tmp) || !fixed_new(obj) || !reads(ptr, tmp)
+        || !reads(e, tmp) {
+        return None
+    }
+    Some(AllocationSite { dst, tmp })
+}
+
+// Read and write dependencies both stop motion. Check nested initializers,
+// both arms of a branch, and uses outside ordinary Load expressions.
+
+fn independent_window(xs: Block, start: isize, end: isize, site: AllocationSite) -> isize {
+    let stop = Ref::new(false);
+    let see = |n| {
+        if same_name(n, site.dst) || same_name(n, site.tmp) {
+            stop.set(true);
+        }
+    };
+    let v = Visitor {
+        statement: |s, _| match s.kind.get() {
+            Declare(n) => see(n),
+            Mark(_) | JumpTable(_, _, _) | InterfaceSwitch(_, _, _, _, _) | Loop(_, _, _, _) | Join(_, _) | Breakable(_, _) | Defer(_, _, _) | Spawn(_) | TailCall(_) => stop.set(
+                true,
+            ),
+            Jump(op, _) if op_name(op) == "GOTO" => stop.set(true),
+            _ => (),
+        },
+        place: |p, _| {
+            if let Local(n) = p.kind {
+                see(n);
+            }
+        },
+        call: |c, _| {
+            for n in c.info.keep_alive {
+                see(n);
+            }
+        },
+        expression: |_, _| (),
+        after_expression: |_| (),
+        after_statement: |_| (),
+        after_block: |_| (),
+        assertion: |_, _| (),
+        point: |_, _, _| (),
+        transfer: |_, _, _| (),
+        section: |_, _| (),
+    };
+    let one: Block = Vec::new();
+    one.push(xs[start]);
+    let mut dest = start;
+    for i in start + 1..end + 1 {
+        one[0] = xs[i];
+        visit_block(v, one, 0);
+        if stop.get() {
+            break
+        }
+        if let If(_, yes, no, _) = xs[i].kind.get() {
+            if exits(yes) || exits(no) {
+                dest = i;
+            }
+        }
+    }
+    dest
+}
+
+fn exits(body: Block) -> bool {
+    !body.is_empty() && terminator(body[body.len() - 1].kind.get())
+}
+
+// Scan backwards so adjacent allocations can cross the same guards in
+// their original order. Keep the search local even in very large blocks.
+
+fn sink_allocations(xs: Block) -> () {
+    if xs.len() < 2 || !can_sink() {
+        return ()
+    }
+    let mut at = xs.len();
+    let mut guard = xs.len();
+    while at > 0 {
+        at -= 1;
+        match xs[at].kind.get() {
+            If(_, yes, no, _) => {
+                if exits(yes) || exits(no) {
+                    guard = at;
+                }
+            },
+            Store(_, Some(_), _) if guard < xs.len() && guard - at <= 12 => {
+                if let Some(site) = allocation_site(xs[at]) {
+                    let mut end = guard;
+                    while end + 1 < xs.len() && end - at < 12 {
+                        if terminator(xs[end + 1].kind.get()) {
+                            break
+                        }
+                        end += 1;
+                    }
+                    let dest = independent_window(xs, at, end, site);
+                    if dest > at {
+                        let alloc = xs[at];
+                        for i in at..dest {
+                            xs[i] = xs[i + 1];
+                        }
+                        xs[dest] = alloc;
+                        guard -= 1;
+                    }
+                }
+            },
+            _ => (),
+        }
+    }
+}

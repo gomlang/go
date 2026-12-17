@@ -268,6 +268,9 @@ func Main(archInit func(*ssagen.ArchInfo)) {
 
 	deadlocals.Funcs(typecheck.Target.Funcs)
 
+	// Expose path-specific allocations to escape analysis.
+	ssagen.TypedObjects(typecheck.Target.Funcs)
+
 	// Escape analysis.
 	// Required for moving heap allocations onto stack,
 	// which in turn is required by the closure implementation,

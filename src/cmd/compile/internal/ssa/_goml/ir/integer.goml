@@ -1,0 +1,185 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+pub enum IntOperator {
+    IntAdd,
+    IntSub,
+    IntMul,
+    IntAnd,
+    IntOr,
+    IntXor,
+}
+
+// Bind the width once for the whole phi, including loop backedges.
+
+pub enum IntPhi {
+    Phi8(Vec[(EdgeId, I8)]),
+    Phi16(Vec[(EdgeId, I16)]),
+    Phi32(Vec[(EdgeId, I32)]),
+    Phi64(Vec[(EdgeId, I64)]),
+}
+
+pub enum IntExpr {
+    Literal(i64),
+    CopyInt(IntValue),
+    LoadInt(IntValue),
+    PhiInt(IntPhi),
+    NegInt(IntValue),
+    ComInt(IntValue),
+    Binary(IntOperator, IntPair),
+    Opaque,
+}
+
+fn width(v: IntValue) -> IntWidth {
+    match v {
+        Int8(_) => W8,
+        Int16(_) => W16,
+        Int32(_) => W32,
+        Int64(_) => W64,
+    }
+}
+
+// AuxInt is sign extended, including for unsigned Go values.
+
+pub fn truncate(v: IntValue, bits: i64) -> i64 {
+    match v {
+        Int8(_) => (bits << 56) >> 56,
+        Int16(_) => (bits << 48) >> 48,
+        Int32(_) => (bits << 32) >> 32,
+        Int64(_) => bits,
+    }
+}
+
+pub fn integers(f: GenericFunction) -> Vec[IntValue] {
+    let n = capacity(f);
+    let values: Vec[IntValue] = Vec::new();
+    for i in 0..n {
+        if let Some(x) = integer_at(f, i) {
+            values.push(x);
+        }
+    }
+    values
+}
+
+// Keep the predecessor slot, even for parallel edges. An unknown operand
+// or a representation-changing phi is opaque to integer propagation.
+
+pub fn phi(f: GenericFunction, result: IntValue) -> Option[IntPhi] {
+    let v = raw(f.graph, int_handle(result));
+    match f.instructions[v.id.index] {
+        Some(GenericBody(Selected(Merge))) => (),
+        _ => return None,
+    }
+    let n = v.args.len();
+    let inputs = match result {
+        Int8(_) => Phi8(Vec::with_capacity(n)),
+        Int16(_) => Phi16(Vec::with_capacity(n)),
+        Int32(_) => Phi32(Vec::with_capacity(n)),
+        Int64(_) => Phi64(Vec::with_capacity(n)),
+    };
+    for slot in 0..n {
+        let edge = EdgeId { block: v.block, slot };
+        match (inputs, integer_at(f, v.args[slot].index)) {
+            (Phi8(xs), Some(Int8(x))) => xs.push((edge, x)),
+            (Phi16(xs), Some(Int16(x))) => xs.push((edge, x)),
+            (Phi32(xs), Some(Int32(x))) => xs.push((edge, x)),
+            (Phi64(xs), Some(Int64(x))) => xs.push((edge, x)),
+            _ => return None,
+        }
+    }
+    Some(inputs)
+}
+
+pub fn phi_count(p: IntPhi) -> isize {
+    match p {
+        Phi8(xs) => xs.len(),
+        Phi16(xs) => xs.len(),
+        Phi32(xs) => xs.len(),
+        Phi64(xs) => xs.len(),
+    }
+}
+
+pub fn phi_value(p: IntPhi, slot: isize) -> IntValue {
+    match p {
+        Phi8(xs) => Int8(xs[slot].1),
+        Phi16(xs) => Int16(xs[slot].1),
+        Phi32(xs) => Int32(xs[slot].1),
+        Phi64(xs) => Int64(xs[slot].1),
+    }
+}
+
+// The phase instruction gives the operation's width. Native optimizations
+// can also use integer opcodes for addresses, so check actual operands too.
+
+pub fn integer_expr(f: GenericFunction, result: IntValue) -> IntExpr {
+    let v = raw(f.graph, int_handle(result));
+    let w = width(result);
+    let op = match f.instructions[v.id.index] {
+        Some(GenericBody(x)) => x,
+        _ => return Opaque,
+    };
+    match op {
+        LiteralBits(size) if size == w => return Literal(v.aux_int),
+        Selected(Merge) => return match phi(f, result) {
+            Some(inputs) => PhiInt(inputs),
+            None => Opaque,
+        },
+        LoadMemory => return LoadInt(result),
+        NegateBits(size) | ComplementBits(size) | BinaryBits(size, _) if size == w => (),
+        VirtualCopy => (),
+        _ => return Opaque,
+    }
+    if v.args.is_empty() {
+        return Opaque
+    }
+    let x = match integer_at(f, v.args[0].index) {
+        Some(a) if width(a) == w => a,
+        _ => return Opaque,
+    };
+    match op {
+        VirtualCopy => CopyInt(x),
+        NegateBits(_) => NegInt(x),
+        ComplementBits(_) => ComInt(x),
+        BinaryBits(_, binary) if v.args.len() == 2 => {
+            if let Some(y) = integer_at(f, v.args[1].index) {
+                if let Some(args) = pair(x, y) {
+                    return Binary(binary, args)
+                }
+            }
+            Opaque
+        },
+        _ => Opaque,
+    }
+}
+
+#[go_method("CanForwardInteger")]
+extern fn can_forward_integer(h: Host, dst: isize, src: isize) -> bool;
+
+// The first operand is the destination, the second is the new definition.
+
+pub fn replace(f: GenericFunction, change: IntPair) -> () {
+    let (dst, src) = operands(change);
+    let d = raw(f.graph, int_handle(dst));
+    let s = raw(f.graph, int_handle(src));
+    if let Some(GenericBody(VirtualCopy)) = f.instructions[d.id.index] {
+        if d.args[0].index == s.id.index {
+            return ()
+        }
+    }
+    if can_forward_integer(f.graph.owner, d.id.index, s.id.index) {
+        record_copy(f.graph.owner, d.id.index, s.id.index);
+    }
+}
+
+pub fn replace_constant(f: GenericFunction, dst: IntValue, bits: i64) -> () {
+    let d = raw(f.graph, int_handle(dst));
+    let w = width(dst);
+    if let Some(GenericBody(LiteralBits(size))) = f.instructions[d.id.index] {
+        if size == w {
+            return ()
+        }
+    }
+    record_int(f.graph.owner, d.id.index, mixed_code(LiteralBits(w)), truncate(dst, bits));
+}

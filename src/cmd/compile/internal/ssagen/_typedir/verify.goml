@@ -1,0 +1,208 @@
+package main;
+
+use std::ffi;
+
+#[go_method("IsBoolean")]
+extern fn is_boolean(t: Ty) -> bool;
+
+#[go_method("IsInteger")]
+extern fn is_integer(t: Ty) -> bool;
+
+#[go_method("NumRecvs")]
+extern fn num_recvs(t: Ty) -> isize;
+
+#[go_method("NumParams")]
+extern fn num_params(t: Ty) -> isize;
+
+#[go_method("Pos")]
+extern fn name_position(n: Name) -> Pos;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedFunctionType")]
+extern fn function_type(t: Ty) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedBlank")]
+extern fn blank(n: Name) -> bool;
+
+#[go_ffi("cmd/compile/internal/types", "Identical")]
+extern fn identical(t: Ty, u: Ty) -> bool;
+
+fn require(pos: Pos, ok: bool, reason: string) -> () {
+    if !ok {
+        invalid(pos, reason);
+    }
+}
+
+fn truth_value(e: Expr) -> () {
+    require(e.pos, !ffi::is_nil(e.ty) && is_boolean(e.ty), "expected boolean condition")
+}
+
+fn verify_stmt(s: Stmt) -> () {
+    match s.kind.get() {
+        If(test, _, _, _) | Loop(_, Some(test), _, _) => truth_value(test),
+        Store(p, Some(e), flags) => {
+            require(s.pos, by_address(flags) != can_ssa(e.ty), "inconsistent store mode");
+            require(s.pos, !ffi::is_nil(p.ty), "untyped destination")
+        },
+        Pair(_, _, IntrinsicPair(c)) => match c.callee {
+            Intrinsic(_) => (),
+            _ => invalid(s.pos, "expected two-result intrinsic"),
+        },
+        JumpTable(i, cases, targets) => {
+            require(s.pos, is_integer(i.ty), "non-integer jump table index");
+            require(s.pos, cases.len() > 0 && cases.len() == targets.len(), "invalid jump table")
+        },
+        Mark(l) => require(s.pos, !ffi::is_nil(l), "missing label"),
+        _ => (),
+    }
+}
+
+fn verify_expr(e: Expr) -> () {
+    require(e.pos, !ffi::is_nil(e.ty), "missing expression type");
+    match e.kind.get() {
+        Logical(_, _, x, y) => {
+            truth_value(e);
+            truth_value(x);
+            truth_value(y)
+        },
+        Load(p) => require(e.pos, identical(p.ty, e.ty), "inconsistent load type"),
+        Assert(a) => require(e.pos, identical(a.target, e.ty), "inconsistent assertion type"),
+        SliceHeader(_, _, _) | Append(_) | TempBytes(_, _) | MoveToHeap(_, _, _, _) => require(
+            e.pos,
+            is_slice(e.ty),
+            "expected slice result",
+        ),
+        StringHeader(_, _) | TempString(_) => require(
+            e.pos,
+            is_string(e.ty),
+            "expected string result",
+        ),
+        SliceOf(_, _, _, _, _, _) => require(
+            e.pos,
+            is_slice(e.ty) || is_string(e.ty),
+            "invalid slicing result",
+        ),
+        SplitField(x, sep, _) => require(
+            e.pos,
+            is_string(e.ty) && is_string(x.ty) && string_value(sep).byte_len() == 1,
+            "invalid split field",
+        ),
+        SplitCount(x, sep) | IndexByte(x, sep) => require(
+            e.pos,
+            is_integer(e.ty) && is_string(x.ty) && string_value(sep).byte_len() == 1,
+            "invalid byte search",
+        ),
+        Length(_, _, _) => require(e.pos, is_integer(e.ty), "invalid len/cap result"),
+        MinMax(_, args) => require(e.pos, !args.is_empty(), "empty min/max"),
+        MakeInterface(_, _) => require(e.pos, is_interface(e.ty), "expected interface result"),
+        _ => (),
+    }
+}
+
+fn verify_place(p: Place) -> () {
+    match p.kind {
+        Local(n) if blank(n) => (),
+        Virtual(id) => require(
+            p.pos,
+            id_number(id) != 0 && !ffi::is_nil(p.ty) && can_ssa(p.ty),
+            "invalid virtual local",
+        ),
+        Index(x, i, _) => {
+            require(
+                p.pos,
+                is_slice(x.ty) || is_array(x.ty) || is_string(x.ty),
+                "invalid index base",
+            );
+            require(p.pos, is_integer(i.ty), "expected integer index")
+        },
+        ResultSlot(i) => require(p.pos, i >= 0, "invalid call result"),
+        _ => require(p.pos, !ffi::is_nil(p.ty), "missing place type"),
+    }
+}
+
+fn verify_call(c: Call) -> () {
+    let pos = c.info.pos;
+    let sig = c.info.signature;
+    require(pos, function_type(sig), "expected function signature");
+    // GenIntrinsicBody includes the receiver in the argument list. An
+    // interface call carries its receiver separately in the callee.
+    let arity = match c.callee {
+        Direct(_) | Intrinsic(_) => num_recvs(sig) + num_params(sig),
+        Interface(_, _, _) | Closure(_) => num_params(sig),
+    };
+    require(pos, arity == c.args.len(), "wrong argument count");
+    match c.callee {
+        Interface(x, _, _) => require(pos, is_interface(x.ty), "expected interface receiver"),
+        Closure(x) => require(pos, function_type(x.ty), "expected closure"),
+        _ => (),
+    }
+}
+
+fn verify_assertion(a: Assertion) -> () {
+    require(a.pos, is_interface(a.value.ty), "assertion on non-interface");
+    require(a.pos, !ffi::is_nil(a.target), "missing assertion target");
+    if let Dynamic(_, t, itab) = a.kind {
+        if !empty_interface(a.value.ty) && !is_interface(a.target) {
+            require(a.pos, itab.is_some(), "missing assertion itab");
+        } else {
+            require(a.pos, t.is_some(), "missing runtime type");
+        }
+    }
+}
+
+fn verify(f: Function) -> () {
+    require(name_position(f.name), function_type(f.signature), "invalid function type");
+    for n in f.locals {
+        require(name_position(n), !ffi::is_nil(name_type(n)), "untyped local");
+    }
+    let v = Visitor {
+        after_block: |_| (),
+        after_statement: |_| (),
+        after_expression: |_| (),
+        statement: |s, _| verify_stmt(s),
+        expression: |e, _| verify_expr(e),
+        place: |p, _| verify_place(p),
+        call: |c, _| verify_call(c),
+        assertion: |a, _| verify_assertion(a),
+        point: |_, point, _| {
+            for i in 0..point.params.len() {
+                let p = point.params[i];
+                let valid = match p.kind {
+                    Local(n) => !ffi::is_nil(n) && local_variable(n)
+                        && identical(name_type(n), p.ty),
+                    Virtual(id) => id_number(id) != 0,
+                    _ => false,
+                };
+                require(p.pos, valid && can_ssa(p.ty), "invalid join parameter");
+                for j in 0..i {
+                    let duplicate = match (point.params[j].kind, p.kind) {
+                        (Local(x), Local(y)) => same_name(x, y),
+                        (Virtual(x), Virtual(y)) => id_number(x) == id_number(y),
+                        _ => false,
+                    };
+                    require(p.pos, !duplicate, "duplicate join parameter");
+                }
+            }
+        },
+        transfer: |t, points, _| verify_tail(t, points),
+        section: |_, _| (),
+    };
+    visit_block(v, f.body, 1)
+}
+
+fn verify_tail(t: Tail, points: Vec[JoinPoint]) -> () {
+    match t.kind.get() {
+        BranchJoin(test, _, _, _) => truth_value(test),
+        JumpJoin(id, args) => {
+            require(t.pos, id >= 0 && id < points.len(), "invalid join target");
+            let params = points[id].params;
+            require(t.pos, params.len() == args.len(), "wrong join arity");
+            for i in 0..args.len() {
+                require(
+                    t.pos,
+                    !ffi::is_nil(params[i].ty) && identical(args[i].ty, params[i].ty),
+                    "wrong join argument type",
+                );
+            }
+        },
+    }
+}

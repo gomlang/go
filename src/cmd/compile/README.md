@@ -71,6 +71,11 @@ Several optimization passes are performed on the IR representation:
 dead code elimination, (early) devirtualization, function call
 inlining, and escape analysis.
 
+With `-d=typedir=1` or `-d=typedir=2`, the experimental
+[GoML object pass](internal/ssagen/_typedir/objects.goml) performs scalar
+replacement of eligible local objects and exposes path-specific allocations
+to escape analysis.
+
 The early dead code elimination pass is integrated into the unified IR writer phase.
 
 ### 5. Walk
@@ -96,6 +101,18 @@ In this phase, IR is converted into Static Single Assignment (SSA) form, a
 lower-level intermediate representation with specific properties that make it
 easier to implement optimizations and to eventually generate machine code from
 it.
+
+The experimental `-d=typedir=1` path translates the walked compiler AST
+through a [GoML typed IR](internal/ssagen/_typedir/README.md) before emitting
+generic SSA. Use `-d=typedir=2` to also print the typed bodies.
+
+The optional [GoML SSA driver](internal/ssa/_goml/README.md) models the
+stages from generic SSA through register allocation and final layout.
+The GoML optimizer reads typed values and memory edges through a separate
+IR package. Its integer pass also forwards loads from matching stores.
+Use `-d=gomlssa=1` for integer propagation and phase checks, or
+`-d=gomlssa=6` to verify and replay the graph after each enabled pass.
+These flags work with either frontend.
 
 During this conversion, function intrinsics are applied. These are special
 functions that the compiler has been taught to replace with heavily optimized

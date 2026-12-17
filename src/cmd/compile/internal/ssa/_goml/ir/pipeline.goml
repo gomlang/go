@@ -1,0 +1,331 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+#[go_method("Mode")]
+extern fn mode(h: Host) -> isize;
+
+#[go_method("NextPass")]
+extern fn next_pass(h: Host) -> string;
+
+#[go_method("Step")]
+extern fn run_pass(h: Host, generation: isize, name: string) -> isize;
+
+#[go_method("CheckGeneration")]
+extern fn check_generation(h: Host, generation: isize) -> ();
+
+// The host owns the pass list, enabling/disabling and instrumentation.
+// Boundaries are required passes, so skipping optimizations under -N
+// changes neither the signatures below nor the established guarantees.
+
+const STRICT: isize = 1;
+
+const CALLS: isize = 2;
+
+const EXPANDED: isize = 4;
+
+const BARRIERS: isize = 8;
+
+const MACHINE: isize = 16;
+
+const SPLIT_EDGES: isize = 32;
+
+const LAYOUT: isize = 64;
+
+const ORDERED: isize = 128;
+
+const FLAGS: isize = 256;
+
+const HOMES: isize = 512;
+
+const MIXED: isize = 1024;
+
+struct Contract {
+    requires: isize,
+    establishes: isize,
+    invalidates: isize,
+}
+
+fn contract(h: Host, pass: string) -> Contract {
+    let (requires, establishes, invalidates) = match pass {
+        "number lines" | "early phielim and copyelim" | "early deadcode" | "short circuit" | "decompose user" | "pre-opt deadcode" | "opt" | "zero arg cse" | "opt deadcode" | "generic cse" | "phiopt" | "gcse deadcode" | "nilcheckelim" | "prove" | "divisible" | "divmod" | "middle opt" | "early fuse" => (
+            STRICT,
+            0,
+            0,
+        ),
+        "expand calls" => (STRICT, CALLS, 0),
+        "decompose builtin" => (CALLS, EXPANDED, 0),
+        "softfloat" | "branchelim" | "late opt" | "dead auto elim" | "sccp" | "generic deadcode" | "late fuse" | "check bce" | "dse" | "memcombine" => (
+            EXPANDED,
+            0,
+            0,
+        ),
+        "writebarrier" => (EXPANDED, BARRIERS, 0),
+        "insert resched checks" | "cpufeatures" | "rewrite tern" => (BARRIERS, 0, 0),
+        "lower" => (BARRIERS, MIXED, 0),
+        "addressing modes" | "late lower" | "pair" | "lowered deadcode for cse" | "lowered cse" | "elim unread autos" | "tighten tuple selectors" | "lowered deadcode" => (
+            MIXED,
+            0,
+            0,
+        ),
+        "checkLower" => (MIXED, MACHINE, MIXED),
+        "late phielim and copyelim" | "tighten" | "late deadcode" => (MACHINE, 0, 0),
+        "critical" => (MACHINE, SPLIT_EDGES, 0),
+        "phi tighten" | "likelyadjust" => (SPLIT_EDGES, 0, 0),
+        "layout" => (SPLIT_EDGES, LAYOUT, 0),
+        "schedule" => (LAYOUT, ORDERED, 0),
+        "late nilcheck" => (ORDERED, 0, 0),
+        "flagalloc" => (ORDERED, FLAGS, 0),
+        "regalloc" => (ORDERED | SPLIT_EDGES | FLAGS, HOMES, STRICT),
+        "loop rotate" => (HOMES, 0, 0),
+        "trim" => (HOMES, 0, SPLIT_EDGES),
+        _ => {
+            reject(h, -1, -1, "pass without contract: " + pass);
+            (0, 0, 0)
+        },
+    };
+    Contract { requires, establishes, invalidates }
+}
+
+fn stage_name(facts: isize) -> string {
+    if facts & HOMES != 0 {
+        return "allocated"
+    }
+    if facts & FLAGS != 0 {
+        return "flagged"
+    }
+    if facts & ORDERED != 0 {
+        return "scheduled"
+    }
+    if facts & LAYOUT != 0 {
+        return "laid out"
+    }
+    if facts & SPLIT_EDGES != 0 {
+        return "prepared"
+    }
+    if facts & MACHINE != 0 {
+        return "lowered"
+    }
+    if facts & MIXED != 0 {
+        return "lowering"
+    }
+    if facts & BARRIERS != 0 {
+        return "barriered"
+    }
+    if facts & EXPANDED != 0 {
+        return "expanded"
+    }
+    if facts & CALLS != 0 {
+        return "calls expanded"
+    }
+    "generic"
+}
+
+fn stage_facts(h: Host, stage: string) -> isize {
+    let expanded = STRICT | CALLS | EXPANDED;
+    let barriered = expanded | BARRIERS;
+    let lowered = barriered | MACHINE;
+    let prepared = lowered | SPLIT_EDGES;
+    let laid_out = prepared | LAYOUT;
+    let scheduled = laid_out | ORDERED;
+    let flagged = scheduled | FLAGS;
+    let allocated = (flagged ^ STRICT) | HOMES;
+    match stage {
+        "generic" => STRICT,
+        "calls expanded" => STRICT | CALLS,
+        "expanded" => expanded,
+        "barriered" => barriered,
+        "lowering" => barriered | MIXED,
+        "lowered" => lowered,
+        "prepared" => prepared,
+        "laid out" => laid_out,
+        "scheduled" => scheduled,
+        "flagged" => flagged,
+        "allocated" => allocated,
+        "final" => allocated ^ SPLIT_EDGES,
+        _ => {
+            reject(h, -1, -1, "unknown phase");
+            0
+        },
+    }
+}
+
+fn checked_graph(h: Host, arena: Graph, stage: string, facts: isize) -> Graph {
+    let g = import_graph(h, arena);
+    verify_stage(h, g, stage, facts);
+    g
+}
+
+// Verify the whole typed encoding before BeginReplay mutates native blocks.
+// Only the phase's encoder supplies opcodes for replay.
+
+fn finish_snapshot(g: Graph, opcode: (isize) -> isize) -> () {
+    let h = g.owner;
+    for v in g.values {
+        if v.live && opcode(v.id.index) != v.opcode {
+            reject(h, v.block.index, v.id.index, "phase instruction does not round trip");
+        }
+    }
+    if mode(h) & 4 != 0 {
+        replay(h, g, opcode);
+    }
+    if mode(h) & 8 != 0 {
+        dump_graph(h, g);
+    }
+}
+
+// The mutable backing graph has no linear type in GoML. The host advances
+// its generation on every native pass and commit. A stale phase handle
+// cannot be consumed a second time, even when the IDs happen to coincide.
+
+fn through(input: Graph, from: string, end: string, target: string) -> Graph {
+    let h = input.owner;
+    let mut generation = input.generation;
+    check_generation(h, generation);
+    let mut facts = stage_facts(h, from);
+    let mut g = input;
+    loop {
+        let name = next_pass(h);
+        if name == "" {
+            if end != "" {
+                reject(h, -1, -1, "missing required boundary");
+            }
+            // trim is optional. Final promises only the facts shared by both paths.
+            let required = stage_facts(h, target);
+            if facts & required != required {
+                reject(h, -1, -1, "wrong final guarantees");
+            }
+            return checked_graph(h, g, target, required)
+        }
+        let rule = contract(h, name);
+        if facts & rule.requires != rule.requires {
+            reject(h, -1, -1, "unsatisfied pass precondition");
+        }
+        generation = run_pass(h, generation, name);
+        facts = ((facts | rule.establishes) & (-1 ^ rule.invalidates));
+        if name == end {
+            if facts != stage_facts(h, target) {
+                reject(h, -1, -1, "wrong boundary guarantees");
+            }
+            return checked_graph(h, g, target, facts)
+        }
+        if mode(h) & 2 != 0 && (end != "" || next_pass(h) != "") {
+            g = checked_graph(h, g, stage_name(facts), facts);
+            inspect(g, facts);
+        }
+    }
+}
+
+// A pass inside a phase uses the same instruction set as its boundary.
+
+fn inspect(g: Graph, facts: isize) -> () {
+    if facts & HOMES != 0 {
+        let _ = allocated_instructions(g);
+    } else if facts & MACHINE != 0 {
+        let _ = lowered_instructions(g);
+    } else if facts & BARRIERS != 0 {
+        let _ = mixed_instructions(g);
+    } else if facts & CALLS != 0 {
+        let _ = expanded_instructions(g);
+    } else {
+        let _ = generic_instructions(g);
+    }
+}
+
+pub fn expand_calls(f: GenericFunction) -> CallsExpandedFunction {
+    let graph = through(f.graph, "generic", "expand calls", "calls expanded");
+    CallsExpandedFunction { graph, instructions: expanded_instructions(graph) }
+}
+
+pub fn expand(f: CallsExpandedFunction) -> ExpandedFunction {
+    let graph = through(f.graph, "calls expanded", "decompose builtin", "expanded");
+    ExpandedFunction { graph, instructions: expanded_instructions(graph) }
+}
+
+pub fn barriers(f: ExpandedFunction) -> BarrieredFunction {
+    let graph = through(f.graph, "expanded", "writebarrier", "barriered");
+    BarrieredFunction { graph, instructions: mixed_instructions(graph) }
+}
+
+pub fn lower(f: BarrieredFunction) -> LoweringFunction {
+    let graph = through(f.graph, "barriered", "lower", "lowering");
+    LoweringFunction { graph, instructions: mixed_instructions(graph) }
+}
+
+pub fn check_lower(f: LoweringFunction) -> LoweredFunction {
+    let graph = through(f.graph, "lowering", "checkLower", "lowered");
+    LoweredFunction { graph, instructions: lowered_instructions(graph) }
+}
+
+pub fn prepare(f: LoweredFunction) -> PreparedFunction {
+    let graph = through(f.graph, "lowered", "critical", "prepared");
+    PreparedFunction { graph, instructions: lowered_instructions(graph) }
+}
+
+pub fn layout(f: PreparedFunction) -> LaidOutFunction {
+    let graph = through(f.graph, "prepared", "layout", "laid out");
+    LaidOutFunction { graph, instructions: lowered_instructions(graph) }
+}
+
+pub fn schedule(f: LaidOutFunction) -> ScheduledFunction {
+    let graph = through(f.graph, "laid out", "schedule", "scheduled");
+    ScheduledFunction { graph, instructions: lowered_instructions(graph) }
+}
+
+pub fn flag_alloc(f: ScheduledFunction) -> FlaggedFunction {
+    let graph = through(f.graph, "scheduled", "flagalloc", "flagged");
+    FlaggedFunction { graph, instructions: lowered_instructions(graph) }
+}
+
+pub fn reg_alloc(f: FlaggedFunction) -> AllocatedFunction {
+    let graph = through(f.graph, "flagged", "regalloc", "allocated");
+    AllocatedFunction {
+        graph,
+        instructions: allocated_instructions(graph),
+        allocation: allocation(graph.owner, graph),
+    }
+}
+
+pub fn finish(f: AllocatedFunction) -> FinalFunction {
+    check_generation(f.graph.owner, f.allocation.generation);
+    let graph = through(f.graph, "allocated", "", "final");
+    FinalFunction {
+        graph,
+        instructions: allocated_instructions(graph),
+        allocation: allocation(graph.owner, graph),
+    }
+}
+
+pub fn optimize_only(h: Host, optimize_generic: (GenericFunction) -> ()) -> () {
+    let g = import_graph(h, empty_graph());
+    optimize_generic(generic_function(g));
+    let _ = commit(h, g.generation);
+}
+
+pub fn audit_only(h: Host, stage: string) -> () {
+    let facts = stage_facts(h, stage);
+    inspect(checked_graph(h, empty_graph(), stage, facts), facts);
+}
+
+fn generic_function(graph: Graph) -> GenericFunction {
+    GenericFunction { graph, instructions: generic_instructions(graph) }
+}
+
+pub fn start(h: Host, optimize_generic: (GenericFunction) -> ()) -> GenericFunction {
+    let initial = generic_function(checked_graph(h, empty_graph(), "generic", STRICT));
+    // Run propagation only when the following pass can consume new copies.
+    if mode(h) & 1 == 0 || next_pass(h) != "number lines" {
+        return initial
+    }
+    let revision = run_pass(h, initial.graph.generation, "number lines");
+    let f = generic_function(checked_graph(h, initial.graph, "generic", STRICT));
+    if next_pass(h) != "early phielim and copyelim" {
+        return f
+    }
+    optimize_generic(f);
+    if commit(h, revision) {
+        return generic_function(checked_graph(h, f.graph, "generic", STRICT))
+    }
+    f
+}

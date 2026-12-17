@@ -47,7 +47,13 @@ _testmain.go
 /test/run.out
 /test/times.out
 
-# This file includes artifacts of Go build that should not be checked in.
-# For files created by specific development environment (e.g. editor),
-# use alternative ways to exclude files from git.
-# For example, set up .git/info/exclude or use a global .gitignore.
+# Compiler diagnostics and the GoML SSA comparison tool.
+/ssa.html
+/*_[0-9][0-9]*__*.dump
+/ssadiff
+/src/ssadiff
+
+# The local toolchain uses a checkout-specific GOROOT in this file.
+/.vscode/settings.json
+
+# For other editor-specific files, use .git/info/exclude or a global .gitignore.

@@ -1,0 +1,244 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package main;
+
+use module::ir;
+use ir::{IntValue, GenericFunction, IntExpr, IntOperator};
+
+// One worklist for all widths. The sparse ID table maps the native SSA
+// numbers to dense slots occupied only by integer values.
+
+enum IntFact {
+    PendingInt,
+    IntBits(i64),
+    AliasOf(IntValue),
+    VaryingInt,
+}
+
+struct Analysis {
+    slots: Vec[isize],
+    facts: Vec[IntFact],
+}
+
+fn meet_int(a: IntFact, b: IntFact) -> IntFact {
+    match (a, b) {
+        (PendingInt, _) => b,
+        (_, PendingInt) => a,
+        (IntBits(x), IntBits(y)) if x == y => a,
+        (AliasOf(x), AliasOf(y)) if ir::same(x, y) => a,
+        _ => VaryingInt,
+    }
+}
+
+// A varying definition is permanent. Its identity can still flow through
+// copies, identities and phis even when its value cannot be folded.
+
+fn read_int(a: Analysis, id: IntValue) -> IntFact {
+    match a.facts[a.slots[ir::index(id)]] {
+        VaryingInt => AliasOf(id),
+        other => other,
+    }
+}
+
+fn neutral(op: IntOperator, bits: i64) -> bool {
+    match op {
+        IntOperator::IntAdd | IntOperator::IntSub | IntOperator::IntOr | IntOperator::IntXor => bits
+            == 0,
+        IntOperator::IntMul => bits == 1,
+        IntOperator::IntAnd => bits == -1,
+    }
+}
+
+fn binary_int(operand: IntValue, op: IntOperator, a: IntFact, b: IntFact) -> IntFact {
+    match (a, b) {
+        (PendingInt, _) | (_, PendingInt) => PendingInt,
+        (IntBits(x), IntBits(y)) => {
+            let bits = match op {
+                IntOperator::IntAdd => x + y,
+                IntOperator::IntSub => x - y,
+                IntOperator::IntMul => x * y,
+                IntOperator::IntAnd => x & y,
+                IntOperator::IntOr => x | y,
+                IntOperator::IntXor => x ^ y,
+            };
+            IntBits(ir::truncate(operand, bits))
+        },
+        (_, IntBits(y)) if neutral(op, y) => a,
+        (IntBits(x), _) if neutral(op, x) => match op {
+            IntOperator::IntSub => VaryingInt,
+            _ => b,
+        },
+        (AliasOf(x), AliasOf(y)) if ir::same(x, y) => match op {
+            IntOperator::IntAnd | IntOperator::IntOr => a,
+            _ => VaryingInt,
+        },
+        _ => VaryingInt,
+    }
+}
+
+fn evaluate_int(op: IntExpr, a: Analysis) -> IntFact {
+    match op {
+        IntExpr::PhiInt(inputs) => {
+            let mut result = PendingInt;
+            for slot in 0..ir::phi_count(inputs) {
+                result = meet_int(result, read_int(a, ir::phi_value(inputs, slot)));
+                if let VaryingInt = result {
+                    break
+                }
+            }
+            result
+        },
+        IntExpr::CopyInt(x) => read_int(a, x),
+        IntExpr::NegInt(x) | IntExpr::ComInt(x) => match read_int(a, x) {
+            PendingInt => PendingInt,
+            IntBits(bits) => match op {
+                IntExpr::NegInt(_) => IntBits(ir::truncate(x, -bits)),
+                _ => IntBits(ir::truncate(x, -1 ^ bits)),
+            },
+            _ => VaryingInt,
+        },
+        IntExpr::Binary(binary, args) => {
+            let (x, y) = ir::operands(args);
+            binary_int(x, binary, read_int(a, x), read_int(a, y))
+        },
+        IntExpr::Literal(bits) => IntBits(bits),
+        IntExpr::LoadInt(_) | IntExpr::Opaque => VaryingInt,
+    }
+}
+
+struct IntUse {
+    user: isize,
+    next: isize,
+}
+
+struct Worklist {
+    analysis: Analysis,
+    queued: Vec[bool],
+    heads: Vec[isize],
+    uses: Vec[IntUse],
+}
+
+fn dependency(w: Worklist, user: isize, arg: IntValue) -> () {
+    let j = w.analysis.slots[ir::index(arg)];
+    if w.queued[j] {
+        w.uses.push(IntUse { user, next: w.heads[j] });
+        w.heads[j] = w.uses.len() - 1;
+    }
+}
+
+fn simplify_load(f: GenericFunction, expr: IntExpr) -> IntExpr {
+    if let IntExpr::LoadInt(x) = expr {
+        if let Some(data) = ir::stored_integer(f, x) {
+            return IntExpr::CopyInt(data)
+        }
+        return IntExpr::Opaque
+    }
+    expr
+}
+
+fn optimize_generic(f: GenericFunction) -> () {
+    let values = ir::integers(f);
+    let n = values.len();
+    if n == 0 {
+        return ()
+    }
+    let capacity = ir::capacity(f);
+    let slots: Vec[isize] = Vec::with_capacity(capacity);
+    for _ in 0..capacity {
+        slots.push(-1);
+    }
+    let facts: Vec[IntFact] = Vec::with_capacity(n);
+    let expressions: Vec[IntExpr] = Vec::with_capacity(n);
+    let queued: Vec[bool] = Vec::with_capacity(n);
+    let heads: Vec[isize] = Vec::with_capacity(n);
+    let work: Vec[isize] = Vec::new();
+    for i in 0..n {
+        let v = values[i];
+        slots[ir::index(v)] = i;
+        let expr = simplify_load(f, ir::integer_expr(f, v));
+        expressions.push(expr);
+        heads.push(-1);
+        match expr {
+            IntExpr::Literal(bits) => {
+                facts.push(IntBits(bits));
+                queued.push(false);
+            },
+            IntExpr::LoadInt(_) | IntExpr::Opaque => {
+                facts.push(VaryingInt);
+                queued.push(false);
+            },
+            _ => {
+                facts.push(PendingInt);
+                work.push(i);
+                queued.push(true);
+            },
+        }
+    }
+    let analysis = Analysis { slots, facts };
+    let w = Worklist { analysis, queued, heads, uses: Vec::new() };
+    for i in work {
+        match expressions[i] {
+            IntExpr::CopyInt(x) | IntExpr::NegInt(x) | IntExpr::ComInt(x) => dependency(w, i, x),
+            IntExpr::PhiInt(inputs) => {
+                for slot in 0..ir::phi_count(inputs) {
+                    dependency(w, i, ir::phi_value(inputs, slot));
+                }
+            },
+            IntExpr::Binary(_, args) => {
+                let (x, y) = ir::operands(args);
+                dependency(w, i, x);
+                dependency(w, i, y);
+            },
+            IntExpr::Literal(_) | IntExpr::LoadInt(_) | IntExpr::Opaque => (),
+        }
+    }
+    let mut cursor = 0;
+    while cursor < work.len() {
+        let i = work[cursor];
+        cursor += 1;
+        queued[i] = false;
+        let old = facts[i];
+        if let VaryingInt = old {
+            continue
+        }
+        let next = meet_int(old, evaluate_int(expressions[i], analysis));
+        match (old, next) {
+            (PendingInt, PendingInt) => continue,
+            (PendingInt, _) | (_, VaryingInt) => (),
+            _ => continue,
+        }
+        facts[i] = next;
+        let mut pos = heads[i];
+        while pos >= 0 {
+            let edge = w.uses[pos];
+            if !queued[edge.user] {
+                queued[edge.user] = true;
+                work.push(edge.user);
+            }
+            pos = edge.next;
+        }
+    }
+    // Record edits only after convergence. A loop phi can look constant
+    // until its backedge definition becomes available.
+    for i in 0..n {
+        let source = match facts[i] {
+            IntBits(bits) => {
+                ir::replace_constant(f, values[i], bits);
+                continue
+            },
+            AliasOf(x) => x,
+            // When a loop phi starts out constant and then varies, its
+            // users lose the speculative fact. A load known to read the
+            // preceding store can still use the stored value directly.
+            VaryingInt => match expressions[i] {
+                IntExpr::CopyInt(x) => x,
+                _ => continue,
+            },
+            PendingInt => continue,
+        };
+        if let Some(change) = ir::pair(values[i], source) {
+            ir::replace(f, change);
+        }
+    }
+}

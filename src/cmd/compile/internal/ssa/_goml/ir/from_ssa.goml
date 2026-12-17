@@ -1,0 +1,164 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("IndexGraph")]
+extern fn index_graph(h: Host) -> (isize, isize, isize, isize, isize);
+
+#[go_method("BlockAt")]
+extern fn block_at(h: Host, i: isize) -> isize;
+
+#[go_method("BlockInfo")]
+extern fn block_info(h: Host, id: isize) -> (bool, isize, Pos, Aux, i64, isize, bool, isize, u32);
+
+#[go_method("BlockSize")]
+extern fn block_size(h: Host, id: isize) -> (isize, isize, isize, isize);
+
+#[go_method("EdgeAt")]
+extern fn edge_at(h: Host, id: isize, pred: bool, i: isize) -> (isize, isize);
+
+#[go_method("MemberAt")]
+extern fn member_at(h: Host, id: isize, control: bool, i: isize) -> isize;
+
+#[go_method("ValueInfo")]
+extern fn value_info(h: Host, id: isize) -> (
+    bool,
+    isize,
+    isize,
+    Ty,
+    Aux,
+    i64,
+    Pos,
+    isize,
+    bool,
+    bool,
+    bool,
+    Home,
+    isize,
+);
+
+#[go_method("ArgAt")]
+extern fn arg_at(h: Host, id: isize, i: isize) -> isize;
+
+fn empty_graph() -> Graph {
+    Graph {
+        owner: ffi::null(),
+        generation: -1,
+        entry: BlockId { index: -1 },
+        order: Vec::new(),
+        blocks: Vec::new(),
+        values: Vec::new(),
+    }
+}
+
+fn import_edges(h: Host, id: isize, pred: bool, out: Vec[Edge], count: isize) -> () {
+    out.truncate(0);
+    for i in 0..count {
+        let (other, slot) = edge_at(h, id, pred, i);
+        out.push(Edge { block: BlockId { index: other }, slot });
+    }
+}
+
+fn import_members(h: Host, id: isize, control: bool, out: Vec[ValueId], count: isize) -> () {
+    out.truncate(0);
+    for i in 0..count {
+        out.push(ValueId { index: member_at(h, id, control, i) });
+    }
+}
+
+// Reuse vector capacities between boundaries of the same function. A fresh
+// arena (empty_graph) instead gives an independent structural snapshot.
+
+fn import_graph(h: Host, arena: Graph) -> Graph {
+    let (generation, entry, count, nb, nv) = index_graph(h);
+    let order = arena.order;
+    order.truncate(0);
+    for i in 0..count {
+        order.push(BlockId { index: block_at(h, i) });
+    }
+    let blocks = arena.blocks;
+    for i in 0..nb {
+        let (live, kind, pos, aux, aux_int, likely, flags_live, hotness, features) = block_info(
+            h,
+            i,
+        );
+        let (np, ns, nc, nm) = block_size(h, i);
+        let (preds, succs, controls, values) = if i < blocks.len() {
+            let b = blocks[i];
+            (b.preds, b.succs, b.controls, b.values)
+        } else {
+            (
+                Vec::with_capacity(np),
+                Vec::with_capacity(ns),
+                Vec::with_capacity(nc),
+                Vec::with_capacity(nm),
+            )
+        };
+        import_edges(h, i, true, preds, np);
+        import_edges(h, i, false, succs, ns);
+        import_members(h, i, true, controls, nc);
+        import_members(h, i, false, values, nm);
+        let b = BasicBlock {
+            live,
+            id: BlockId { index: i },
+            kind,
+            pos,
+            aux,
+            aux_int,
+            likely,
+            flags_live,
+            hotness,
+            features,
+            preds,
+            succs,
+            controls,
+            values,
+        };
+        if i == blocks.len() {
+            blocks.push(b);
+        } else {
+            blocks[i] = b;
+        }
+    }
+    let values = arena.values;
+    for i in 0..nv {
+        let (live, block, opcode, ty, aux, aux_int, pos, uses, memory, phi, wasm_stack, home, n) = value_info(
+            h,
+            i,
+        );
+        let args = if i < values.len() {
+            values[i].args
+        } else {
+            Vec::with_capacity(n)
+        };
+        args.truncate(0);
+        for j in 0..n {
+            args.push(ValueId { index: arg_at(h, i, j) });
+        }
+        let v = RawValue {
+            live,
+            id: ValueId { index: i },
+            block: BlockId { index: block },
+            opcode,
+            ty,
+            aux,
+            aux_int,
+            pos,
+            args,
+            uses,
+            memory,
+            phi,
+            wasm_stack,
+            home,
+        };
+        if i == values.len() {
+            values.push(v);
+        } else {
+            values[i] = v;
+        }
+    }
+    Graph { owner: h, generation, entry: BlockId { index: entry }, order, blocks, values }
+}

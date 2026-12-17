@@ -1,0 +1,158 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+// Only the post-allocation phases carry an Allocation. The snapshot still
+// holds the native payload for exact replay, including stack split origins.
+
+struct Allocation {
+    generation: isize,
+    registers: isize,
+}
+
+pub struct RegisterId {
+    pub number: isize,
+}
+
+pub struct StackSlot {
+    ty: Ty,
+    pub offset: i64,
+}
+
+pub enum PhysicalHome {
+    NoLocation,
+    RegisterHome(RegisterId),
+    StackHome(StackSlot),
+    PairHome(Option[RegisterId], Option[RegisterId]),
+    ResultsHome(Vec[Option[RegisterId]]),
+}
+
+#[go_method("RegisterCount")]
+extern fn register_count(h: Host) -> isize;
+
+#[go_method("HomeParts")]
+extern fn home_parts(h: Host, home: Home) -> (isize, isize, Ty, i64);
+
+#[go_method("OutputRegister")]
+extern fn output_register(h: Host, home: Home, index: isize) -> isize;
+
+#[go_method("IsResults")]
+extern fn is_results(t: Ty) -> bool;
+
+#[go_method("NumFields")]
+extern fn result_count(t: Ty) -> isize;
+
+fn allocation(h: Host, g: Graph) -> Allocation {
+    Allocation { generation: g.generation, registers: register_count(h) }
+}
+
+fn output(h: Host, a: Allocation, v: RawValue, index: isize) -> Option[RegisterId] {
+    let r = output_register(h, v.home, index);
+    if r == -1 {
+        return None
+    }
+    if r < 0 || r >= a.registers {
+        reject(h, v.block.index, v.id.index, "invalid output register");
+    }
+    Some(RegisterId { number: r })
+}
+
+fn physical_home(h: Host, a: Allocation, v: RawValue) -> PhysicalHome {
+    let (kind, n, ty, offset) = home_parts(h, v.home);
+    match kind {
+        0 if v.memory || graph_void(v.ty) || graph_flags(v.ty) || graph_tuple(v.ty)
+            || is_results(v.ty)
+            || v.wasm_stack
+            || v.uses == 0 => NoLocation,
+        1 if n >= 0 && n < a.registers => RegisterHome(RegisterId { number: n }),
+        2 if !ffi::is_nil(ty) => StackHome(StackSlot { ty, offset }),
+        3 if graph_tuple(v.ty) => PairHome(output(h, a, v, 0), output(h, a, v, 1)),
+        4 if is_results(v.ty) && n <= result_count(v.ty) => {
+            let locations: Vec[Option[RegisterId]] = Vec::with_capacity(n);
+            for i in 0..n {
+                locations.push(output(h, a, v, i));
+            }
+            ResultsHome(locations)
+        },
+        _ => {
+            reject(h, v.block.index, v.id.index, "invalid physical location");
+            NoLocation
+        },
+    }
+}
+
+// Regalloc assigns the producer's output register to its Select. Memory
+// and flags selectors may have no register. ABI calls can omit trailing
+// non-register results from their location vector.
+
+fn verify_allocation(h: Host, g: Graph, a: Allocation, ops: Vec[Option[AllocatedInstruction]]) -> () {
+    check_generation(h, a.generation);
+    walk_allocated(
+        g,
+        ops,
+        |site, op| {
+            let v = g.values[site.index];
+            let home = physical_home(h, a, v);
+            match op {
+                Assigned(FirstResult) | Assigned(SecondResult) | Assigned(ResultAt) => {
+                    let out = match operand(site, 0) {
+                        Some(i) => physical_home(h, a, g.values[i]),
+                        None => {
+                            reject(h, site.block, site.index, "selector missing producer");
+                            NoLocation
+                        },
+                    };
+                    let expected = match (op, out) {
+                        (Assigned(FirstResult), PairHome(r, _)) => r,
+                        (Assigned(SecondResult), PairHome(_, r)) => r,
+                        (Assigned(ResultAt), ResultsHome(rs)) if v.aux_int >= 0
+                            && v.aux_int < rs.len().to_i64() => rs[v.aux_int.to_isize()],
+                        _ => None,
+                    };
+                    match (home, expected) {
+                        (RegisterHome(actual), Some(r)) if actual.number == r.number => (),
+                        (RegisterHome(_), _) => reject(
+                            h,
+                            site.block,
+                            site.index,
+                            "selector register differs from producer",
+                        ),
+                        _ => (),
+                    }
+                },
+                _ => (),
+            }
+        },
+    )
+}
+
+// Location lookups require a reference from the corresponding phase.
+
+pub struct AllocatedValue(Handle);
+
+pub struct FinalValue(Handle);
+
+pub fn allocated_value(f: AllocatedFunction, index: isize) -> Option[AllocatedValue] {
+    match handle_at(f.graph, index) {
+        Some(h) => Some(AllocatedValue(h)),
+        None => None,
+    }
+}
+
+pub fn final_value(f: FinalFunction, index: isize) -> Option[FinalValue] {
+    match handle_at(f.graph, index) {
+        Some(h) => Some(FinalValue(h)),
+        None => None,
+    }
+}
+
+pub fn location(f: AllocatedFunction, v: AllocatedValue) -> PhysicalHome {
+    physical_home(f.graph.owner, f.allocation, raw(f.graph, v.0))
+}
+
+pub fn final_location(f: FinalFunction, v: FinalValue) -> PhysicalHome {
+    physical_home(f.graph.owner, f.allocation, raw(f.graph, v.0))
+}

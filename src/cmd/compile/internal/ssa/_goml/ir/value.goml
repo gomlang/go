@@ -1,0 +1,179 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+// The ID is meaningful only in the graph that issued it. Clients of this
+// package can pattern match on a value but cannot manufacture a handle.
+
+struct Handle {
+    owner: Host,
+    generation: isize,
+    id: ValueId,
+}
+
+pub struct I8(Handle);
+
+pub struct I16(Handle);
+
+pub struct I32(Handle);
+
+pub struct I64(Handle);
+
+pub struct F32(Handle);
+
+pub struct F64(Handle);
+
+pub struct Boolean(Handle);
+
+pub struct Mem(Handle);
+
+pub struct Flags(Handle);
+
+// A worklist can hold integers of different widths. The operands of an
+// individual binary operation or replacement must have one common width.
+
+pub enum IntValue {
+    Int8(I8),
+    Int16(I16),
+    Int32(I32),
+    Int64(I64),
+}
+
+pub enum IntPair {
+    Pair8(I8, I8),
+    Pair16(I16, I16),
+    Pair32(I32, I32),
+    Pair64(I64, I64),
+}
+
+pub enum Value {
+    Integer(IntValue),
+    Float32(F32),
+    Float64(F64),
+    BoolValue(Boolean),
+    Memory(Mem),
+    FlagValue(Flags),
+}
+
+#[go_method("IsInteger")]
+extern fn int_result(t: Ty) -> bool;
+
+#[go_method("Size")]
+extern fn int_byte_size(t: Ty) -> i64;
+
+#[go_method("CheckValueOwner")]
+extern fn check_value_owner(h: Host, owner: Host, generation: isize, id: isize) -> ();
+
+fn handle_at(g: Graph, index: isize) -> Option[Handle] {
+    check_generation(g.owner, g.generation);
+    if !graph_value_exists(g, index) || g.values[index].opcode == OpInvalid {
+        return None
+    }
+    Some(Handle { owner: g.owner, generation: g.generation, id: g.values[index].id })
+}
+
+fn raw(g: Graph, h: Handle) -> RawValue {
+    check_value_owner(g.owner, h.owner, h.generation, h.id.index);
+    check_generation(g.owner, g.generation);
+    g.values[h.id.index]
+}
+
+fn same_handle(x: Handle, y: Handle) -> bool {
+    check_value_owner(x.owner, y.owner, y.generation, y.id.index);
+    check_generation(x.owner, x.generation);
+    x.id.index == y.id.index
+}
+
+pub fn capacity(f: GenericFunction) -> isize {
+    check_generation(f.graph.owner, f.graph.generation);
+    f.graph.values.len()
+}
+
+fn int_handle(v: IntValue) -> Handle {
+    match v {
+        Int8(x) => x.0,
+        Int16(x) => x.0,
+        Int32(x) => x.0,
+        Int64(x) => x.0,
+    }
+}
+
+pub fn index(v: IntValue) -> isize {
+    int_handle(v).id.index
+}
+
+pub fn same(x: IntValue, y: IntValue) -> bool {
+    same_handle(int_handle(x), int_handle(y))
+}
+
+pub fn pair(x: IntValue, y: IntValue) -> Option[IntPair] {
+    match (x, y) {
+        (Int8(a), Int8(b)) => Some(Pair8(a, b)),
+        (Int16(a), Int16(b)) => Some(Pair16(a, b)),
+        (Int32(a), Int32(b)) => Some(Pair32(a, b)),
+        (Int64(a), Int64(b)) => Some(Pair64(a, b)),
+        _ => None,
+    }
+}
+
+pub fn operands(p: IntPair) -> (IntValue, IntValue) {
+    match p {
+        Pair8(a, b) => (Int8(a), Int8(b)),
+        Pair16(a, b) => (Int16(a), Int16(b)),
+        Pair32(a, b) => (Int32(a), Int32(b)),
+        Pair64(a, b) => (Int64(a), Int64(b)),
+    }
+}
+
+// Signed, unsigned and named integers share a representation. The native
+// type still has to match exactly before forwarding a definition.
+
+fn integer_at(f: GenericFunction, i: isize) -> Option[IntValue] {
+    let h = match handle_at(f.graph, i) {
+        Some(x) => x,
+        None => return None,
+    };
+    as_integer(h, f.graph.values[i].ty)
+}
+
+fn as_integer(h: Handle, ty: Ty) -> Option[IntValue] {
+    if !int_result(ty) {
+        return None
+    }
+    match int_byte_size(ty) {
+        1 => Some(Int8(I8(h))),
+        2 => Some(Int16(I16(h))),
+        4 => Some(Int32(I32(h))),
+        8 => Some(Int64(I64(h))),
+        _ => None,
+    }
+}
+
+pub fn lookup(f: GenericFunction, i: isize) -> Option[Value] {
+    let h = match handle_at(f.graph, i) {
+        Some(x) => x,
+        None => return None,
+    };
+    let ty = f.graph.values[i].ty;
+    if graph_memory(ty) {
+        return Some(Memory(Mem(h)))
+    }
+    if graph_flags(ty) {
+        return Some(FlagValue(Flags(h)))
+    }
+    if graph_bool(ty) {
+        return Some(BoolValue(Boolean(h)))
+    }
+    if graph_float(ty) {
+        return match int_byte_size(ty) {
+            4 => Some(Float32(F32(h))),
+            8 => Some(Float64(F64(h))),
+            _ => None,
+        }
+    }
+    match as_integer(h, ty) {
+        Some(x) => Some(Integer(x)),
+        None => None,
+    }
+}

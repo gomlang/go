@@ -1,0 +1,163 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+// A pointer is classified only after checking its exact Go element type.
+// Neither unsafe.Pointer nor a uintptr supplies that evidence.
+
+pub struct Ptr8(Handle);
+
+pub struct Ptr16(Handle);
+
+pub struct Ptr32(Handle);
+
+pub struct Ptr64(Handle);
+
+pub struct PtrF32(Handle);
+
+pub struct PtrF64(Handle);
+
+pub struct PtrBool(Handle);
+
+// Load(result, address, memory) and Store(result, address, data, memory).
+
+pub enum Read {
+    Read8(I8, Ptr8, Mem),
+    Read16(I16, Ptr16, Mem),
+    Read32(I32, Ptr32, Mem),
+    Read64(I64, Ptr64, Mem),
+    ReadF32(F32, PtrF32, Mem),
+    ReadF64(F64, PtrF64, Mem),
+    ReadBool(Boolean, PtrBool, Mem),
+}
+
+pub enum Write {
+    Write8(Mem, Ptr8, I8, Mem),
+    Write16(Mem, Ptr16, I16, Mem),
+    Write32(Mem, Ptr32, I32, Mem),
+    Write64(Mem, Ptr64, I64, Mem),
+    WriteF32(Mem, PtrF32, F32, Mem),
+    WriteF64(Mem, PtrF64, F64, Mem),
+    WriteBool(Mem, PtrBool, Boolean, Mem),
+}
+
+#[go_method("IsPtr")]
+extern fn is_pointer(t: Ty) -> bool;
+
+#[go_method("Elem")]
+extern fn element_type(t: Ty) -> Ty;
+
+#[go_ffi("cmd/compile/internal/ssa","GoMLSameType")]
+extern fn same_type(a: Ty, b: Ty) -> bool;
+
+fn address(g: Graph, id: ValueId, ty: Ty) -> Option[Handle] {
+    let base = g.values[id.index].ty;
+    if !is_pointer(base) || !same_type(element_type(base), ty) {
+        return None
+    }
+    handle_at(g, id.index)
+}
+
+pub fn load(f: GenericFunction, result: Value) -> Option[Read] {
+    let h = match result {
+        Integer(i) => int_handle(i),
+        Float32(x) => x.0,
+        Float64(x) => x.0,
+        BoolValue(x) => x.0,
+        _ => return None,
+    };
+    let v = raw(f.graph, h);
+    match f.instructions[v.id.index] {
+        Some(GenericBody(LoadMemory)) if v.args.len() == 2 => (),
+        _ => return None,
+    }
+    let p = match address(f.graph, v.args[0], v.ty) {
+        Some(ptr) => ptr,
+        None => return None,
+    };
+    let m = match lookup(f, v.args[1].index) {
+        Some(Memory(mem)) => mem,
+        _ => return None,
+    };
+    match result {
+        Integer(Int8(x)) => Some(Read8(x, Ptr8(p), m)),
+        Integer(Int16(x)) => Some(Read16(x, Ptr16(p), m)),
+        Integer(Int32(x)) => Some(Read32(x, Ptr32(p), m)),
+        Integer(Int64(x)) => Some(Read64(x, Ptr64(p), m)),
+        Float32(x) => Some(ReadF32(x, PtrF32(p), m)),
+        Float64(x) => Some(ReadF64(x, PtrF64(p), m)),
+        BoolValue(x) => Some(ReadBool(x, PtrBool(p), m)),
+        _ => None,
+    }
+}
+
+pub fn store(f: GenericFunction, result: Mem) -> Option[Write] {
+    let v = raw(f.graph, result.0);
+    match f.instructions[v.id.index] {
+        Some(GenericBody(StoreMemory)) if v.args.len() == 3 => (),
+        _ => return None,
+    }
+    let ty = f.graph.values[v.args[1].index].ty;
+    if !same_type(store_type(v.aux), ty) {
+        return None
+    }
+    let p = match address(f.graph, v.args[0], ty) {
+        Some(ptr) => ptr,
+        None => return None,
+    };
+    let m = match lookup(f, v.args[2].index) {
+        Some(Memory(mem)) => mem,
+        _ => return None,
+    };
+    match lookup(f, v.args[1].index) {
+        Some(Integer(Int8(x))) => Some(Write8(result, Ptr8(p), x, m)),
+        Some(Integer(Int16(x))) => Some(Write16(result, Ptr16(p), x, m)),
+        Some(Integer(Int32(x))) => Some(Write32(result, Ptr32(p), x, m)),
+        Some(Integer(Int64(x))) => Some(Write64(result, Ptr64(p), x, m)),
+        Some(Float32(x)) => Some(WriteF32(result, PtrF32(p), x, m)),
+        Some(Float64(x)) => Some(WriteF64(result, PtrF64(p), x, m)),
+        Some(BoolValue(x)) => Some(WriteBool(result, PtrBool(p), x, m)),
+        _ => None,
+    }
+}
+
+// NilCheck returns its input pointer unmodified. Leave both checks in place.
+
+fn original_address(f: GenericFunction, ptr: Handle) -> ValueId {
+    let v = raw(f.graph, ptr);
+    match f.instructions[v.id.index] {
+        Some(GenericBody(CheckPointer)) if v.args.len() == 2 => {
+            let base = f.graph.values[v.args[0].index];
+            if same_type(base.ty, v.ty) {
+                return base.id
+            }
+        },
+        _ => (),
+    }
+    v.id
+}
+
+fn same_address(f: GenericFunction, a: Handle, b: Handle) -> bool {
+    original_address(f, a).index == original_address(f, b).index
+}
+
+// Only the Store defining this Load's memory can supply its value.
+
+pub fn stored_integer(f: GenericFunction, result: IntValue) -> Option[IntValue] {
+    let read = match load(f, Integer(result)) {
+        Some(r) => r,
+        None => return None,
+    };
+    let mem = match read {
+        Read8(_, _, m) | Read16(_, _, m) | Read32(_, _, m) | Read64(_, _, m) => m,
+        _ => return None,
+    };
+    match (read, store(f, mem)) {
+        (Read8(_, p, _), Some(Write8(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int8(x)),
+        (Read16(_, p, _), Some(Write16(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int16(x)),
+        (Read32(_, p, _), Some(Write32(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int32(x)),
+        (Read64(_, p, _), Some(Write64(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int64(x)),
+        _ => None,
+    }
+}

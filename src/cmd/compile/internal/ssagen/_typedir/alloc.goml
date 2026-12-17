@@ -1,0 +1,197 @@
+package main;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedRuntimeName")]
+extern fn runtime_name(n: Name) -> string;
+
+fn runtime_call(c: Call) -> string {
+    match c.callee {
+        Direct(n) if c.info.keep_alive.len() == 0 => runtime_name(n),
+        _ => "",
+    }
+}
+
+// The stack buffer signals a non-escaping conversion. Verify both reads
+// of the source, including the address computation, before removing one.
+
+fn byte_source(e: Expr) -> Option[Expr] {
+    let Apply(c) = e.kind.get() else {
+        return None
+    };
+    if runtime_call(c) != "slicebytetostring" || c.args.len() != 3 || !e.init.is_empty() {
+        return None
+    }
+    let Address(buf) = c.args[0].kind.get() else {
+        return None
+    };
+    let SlicePointer(x, _) = c.args[1].kind.get() else {
+        return None
+    };
+    let Length(_, op, y) = c.args[2].kind.get() else {
+        return None
+    };
+    let n = read_local(x)?;
+    if !c.args[0].init.is_empty() || !auto_temp(read_local(buf)?) || !c.args[1].init.is_empty()
+        || !c.args[2].init.is_empty()
+        || op_name(op) != "LEN"
+        || !reads(y, n)
+        || !slice_input(n) {
+        return None
+    }
+    Some(x)
+}
+
+struct StringView {
+    dst: Name,
+    expr: Expr,
+    bytes: Expr,
+}
+
+fn string_view(s: Stmt) -> Option[StringView] {
+    let (dst, e) = stored(s)?;
+    if !is_string(e.ty) || !local_variable(dst) || !s.init.is_empty() {
+        return None
+    }
+    let bytes = byte_source(e)?;
+    Some(StringView { dst, expr: e, bytes })
+}
+
+fn string_read(allowed: Uses, x: Expr) -> () {
+    if is_string(x.ty) {
+        if let Some(n) = read_local(x) {
+            record(allowed, n);
+        }
+    }
+}
+
+fn conversion_buffer(e: Expr) -> bool {
+    if !e.init.is_empty() {
+        return false
+    }
+    match e.kind.get() {
+        Nil => true,
+        Address(buf) => match read_local(buf) {
+            Some(n) => auto_temp(n),
+            None => false,
+        },
+        _ => false,
+    }
+}
+
+// These helpers only inspect their string operands. stringtoslicebyte
+// still makes the independent, writable copy required by the caller.
+
+fn reads_only(c: Call, allowed: Uses) -> bool {
+    match runtime_call(c) {
+        "slicebytetostring" if c.args.len() == 3 => conversion_buffer(c.args[0]),
+        "decoderune" if c.args.len() == 2 => {
+            string_read(allowed, c.args[0]);
+            true
+        },
+        "stringtoslicebyte" if c.args.len() == 2 => {
+            string_read(allowed, c.args[1]);
+            conversion_buffer(c.args[0])
+        },
+        "cmpstring" if c.args.len() == 2 => {
+            string_read(allowed, c.args[0]);
+            string_read(allowed, c.args[1]);
+            true
+        },
+        "memequal" if c.args.len() == 3 => {
+            for k in 0..2 {
+                if let SlicePointer(x, _) = c.args[k].kind.get() {
+                    string_read(allowed, x);
+                }
+            }
+            true
+        },
+        _ => false,
+    }
+}
+
+// A temporary string aliases its source. Demand a read-only function:
+// a write through *any* pointer or slice, an unknown call, synchronization
+// or a hidden escape can invalidate the snapshot, even via a different
+// local. Count all string references separately from the permitted reads.
+
+fn borrow_strings(xs: Block) -> () {
+    let views: Vec[StringView] = Vec::new();
+    for s in xs {
+        if let Store(_, Some(x), _) = s.kind.get() {
+            if is_string(x.ty) {
+                if let Some(view) = string_view(s) {
+                    views.push(view);
+                }
+            }
+        }
+    }
+    if views.is_empty() {
+        return ()
+    }
+    let safe = Ref::new(true);
+    let uses: Uses = ffi::map_new();
+    let allowed: Uses = ffi::map_new();
+    let aliases: ffi::RawMap[Name, Name] = ffi::map_new();
+    let visitor = Visitor {
+        statement: |s, _| match s.kind.get() {
+            Store(p, rhs, _) => {
+                let Local(n) = p.kind else {
+                    safe.set(false);
+                    return ()
+                };
+                if !scalar_local(n) {
+                    safe.set(false);
+                }
+                // Range over a string takes a private copy of its header.
+                if !ffi::is_nil(p.ty) && is_string(p.ty) && auto_temp(n) {
+                    if let Some(e) = rhs {
+                        if let Some(src) = read_local(e) {
+                            ffi::map_set(aliases, src, n);
+                        }
+                    }
+                }
+            },
+            Nop | Declare(_) | Block(_) | If(_, _, _, _) | Loop(_, _, _, _) | Return(_) | Eval(_) | Invoke(_) | Jump(_, _) => (),
+            _ => safe.set(false),
+        },
+        expression: |e, _| match e.kind.get() {
+            Length(_, op, x) if op_name(op) == "LEN" => string_read(allowed, x),
+            Literal(_) | Zero | Nil | Load(_) | Address(_) | Convert(_) | Unary(_, _) | Binary(_, _, _) | Logical(_, _, _, _) | Length(_, _, _) | Apply(_) | SlicePointer(_, _) | SliceOf(_, _, _, _, _, _) => (),
+            _ => safe.set(false),
+        },
+        place: |p, _| match p.kind {
+            Local(n) if !ffi::is_nil(p.ty) && is_string(p.ty) => record(uses, n),
+            Index(x, _, _) => string_read(allowed, x),
+            _ => (),
+        },
+        call: |c, _| {
+            if !reads_only(c, allowed) {
+                safe.set(false);
+            }
+        },
+        assertion: |_, _| (),
+        after_expression: |_| (),
+        after_statement: |_| (),
+        after_block: |_| (),
+        point: |_, _, _| (),
+        transfer: |_, _, _| (),
+        section: |_, _| (),
+    };
+    visit_block(visitor, xs, 0);
+    if !safe.get() {
+        return ()
+    }
+    for view in views {
+        let mut expected = count(allowed, view.dst) + 1;
+        if let Some(alias) = ffi::map_get(aliases, view.dst) {
+            if same_name(alias, view.dst) || count(uses, alias) != 1 + count(allowed, alias) {
+                continue
+            }
+            expected += 1;
+        }
+        if count(uses, view.dst) == expected {
+            view.expr.kind.set(TempString(view.bytes));
+        }
+    }
+}

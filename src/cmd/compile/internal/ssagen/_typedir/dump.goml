@@ -1,0 +1,199 @@
+package main;
+
+use std::ffi;
+
+#[go_type("bytes", "Buffer")]
+extern type Buffer;
+
+type Output = ffi::Ptr[Buffer];
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedLine")]
+extern fn line(out: Output, depth: isize, text: string) -> ();
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedName")]
+extern fn name(n: Name) -> string;
+
+#[go_method("String")]
+extern fn type_name(t: Ty) -> string;
+
+#[go_method("String")]
+extern fn const_text(c: Constant) -> string;
+
+#[go_method("String")]
+extern fn label_name(label: Label) -> string;
+
+fn operand_name(e: Expr) -> string {
+    match e.kind.get() {
+        Load(p) => match p.kind {
+            Local(n) => name(n),
+            _ => place_text(p),
+        },
+        _ => expr_text(e),
+    }
+}
+
+fn callee(target: Callee) -> string {
+    match target {
+        Direct(n) | Intrinsic(n) => name(n),
+        Closure(x) => operand_name(x),
+        Interface(x, _, method) => operand_name(x) + "." + label_name(method),
+    }
+}
+
+fn suffix(label: Label) -> string {
+    if ffi::is_nil(label) {
+        ""
+    } else {
+        " " + label_name(label)
+    }
+}
+
+fn typed(t: Ty) -> string {
+    if ffi::is_nil(t) {
+        ""
+    } else {
+        " <" + type_name(t) + ">"
+    }
+}
+
+fn stmt_text(s: Stmt) -> string {
+    match s.kind.get() {
+        Nop => "nop",
+        Block(_) => "block",
+        Declare(n) => "declare " + name(n) + typed(name_type(n)),
+        Eval(_) => "eval",
+        Store(_, None, _) => "zero store",
+        Store(_, _, flags) if by_address(flags) => "copy",
+        Store(_, _, _) => "store",
+        Pair(_, _, _) => "pair",
+        Mark(l) => "label" + suffix(l),
+        Jump(operator, l) => op_name(operator) + suffix(l),
+        Breakable(l, _) => "breakable" + suffix(l),
+        Join(_, _) => "join group",
+        If(_, _, _, _) => "if",
+        Loop(l, _, _, _) => "loop" + suffix(l),
+        Return(_) => "return",
+        CheckNil(_) => "checknil",
+        Invoke(c) => "call " + callee(c.callee),
+        TailCall(c) => "tailcall " + callee(c.callee),
+        Spawn(c) => "go " + callee(c.callee),
+        Defer(c, _, _) => "defer " + callee(c.callee),
+        InlineMark(_) => "inline mark",
+        JumpTable(_, _, _) => "jump table",
+        InterfaceSwitch(_, _, index, itab, _) => "interface switch " + name(index) + ", "
+            + name(itab),
+    }
+}
+
+fn expr_text(e: Expr) -> string {
+    match e.kind.get() {
+        Zero => "zero",
+        Nil => "nil",
+        Load(_) => "load",
+        Address(_) => "address",
+        Literal(c) => "const " + const_text(c),
+        Unary(operator, _) | Binary(operator, _, _) | MinMax(operator, _) | Length(_, operator, _) => op_name(
+            operator,
+        ),
+        Convert(c) => if c.nop {
+            "CONVNOP"
+        } else {
+            "CONV"
+        },
+        Logical(_, and, _, _) => if and {
+            "&&"
+        } else {
+            "||"
+        },
+        Apply(c) => "call " + callee(c.callee),
+        Assert(_) => "assert",
+        SliceOf(_, _, _, _, _, _) => "slice",
+        SliceHeader(_, _, _) => "slice header",
+        StringHeader(_, _) => "string header",
+        SlicePointer(_, _) => "slice pointer",
+        SliceToArrayPointer(_) => "slice to array pointer",
+        SplitCount(_, sep) => "split count " + const_text(sep),
+        SplitField(_, sep, second) => (if second {
+            "split field 1 "
+        } else {
+            "split field 0 "
+        })
+            + const_text(sep),
+        IndexByte(_, sep) => "index byte " + const_text(sep),
+        TempString(_) => "temporary string",
+        TempBytes(_, _) => "temporary bytes",
+        Append(_) => "append",
+        MoveToHeap(_, _, _, _) => "move to heap",
+        Itab(_) => "itab",
+        InterfaceData(_) => "interface data",
+        MakeInterface(_, _) => "make interface",
+        New(_) => "new",
+        UnsafeAdd(_, _) => "unsafe.Add",
+        CodePointer(n) => "code pointer " + name(n),
+        GetG => "getg",
+        CallerSP => "caller sp",
+    }
+}
+
+fn place_text(p: Place) -> string {
+    match p.kind {
+        Local(n) => "name " + name(n),
+        Virtual(id) => "temp %" + id_number(id).to_string(),
+        Global(_, off) => "symbol + " + off.to_string(),
+        Indirect(_, _) => "deref",
+        Field(_, idx, _) => "field " + idx.to_string(),
+        PointerField(_, _, off) => "pointer field + " + off.to_string(),
+        Index(_, _, _) => "index",
+        ResultSlot(i) => "result " + i.to_string(),
+    }
+}
+
+fn call_text(c: Call) -> string {
+    match c.callee {
+        Direct(n) => "direct " + name(n),
+        Intrinsic(n) => "intrinsic " + name(n),
+        Closure(_) => "closure",
+        Interface(_, off, _) => "interface method + " + off.to_string(),
+    }
+}
+
+fn assertion_text(a: Assertion) -> string {
+    match a.kind {
+        Static(_, _, _) => "static assertion" + typed(a.target),
+        Dynamic(_, _, _) => "dynamic assertion" + typed(a.target),
+    }
+}
+
+fn dump(out: Output, f: Function) -> () {
+    let v = Visitor {
+        after_block: |_| (),
+        after_statement: |_| (),
+        after_expression: |_| (),
+        statement: |s, d| line(out, d, stmt_text(s)),
+        expression: |e, d| line(out, d, expr_text(e) + typed(e.ty)),
+        place: |p, d| line(out, d, place_text(p) + typed(p.ty)),
+        call: |c, d| line(out, d, call_text(c) + typed(c.info.signature)),
+        assertion: |a, d| line(out, d, assertion_text(a)),
+        point: |i, point, d| {
+            let mut title = "join j" + i.to_string() + "(";
+            for k in 0..point.params.len() {
+                let p = point.params[k];
+                if k > 0 {
+                    title += ", ";
+                }
+                let text = match p.kind {
+                    Local(n) => name(n),
+                    _ => place_text(p),
+                };
+                title += text + typed(p.ty);
+            }
+            line(out, d, title + ")")
+        },
+        transfer: |t, _, d| match t.kind.get() {
+            JumpJoin(i, _) => line(out, d, "jump j" + i.to_string()),
+            BranchJoin(_, _, _, _) => line(out, d, "branch"),
+        },
+        section: |text, d| line(out, d, text),
+    };
+    visit_block(v, f.body, 1)
+}

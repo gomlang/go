@@ -1,0 +1,385 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_method("IsStruct")]
+extern fn mem_struct(t: Ty) -> bool;
+
+#[go_method("IsArray")]
+extern fn mem_array(t: Ty) -> bool;
+
+#[go_method("NumElem")]
+extern fn mem_length(t: Ty) -> i64;
+
+#[go_method("FieldOff")]
+extern fn mem_offset(t: Ty, i: isize) -> i64;
+
+// Pointers are one-based. A negative result denotes a nil dereference.
+// Check the extent before converting a target word to a host index.
+
+fn mem_start(g: Graph, v: RawValue, image: Vec[i64], address: i64, size: i64) -> isize {
+    if size == 0 {
+        return 0
+    }
+    if address == 0 {
+        return -1
+    }
+    if size < 0 || address < 1 || address - 1 > image.len().to_i64() - size {
+        reject(g.owner, v.block.index, v.id.index, "address outside interpreter memory");
+    }
+    return (address - 1).to_isize()
+}
+
+fn mem_publish(s: Frame, image: Vec[i64]) -> i64 {
+    s.images.push(image);
+    (s.images.len() - 1).to_i64()
+}
+
+fn mem_read(image: Vec[i64], start: isize, n: isize, big: bool) -> i64 {
+    let mut bits: i64 = 0;
+    for i in 0..n {
+        let j = if big {
+            i
+        } else {
+            n - 1 - i
+        };
+        bits = (bits << 8) | image[start + j];
+    }
+    bits
+}
+
+fn mem_write(image: Vec[i64], start: isize, n: isize, x: i64, big: bool) -> () {
+    let mut bits = x;
+    for i in 0..n {
+        let j = if big {
+            n - 1 - i
+        } else {
+            i
+        };
+        image[start + j] = bits & 255;
+        bits = bits >> 8;
+    }
+}
+
+// A scalar is one word of raw bits. Arrays and structs use their actual Go
+// layout. Headers and complex numbers have equally sized components. SIMD
+// vectors are tuples of bytes in memory order, including on big-endian targets.
+
+fn mem_components(t: Ty) -> isize {
+    if vector_type(t) {
+        return int_byte_size(t).to_isize()
+    }
+    if mem_struct(t) {
+        return result_count(t)
+    }
+    if mem_array(t) {
+        return mem_length(t).to_isize()
+    }
+    if is_slice(t) {
+        return 3
+    }
+    if is_string(t) || is_interface(t) || is_complex(t) {
+        return 2
+    }
+    return -1
+}
+
+// The same recursive walk implements both directions. On writes image is a
+// private copy of the input version, and struct padding remains untouched.
+// On reads only integers are sign-extended, including within aggregates.
+
+fn mem_value(s: Frame, image: Vec[i64], start: isize, t: Ty, input: Option[i64]) -> i64 {
+    let size = int_byte_size(t).to_isize();
+    let count = mem_components(t);
+    if count < 0 {
+        if let Some(x) = input {
+            mem_write(image, start, size, x, s.big_endian);
+            return x
+        }
+        return narrow(t, mem_read(image, start, size, s.big_endian))
+    }
+    let fields = match input {
+        Some(x) => unpack(s, x),
+        None => Vec::with_capacity(count),
+    };
+    let vector = vector_type(t);
+    for i in 0..count {
+        let source: Option[i64] = if input.is_some() {
+            Some(fields[i])
+        } else {
+            None
+        };
+        let bits = if !vector && mem_struct(t) {
+            let offset = start + mem_offset(t, i).to_isize();
+            mem_value(s, image, offset, graph_field(t, i), source)
+        } else if !vector && mem_array(t) {
+            mem_value(s, image, start + i * (size / count), element_type(t), source)
+        } else {
+            let width = size / count;
+            let offset = start + i * width;
+            if let Some(x) = source {
+                mem_write(image, offset, width, x, s.big_endian);
+                x
+            } else {
+                mem_read(image, offset, width, s.big_endian)
+            }
+        };
+        if input.is_none() {
+            fields.push(bits);
+        }
+    }
+    match input {
+        Some(x) => x,
+        None => pack(s, fields),
+    }
+}
+
+fn mem_typed(g: Graph, s: Frame, v: RawValue, version: isize, writing: bool) -> Evaluation {
+    let image = s.images[version];
+    let t = if writing {
+        // Copy elimination can leave a wider register as the store input.
+        let dest = store_type(v.aux);
+        if ffi::is_nil(dest) {
+            g.values[v.args[1].index].ty
+        } else {
+            dest
+        }
+    } else {
+        v.ty
+    };
+    let start = mem_start(g, v, image, s.values[v.args[0].index], int_byte_size(t));
+    if start < 0 {
+        return Trap("nil pointer", version)
+    }
+    if writing {
+        let next = image.copy();
+        let _ = mem_value(s, next, start, t, Some(s.values[v.args[1].index]));
+        return Computed(mem_publish(s, next))
+    }
+    Computed(mem_value(s, image, start, t, None))
+}
+
+// Move and Zero use AuxInt for their byte count. Aux can be an approximate
+// alignment type. Always read a move from the input version, even on overlap.
+
+fn mem_bulk(g: Graph, s: Frame, v: RawValue, version: isize) -> Evaluation {
+    let image = s.images[version];
+    let equal = v.opcode == OpMemEq;
+    let zero = v.opcode == OpZero || v.opcode == OpZeroWB;
+    let size = if equal {
+        s.values[v.args[2].index]
+    } else {
+        v.aux_int
+    };
+    let dst = mem_start(g, v, image, s.values[v.args[0].index], size);
+    let src = if zero {
+        0
+    } else {
+        mem_start(g, v, image, s.values[v.args[1].index], size)
+    };
+    if dst < 0 || src < 0 {
+        return Trap("nil pointer", version)
+    }
+    if equal {
+        for i in 0..size.to_isize() {
+            if image[dst + i] != image[src + i] {
+                return Computed(0)
+            }
+        }
+        return Computed(1)
+    }
+    let next = image.copy();
+    for i in 0..size.to_isize() {
+        next[dst + i] = if zero {
+            0
+        } else {
+            image[src + i]
+        };
+    }
+    Computed(mem_publish(s, next))
+}
+
+// A disabled lane never accesses memory. This allows masked loads and
+// stores at the end of an image and a fully masked operation on nil.
+
+fn mem_masked(g: Graph, s: Frame, v: RawValue, version: isize, lane: isize) -> Evaluation {
+    let args = v.args;
+    let writing = args.len() == 4;
+    let t = if writing {
+        g.values[args[2].index].ty
+    } else {
+        v.ty
+    };
+    let n = int_byte_size(t).to_isize();
+    let image = s.images[version];
+    let address = s.values[args[0].index];
+    let mask = s.values[args[1].index];
+    let wide = vector_type(g.values[args[1].index].ty);
+    let mask_bytes = if wide {
+        unpack(s, mask)
+    } else {
+        Vec::new()
+    };
+    let data = if writing {
+        unpack(s, s.values[args[2].index])
+    } else {
+        Vec::with_capacity(n)
+    };
+    let next = if writing {
+        image.copy()
+    } else {
+        image
+    };
+    for i in 0..(n / lane) {
+        let offset = i * lane;
+        let active = if wide {
+            let sign = if s.big_endian {
+                0
+            } else {
+                lane - 1
+            };
+            mask_bytes[offset + sign] & 128 != 0
+        } else {
+            (mask >> i) & 1 != 0
+        };
+        if !active {
+            if !writing {
+                for _ in 0..lane {
+                    data.push(0);
+                }
+            }
+            continue
+        }
+        let start = mem_start(g, v, image, address, (offset + lane).to_i64());
+        if start < 0 {
+            return Trap("nil pointer", version)
+        }
+        for j in offset..(offset + lane) {
+            if writing {
+                next[start + j] = data[j];
+            } else {
+                data.push(image[start + j]);
+            }
+        }
+    }
+    if writing {
+        Computed(mem_publish(s, next))
+    } else {
+        Computed(pack(s, data))
+    }
+}
+
+enum AtomicAction {
+    AtomicRead,
+    AtomicSet,
+    AtomicIncrement,
+    AtomicCAS,
+    AtomicIntersection,
+    AtomicUnion,
+}
+
+// In a single execution thread acquire/release and target feature variants
+// have the same observable value and memory semantics as the base operation.
+// Loads and failed comparisons can share an immutable image with their input.
+
+fn mem_atomic(g: Graph, s: Frame, v: RawValue, version: isize, action: AtomicAction, width: isize) -> Evaluation {
+    let a = v.args;
+    let image = s.images[version];
+    let start = mem_start(g, v, image, s.values[a[0].index], width.to_i64());
+    if start < 0 {
+        return Trap("nil pointer", version)
+    }
+    let old = mem_read(image, start, width, s.big_endian);
+    let x = if a.len() > 2 {
+        s.values[a[1].index]
+    } else {
+        0
+    };
+    let (result, change): (i64, Option[i64]) = match action {
+        AtomicRead => (old, None),
+        AtomicSet => (old, Some(x)),
+        AtomicIncrement => (old + x, Some(old + x)),
+        AtomicCAS => {
+            let same = if width == 4 {
+                old == (x & 0xffffffff)
+            } else {
+                old == x
+            };
+            if same {
+                (1, Some(s.values[a[2].index]))
+            } else {
+                (0, None)
+            }
+        },
+        AtomicIntersection => (old, Some(old & x)),
+        AtomicUnion => (old, Some(old | x)),
+    };
+    let token = match change {
+        None => version.to_i64(),
+        Some(bits) => {
+            let next = image.copy();
+            mem_write(next, start, width, bits, s.big_endian);
+            mem_publish(s, next)
+        },
+    };
+    if !graph_tuple(v.ty) {
+        return Computed(token)
+    }
+    let fields: Vec[i64] = Vec::with_capacity(2);
+    fields.push(narrow(graph_field(v.ty, 0), result));
+    fields.push(token);
+    Computed(pack(s, fields))
+}
+
+fn memory_step(g: Graph, s: Frame, v: RawValue) -> Evaluation {
+    let a = v.args;
+    if a.is_empty() {
+        return Unsupported
+    }
+    let m = s.values[a[a.len() - 1].index].to_isize();
+    let (action, width) = match v.opcode {
+        OpLoad | OpDereference => return mem_typed(g, s, v, m, false),
+        OpStore | OpStoreWB => return mem_typed(g, s, v, m, true),
+        OpMove | OpMoveWB | OpZero | OpZeroWB | OpMemEq => return mem_bulk(g, s, v, m),
+        OpPrefetchCache | OpPrefetchCacheStreamed | OpPubBarrier => return Computed(m.to_i64()),
+        OpLoadMasked8 | OpStoreMasked8 => return mem_masked(g, s, v, m, 1),
+        OpLoadMasked16 | OpStoreMasked16 => return mem_masked(g, s, v, m, 2),
+        OpLoadMasked32 | OpStoreMasked32 => return mem_masked(g, s, v, m, 4),
+        OpLoadMasked64 | OpStoreMasked64 => return mem_masked(g, s, v, m, 8),
+        OpAtomicLoad8 => (AtomicRead, 1),
+        OpAtomicLoad32 | OpAtomicLoadAcq32 => (AtomicRead, 4),
+        OpAtomicLoad64 | OpAtomicLoadAcq64 => (AtomicRead, 8),
+        OpAtomicLoadPtr => (AtomicRead, int_byte_size(graph_field(v.ty, 0)).to_isize()),
+        OpAtomicStorePtrNoWB => (AtomicSet, int_byte_size(g.values[a[1].index].ty).to_isize()),
+        OpAtomicStore8 | OpAtomicStore8Variant | OpAtomicExchange8 | OpAtomicExchange8Variant => (
+            AtomicSet,
+            1,
+        ),
+        OpAtomicStore32 | OpAtomicStoreRel32 | OpAtomicStore32Variant | OpAtomicExchange32 | OpAtomicExchange32Variant => (
+            AtomicSet,
+            4,
+        ),
+        OpAtomicStore64 | OpAtomicStoreRel64 | OpAtomicStore64Variant | OpAtomicExchange64 | OpAtomicExchange64Variant => (
+            AtomicSet,
+            8,
+        ),
+        OpAtomicAdd32 | OpAtomicAdd32Variant => (AtomicIncrement, 4),
+        OpAtomicAdd64 | OpAtomicAdd64Variant => (AtomicIncrement, 8),
+        OpAtomicCompareAndSwap32 | OpAtomicCompareAndSwapRel32 | OpAtomicCompareAndSwap32Variant => (
+            AtomicCAS,
+            4,
+        ),
+        OpAtomicCompareAndSwap64 | OpAtomicCompareAndSwap64Variant => (AtomicCAS, 8),
+        OpAtomicAnd8 | OpAtomicAnd8value | OpAtomicAnd8valueVariant => (AtomicIntersection, 1),
+        OpAtomicAnd32 | OpAtomicAnd32value | OpAtomicAnd32valueVariant => (AtomicIntersection, 4),
+        OpAtomicAnd64value | OpAtomicAnd64valueVariant => (AtomicIntersection, 8),
+        OpAtomicOr8 | OpAtomicOr8value | OpAtomicOr8valueVariant => (AtomicUnion, 1),
+        OpAtomicOr32 | OpAtomicOr32value | OpAtomicOr32valueVariant => (AtomicUnion, 4),
+        OpAtomicOr64value | OpAtomicOr64valueVariant => (AtomicUnion, 8),
+        _ => return Unsupported,
+    };
+    mem_atomic(g, s, v, m, action, width)
+}

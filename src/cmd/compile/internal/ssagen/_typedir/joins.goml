@@ -1,0 +1,444 @@
+package main;
+
+use std::ffi;
+
+// Case-of-case and recursive joins, adapted from Maurer et al.,
+// "Compiling without Continuations" (PLDI 2017), sections 2, 3 and 5.
+// Keep the two potentially large consumers in one place. Move only a
+// pure test into the producer, then reduce it at each known exit.
+
+fn tail_jump(pos: Pos, init: Block, id: isize, args: Vec[Expr]) -> Tail {
+    Tail { pos, init, kind: Ref::new(JumpJoin(id, args)) }
+}
+
+fn tail_branch(pos: Pos, init: Block, test: Expr, yes: Tail, no: Tail, likely: i8) -> Tail {
+    Tail { pos, init, kind: Ref::new(BranchJoin(test, yes, no, likely)) }
+}
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedEmptyStorage")]
+extern fn empty_storage() -> Storage;
+
+#[go_method("Number")]
+extern fn id_number(id: ValueID) -> isize;
+
+fn named_param(n: Name) -> Place {
+    Place { pos: name_position(n), ty: name_type(n), storage: empty_storage(), kind: Local(n) }
+}
+
+fn exit_point(body: Block, param: Option[Name]) -> JoinPoint {
+    let params: Vec[Place] = Vec::new();
+    if let Some(n) = param {
+        params.push(named_param(n));
+    }
+    JoinPoint { params, body, next: None }
+}
+
+fn constant_expr(x: Expr, c: Constant) -> Expr {
+    Expr { pos: x.pos, unique: false, ty: x.ty, init: Vec::new(), kind: Ref::new(Literal(c)) }
+}
+
+// The only free variable of the test must be the result being passed
+// to the join. In particular no statement or expression initializer of
+// the consumer may be skipped or duplicated.
+
+struct Guard {
+    local: Name,
+    test: Expr,
+    yes: Block,
+    no: Block,
+    likely: i8,
+}
+
+fn join_guard(s: Stmt) -> Option[Guard] {
+    let If(test, yes, no, likely) = s.kind.get() else {
+        return None
+    };
+    if !s.init.is_empty() || !test.init.is_empty() {
+        return None
+    }
+    let local = match test.kind.get() {
+        Load(_) => read_local(test)?,
+        Unary(op, x) if op_name(op) == "NOT" => read_local(x)?,
+        Binary(op, x, y) if is_integer(x.ty) && y.init.is_empty() => {
+            let Literal(_) = y.kind.get() else {
+                return None
+            };
+            match op_name(op) {
+                "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" => read_local(x)?,
+                _ => return None,
+            }
+        },
+        _ => return None,
+    };
+    if !local_variable(local) || !can_ssa(name_type(local)) {
+        return None
+    }
+    Some(Guard { local, test, yes, no, likely })
+}
+
+fn test_result(g: Guard, c: Constant) -> Option[bool] {
+    match g.test.kind.get() {
+        Unary(_, _) => Some(!bool_value(c)),
+        Binary(op, x, y) => {
+            let Literal(k) = y.kind.get() else {
+                return None
+            };
+            let r = fold_int(op_name(op), x.ty, int_value(x.ty, c), int_value(y.ty, k), y.ty)?;
+            Some(bool_value(r))
+        },
+        Load(_) => Some(bool_value(c)),
+        _ => None,
+    }
+}
+
+// Number points lazily. A consumer with no incoming edges disappears.
+
+struct Dispatch {
+    offset: isize,
+    guard: Guard,
+    points: Vec[JoinPoint],
+    yes: Ref[isize],
+    no: Ref[isize],
+    stores: Ref[isize],
+    known: Ref[bool],
+}
+
+fn dispatch(g: Guard, offset: isize) -> Dispatch {
+    Dispatch {
+        offset,
+        guard: g,
+        points: Vec::new(),
+        yes: Ref::new(-1),
+        no: Ref::new(-1),
+        stores: Ref::new(0),
+        known: Ref::new(false),
+    }
+}
+
+fn pass_constant(d: Dispatch, pos: Pos, init: Block, x: Expr, c: Constant) -> Option[Tail] {
+    let take = test_result(d.guard, c)?;
+    let slot = if take {
+        d.yes
+    } else {
+        d.no
+    };
+    if slot.get() < 0 {
+        let body = if take {
+            d.guard.yes
+        } else {
+            d.guard.no
+        };
+        slot.set(d.offset + d.points.len());
+        d.points.push(exit_point(body, Some(d.guard.local)));
+    }
+    let args: Vec[Expr] = Vec::new();
+    args.push(constant_expr(x, c));
+    Some(tail_jump(pos, init, slot.get(), args))
+}
+
+// Preserve every prefix on its original path. The last action of each
+// arm must define the tested local, including in nested else-if chains.
+
+fn dispatch_arm(d: Dispatch, xs: Block) -> Option[Tail] {
+    if xs.is_empty() {
+        return None
+    }
+    let s = xs[xs.len() - 1];
+    let init: Block = Vec::with_capacity(xs.len() - 1 + s.init.len());
+    for i in 0..xs.len() - 1 {
+        init.push(xs[i]);
+    }
+    for stmt in s.init {
+        init.push(stmt);
+    }
+    if let If(test, yes, no, likely) = s.kind.get() {
+        let a = dispatch_arm(d, yes)?;
+        let b = dispatch_arm(d, no)?;
+        return Some(tail_branch(s.pos, init, test, a, b, likely))
+    }
+    let (dest, x) = stored(s)?;
+    if !same_name(dest, d.guard.local) || !identical(name_type(dest), x.ty) {
+        return None
+    }
+    d.stores.set(d.stores.get() + 1);
+    if let Literal(c) = x.kind.get() {
+        for stmt in x.init {
+            init.push(stmt);
+        }
+        d.known.set(true);
+        return pass_constant(d, s.pos, init, x, c)
+    }
+    if !is_boolean(x.ty) {
+        return None
+    }
+    // A dynamic boolean is evaluated exactly once, directly in control
+    // context. The two edges carry the now known values of the local.
+    let a = pass_constant(d, s.pos, Vec::new(), x, make_bool(true))?;
+    let b = pass_constant(d, s.pos, Vec::new(), x, make_bool(false))?;
+    let hint = if test_result(d.guard, make_bool(true))? {
+        d.guard.likely
+    } else {
+        -d.guard.likely
+    };
+    Some(tail_branch(s.pos, init, x, a, b, hint))
+}
+
+fn remove_arguments(t: Tail) -> () {
+    match t.kind.get() {
+        JumpJoin(_, args) => args.truncate(0),
+        BranchJoin(_, yes, no, _) => {
+            remove_arguments(yes);
+            remove_arguments(no)
+        },
+    }
+}
+
+fn commute_cases(xs: Block, i: isize, g: Guard, uses: Uses) -> Option[Statement] {
+    let s = xs[i];
+    let If(test, yes, no, likely) = s.kind.get() else {
+        return None
+    };
+    let d = dispatch(g, 0);
+    let a = dispatch_arm(d, yes)?;
+    let b = dispatch_arm(d, no)?;
+    // Moving a test into entirely dynamic arms just adds branches.
+    if !d.known.get() {
+        return None
+    }
+    let entry = tail_branch(s.pos, Vec::new(), test, a, b, likely);
+    // If every occurrence is an incoming definition or the test itself,
+    // the discriminant can disappear entirely. An optional zero/literal
+    // seed before the first if is also dead when both arms define it.
+    let mut refs = d.stores.get() + 1;
+    if i > 0 && seed(xs[i - 1], g.local) {
+        refs += 1;
+    }
+    if count(uses, g.local) == refs {
+        for point in d.points {
+            point.params.truncate(0);
+        }
+        remove_arguments(entry);
+        if refs > d.stores.get() + 1 {
+            xs[i - 1] = empty_stmt(xs[i - 1]);
+        }
+    }
+    Some(Join(entry, d.points))
+}
+
+// Push a test of a search result to the two exits of the loop.
+// The recursive join carries the induction variable. A successful
+// predicate jumps straight to the match consumer, exhaustion to the
+// other. Require a private flag, a single unlabelled break and an
+// otherwise complete traversal so there is no third exit to redirect.
+
+fn search_join(xs: Block, i: isize, g: Guard, uses: Uses) -> Option[Statement] {
+    if !is_boolean(name_type(g.local)) || count(uses, g.local) != 3 {
+        return None
+    }
+    let s = xs[i];
+    let Loop(_, Some(test), body, post) = s.kind.get() else {
+        return None
+    };
+    if body.is_empty() {
+        return None
+    }
+    let check = body[body.len() - 1];
+    let If(predicate, hit, miss, hint) = check.kind.get() else {
+        return None
+    };
+    if hit.len() != 2 || !miss.is_empty() || !hit[0].init.is_empty() || !hit[1].init.is_empty() {
+        return None
+    }
+    let (flag, value) = stored(hit[0])?;
+    let Literal(c) = value.kind.get() else {
+        return None
+    };
+    let Jump(op, label) = hit[1].kind.get() else {
+        return None
+    };
+    if !same_name(flag, g.local) || !value.init.is_empty() || !bool_value(c)
+        || op_name(op) != "BREAK"
+        || !ffi::is_nil(label) {
+        return None
+    }
+    let mut start = i;
+    while start > 0 && i - start < 4 {
+        start -= 1;
+        if false_seed(xs[start], flag) {
+            break
+        }
+    }
+    if !false_seed(xs[start], flag) {
+        return None
+    }
+    let t = traversal(xs, start + 1)?;
+    if t.at != i || !is_slice(t.source.ty) || read_local(t.source).is_none() {
+        return None
+    }
+    let Binary(_, index, _) = test.kind.get() else {
+        return None
+    };
+    let iv = read_local(index)?;
+    if !local_variable(iv) || !can_ssa(index.ty) {
+        return None
+    }
+    // traversal has already checked the increment and the absence of
+    // any other operations in the post statement.
+    let step = match post[0].kind.get() {
+        Block(stmts) => stmts[0],
+        _ => post[0],
+    };
+    let (_, incremented) = stored(step)?;
+    let params: Vec[Place] = Vec::new();
+    params.push(named_param(iv));
+    let args: Vec[Expr] = Vec::new();
+    args.push(index);
+    let entry = tail_jump(s.pos, Vec::new(), 0, args);
+    let again: Vec[Expr] = Vec::new();
+    again.push(incremented);
+    let found = tail_jump(hit[1].pos, Vec::new(), 1, Vec::new());
+    let repeat = tail_jump(step.pos, Vec::new(), 0, again);
+    let exhausted = tail_jump(s.pos, Vec::new(), 2, Vec::new());
+    let prefix: Block = Vec::new();
+    for j in 0..body.len() - 1 {
+        prefix.push(body[j]);
+    }
+    // walk can put a call supplying the predicate in the if initializer.
+    // It must run after binding the range value and on each probe only.
+    for stmt in check.init {
+        match stmt.kind.get() {
+            Store(_, _, _) | Declare(_) | Eval(_) => prefix.push(stmt),
+            _ => return None,
+        }
+    }
+    let probe = tail_branch(check.pos, prefix, predicate, found, repeat, hint);
+    let head = tail_branch(s.pos, Vec::new(), test, probe, exhausted, 1);
+    let points: Vec[JoinPoint] = Vec::new();
+    points.push(JoinPoint { params, body: Vec::new(), next: Some(head) });
+    if test_result(g, c)? {
+        points.push(exit_point(g.yes, None));
+        points.push(exit_point(g.no, None));
+    } else {
+        points.push(exit_point(g.no, None));
+        points.push(exit_point(g.yes, None));
+    }
+    xs[start] = empty_stmt(xs[start]);
+    Some(Join(entry, points))
+}
+
+// jfloat / jfloatrec. Only exits receive the new context. In particular
+// a recursive jump must still go to the loop head, without evaluating
+// the consumer on each iteration. Newly appended targets share the same
+// lexical numbering. Validate every exit before changing any of them.
+
+fn push_guard(points: Vec[JoinPoint], first: isize, g: Guard, uses: Uses) -> bool {
+    let d = dispatch(g, points.len());
+    let exits: Vec[(isize, Tail)] = Vec::new();
+    for i in first..points.len() {
+        if points[i].next.is_some() {
+            continue
+        }
+        let Some(t) = dispatch_arm(d, points[i].body) else {
+            return false
+        };
+        exits.push((i, t));
+    }
+    if !d.known.get() {
+        return false
+    }
+    let unused = count(uses, g.local) == d.stores.get() + 1;
+    for pair in exits {
+        let (i, t) = pair;
+        if unused {
+            remove_arguments(t);
+        }
+        points[i] = JoinPoint { params: points[i].params, body: Vec::new(), next: Some(t) };
+    }
+    for p in d.points {
+        if unused {
+            p.params.truncate(0);
+        }
+        points.push(p);
+    }
+    true
+}
+
+// Only collect blocks with a potential producer/test pair. Delay the
+// whole-function use count until local simplification has finished.
+
+fn join_candidate(xs: Block) -> bool {
+    for j in 1..xs.len() {
+        match xs[j - 1].kind.get() {
+            If(_, yes, no, _) if !yes.is_empty() && !no.is_empty() => (),
+            Loop(_, Some(_), _, _) => (),
+            _ => continue,
+        }
+        if join_guard(xs[j]).is_some() {
+            return true
+        }
+    }
+    false
+}
+
+fn form_joins(f: Function, blocks: Vec[Block]) -> () {
+    if blocks.is_empty() {
+        return ()
+    }
+    // A Go label can introduce an edge across a prospective join scope.
+    let Some(uses) = name_uses(f.body) else {
+        return ()
+    };
+    for xs in blocks {
+        let mut changed = false;
+        let mut j = 1;
+        while j < xs.len() {
+            let i = j - 1;
+            let Some(g) = join_guard(xs[j]) else {
+                j += 1;
+                continue
+            };
+            let replacement = match xs[i].kind.get() {
+                If(_, _, _, _) => commute_cases(xs, i, g, uses),
+                Loop(_, _, _, _) => search_join(xs, i, g, uses),
+                _ => None,
+            };
+            let Some(Join(entry, points)) = replacement else {
+                j += 1;
+                continue
+            };
+            xs[j] = empty_stmt(xs[j]);
+            changed = true;
+            j += 1;
+            let mut first = 0;
+            while j < xs.len() {
+                let Some(next) = join_guard(xs[j]) else {
+                    break
+                };
+                let offset = points.len();
+                if !push_guard(points, first, next, uses) {
+                    break
+                }
+                first = offset;
+                xs[j] = empty_stmt(xs[j]);
+                j += 1;
+            }
+            xs[i].kind.set(Join(entry, points));
+        }
+        if changed {
+            compact(xs);
+        }
+    }
+}
+
+fn false_seed(s: Stmt, n: Name) -> bool {
+    if !seed(s, n) {
+        return false
+    }
+    if let Some((_, x)) = stored(s) {
+        let Literal(c) = x.kind.get() else {
+            return false
+        };
+        return !bool_value(c)
+    }
+    true
+}

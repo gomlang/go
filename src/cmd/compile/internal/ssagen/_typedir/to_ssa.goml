@@ -1,0 +1,456 @@
+package main;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssagen", "TypedBuilder")]
+extern type Builder;
+
+#[go_type("cmd/compile/internal/ssa", "Value")]
+extern type SSAValue;
+
+#[go_type("cmd/compile/internal/ssa", "Block")]
+extern type SSABlock;
+
+type Backend = ffi::Ptr[Builder];
+
+type Value = ffi::Ptr[SSAValue];
+
+type Target = ffi::Ptr[SSABlock];
+
+#[go_method("Push")]
+extern fn push(b: Backend, pos: Pos) -> ();
+
+#[go_method("Pop")]
+extern fn pop(b: Backend) -> ();
+
+#[go_method("Live")]
+extern fn live(b: Backend) -> bool;
+
+#[go_method("NewBlock")]
+extern fn new_block(b: Backend) -> Target;
+
+#[go_method("Start")]
+extern fn start(b: Backend, target: Target) -> ();
+
+#[go_method("Jump")]
+extern fn jump(b: Backend, target: Target) -> ();
+
+#[go_method("Branch")]
+extern fn branch(b: Backend, cond: Value, yes: Target, no: Target, likely: i8) -> ();
+
+#[go_type("cmd/compile/internal/ssagen", "BranchTargets")]
+extern type Targets;
+
+#[go_method("Enter")]
+extern fn enter(b: Backend, label: Label, done: Target, step: Target) -> Targets;
+
+#[go_method("Leave")]
+extern fn leave(b: Backend, previous: Targets) -> ();
+
+#[go_method("EndCases")]
+extern fn end_cases(b: Backend) -> ();
+
+#[go_method("LoopPos")]
+extern fn loop_pos(b: Backend, body: Target, pos: Pos) -> ();
+
+#[go_method("Declare")]
+extern fn declare(b: Backend, name: Name) -> ();
+
+#[go_method("Mark")]
+extern fn mark(b: Backend, label: Label) -> ();
+
+#[go_method("JumpTo")]
+extern fn jump_to(b: Backend, operator: Op, label: Label) -> ();
+
+#[go_method("Backedge")]
+extern fn backedge(b: Backend, head: Target) -> ();
+
+#[go_method("Return")]
+extern fn emit_return(b: Backend) -> ();
+
+#[go_method("CheckNil")]
+extern fn check_nil(b: Backend, value: Value) -> ();
+
+#[go_method("Zero")]
+extern fn zero(b: Backend, t: Ty) -> Value;
+
+#[go_method("Read")]
+extern fn read(b: Backend, n: Name, t: Ty) -> Value;
+
+#[go_method("SplitCount")]
+extern fn split_count(b: Backend, x: Value, sep: Constant) -> Value;
+
+#[go_method("SplitField")]
+extern fn split_field(b: Backend, x: Value, sep: Constant, second: bool) -> Value;
+
+#[go_method("IndexByte")]
+extern fn index_byte(b: Backend, x: Value, sep: Constant) -> Value;
+
+#[go_method("Literal")]
+extern fn emit_literal(b: Backend, t: Ty, value: Constant) -> Value;
+
+#[go_method("Unary")]
+extern fn unary(b: Backend, operator: Op, t: Ty, input: Ty, x: Value) -> Value;
+
+#[go_method("Builtin")]
+extern fn builtin(b: Backend, n: ValueID, operator: Op, result: Ty, input: Ty, x: Value) -> Value;
+
+#[go_method("Binary")]
+extern fn binary(b: Backend, operator: Op, t: Ty, input: Ty, x: Value, y: Value) -> Value;
+
+#[go_method("SetTemp")]
+extern fn set_temp(b: Backend, key: ValueID, value: Value) -> ();
+
+#[go_method("Temp")]
+extern fn temp(b: Backend, key: ValueID, ty: Ty) -> Value;
+
+fn to_ssa(b: Backend, block: Block) -> () {
+    for stmt in block {
+        push(b, stmt.pos);
+        if live(b) || is_label(stmt.kind.get()) {
+            to_ssa(b, stmt.init);
+            if live(b) || is_label(stmt.kind.get()) {
+                emit_stmt(b, stmt.pos, stmt.kind.get());
+            }
+        }
+        pop(b);
+    }
+}
+
+fn emit_stmt(b: Backend, pos: Pos, kind: Statement) -> () {
+    match kind {
+        Block(body) => to_ssa(b, body),
+        Nop => (),
+        Eval(x) => {
+            let _ = emit_expr(b, x);
+        },
+        Invoke(c) => emit_invoke(b, c),
+        TailCall(c) => tail_call(b, prepare_call(b, c, None)),
+        Spawn(c) => spawn(b, prepare_call(b, c, None)),
+        Defer(c, stack, token) => defer_call(
+            b,
+            prepare_call(b, c, token),
+            pos,
+            stack,
+            token.is_some(),
+        ),
+        InlineMark(index) => inline_mark(b, index),
+        JumpTable(index, values, targets) => emit_table(
+            b,
+            pos,
+            values,
+            targets,
+            ffi::func_from_closure(|| emit_expr(b, index)),
+        ),
+        InterfaceSwitch(t, h, index, itab, d) => emit_switch(
+            b,
+            emit_expr(b, t),
+            emit_expr(b, h),
+            index,
+            itab,
+            d,
+        ),
+        Declare(name) => declare(b, name),
+        Mark(label) => mark(b, label),
+        Jump(operator, label) => jump_to(b, operator, label),
+        Breakable(label, body) => {
+            let done = new_block(b);
+            let previous = enter(b, label, done, ffi::null());
+            to_ssa(b, body);
+            leave(b, previous);
+            end_cases(b);
+            start(b, done)
+        },
+        Store(p, rhs, flags) => emit_store(b, pos, p, rhs, flags),
+        Pair(x, y, source) => emit_pair(b, x, y, source),
+        CheckNil(expr) => check_nil(b, emit_expr(b, expr)),
+        Return(results) => {
+            to_ssa(b, results);
+            if live(b) {
+                emit_return(b);
+            }
+        },
+        Join(entry, points) => emit_join(b, entry, points),
+        If(cond, yes, no, likely) => {
+            let done = new_block(b);
+            let then_target = if yes.is_empty() {
+                done
+            } else {
+                new_block(b)
+            };
+            let else_target = if no.is_empty() {
+                done
+            } else {
+                new_block(b)
+            };
+            emit_cond(b, cond, then_target, else_target, likely);
+            if !yes.is_empty() {
+                start(b, then_target);
+                to_ssa(b, yes);
+                jump(b, done);
+            }
+            if !no.is_empty() {
+                start(b, else_target);
+                to_ssa(b, no);
+                jump(b, done);
+            }
+            start(b, done)
+        },
+        Loop(label, cond, body, post) => {
+            let head = new_block(b);
+            let entry = new_block(b);
+            let step = new_block(b);
+            let done = new_block(b);
+            loop_pos(b, entry, pos);
+            jump(b, head);
+            start(b, head);
+            match cond {
+                Some(test) => emit_cond(b, test, entry, done, 1),
+                None => jump(b, entry),
+            }
+            let previous = enter(b, label, done, step);
+            start(b, entry);
+            to_ssa(b, body);
+            leave(b, previous);
+            jump(b, step);
+            start(b, step);
+            to_ssa(b, post);
+            backedge(b, head);
+            start(b, done)
+        },
+    }
+}
+
+// A folded guard in an initializer can now panic unconditionally.
+// An enclosing expression still needs an SSA value. Finish building it
+// in a block with no incoming edges, just like the join of two exits.
+
+fn emit_expr_init(b: Backend, init: Block) -> () {
+    if !init.is_empty() {
+        to_ssa(b, init);
+        if !live(b) {
+            start(b, new_block(b));
+        }
+    }
+}
+
+fn emit_cond(b: Backend, expr: Expr, yes: Target, no: Target, likely: i8) -> () {
+    match expr.kind.get() {
+        Logical(_, and, x, y) => {
+            let mid = new_block(b);
+            emit_expr_init(b, expr.init);
+            if and {
+                emit_cond(
+                    b,
+                    x,
+                    mid,
+                    no,
+                    if likely > 0 {
+                        likely
+                    } else {
+                        0
+                    },
+                );
+            } else {
+                emit_cond(
+                    b,
+                    x,
+                    yes,
+                    mid,
+                    if likely < 0 {
+                        likely
+                    } else {
+                        0
+                    },
+                );
+            }
+            start(b, mid);
+            emit_cond(b, y, yes, no, likely)
+        },
+        Unary(operator, x) if op_name(operator) == "NOT" => {
+            emit_expr_init(b, expr.init);
+            emit_cond(b, x, no, yes, -likely)
+        },
+        Convert(c) if c.nop => {
+            emit_expr_init(b, expr.init);
+            emit_cond(b, c.value, yes, no, likely)
+        },
+        _ => branch(b, emit_expr(b, expr), yes, no, likely),
+    }
+}
+
+fn emit_expr(b: Backend, expr: Expr) -> Value {
+    emit_checked(b, expr, true)
+}
+
+fn emit_checked(b: Backend, expr: Expr, check: bool) -> Value {
+    if expr.unique {
+        push(b, expr.pos);
+    }
+    emit_expr_init(b, expr.init);
+    let result = match expr.kind.get() {
+        Zero => zero(b, expr.ty),
+        Nil => nil_value(b, expr.ty),
+        Load(p) => emit_load(b, p),
+        Address(x) => emit_address(b, x),
+        Apply(c) => emit_call(b, c, false),
+        Literal(value) => emit_literal(b, expr.ty, value),
+        Unary(operator, x) => unary(b, operator, expr.ty, x.ty, emit_expr(b, x)),
+        Length(n, operator, x) => builtin(b, n, operator, expr.ty, x.ty, emit_expr(b, x)),
+        Binary(operator, x, y) => {
+            let left = emit_expr(b, x);
+            let right = emit_expr(b, y);
+            binary(b, operator, expr.ty, x.ty, left, right)
+        },
+        Convert(c) => convert(
+            b,
+            c.key,
+            expr.pos,
+            c.value.ty,
+            expr.ty,
+            emit_expr(b, c.value),
+            c.nop,
+            check,
+            ffi::func_from_closure(|| emit_optional(b, c.elem_type)),
+        ),
+        Logical(key, and, x, y) => {
+            let left = emit_expr(b, x);
+            set_temp(b, key, left);
+            let right = new_block(b);
+            let done = new_block(b);
+            if and {
+                branch(b, left, right, done, 0);
+            } else {
+                branch(b, left, done, right, 0);
+            }
+            start(b, right);
+            set_temp(b, key, emit_expr(b, y));
+            jump(b, done);
+            start(b, done);
+            temp(b, key, expr.ty)
+        },
+        Assert(a) => {
+            let (v, _) = emit_assert(b, a, false);
+            v
+        },
+        SliceOf(x, i, j, k, safe, delayed) => emit_slice(b, expr.ty, x, i, j, k, safe, delayed),
+        SliceHeader(p, l, c) => slice_header(
+            b,
+            expr.ty,
+            emit_expr(b, p),
+            emit_expr(b, l),
+            emit_expr(b, c),
+        ),
+        StringHeader(p, l) => string_header(b, expr.ty, emit_expr(b, p), emit_expr(b, l)),
+        SlicePointer(x, safe) => slice_pointer(b, expr.ty, emit_expr(b, x), is_slice(x.ty), safe),
+        SliceToArrayPointer(x) => array_pointer(b, expr.ty, emit_expr(b, x)),
+        SplitCount(x, sep) => split_count(b, emit_expr(b, x), sep),
+        SplitField(x, sep, second) => split_field(b, emit_expr(b, x), sep, second),
+        IndexByte(x, sep) => index_byte(b, emit_expr(b, x), sep),
+        TempString(x) => temp_string(b, expr.ty, emit_expr(b, x)),
+        TempBytes(x, non_nil) => temp_bytes(b, expr.ty, emit_expr(b, x), non_nil),
+        Append(a) => emit_append(b, a, false),
+        MoveToHeap(storage, preserve, x, t) => move_slice(
+            b,
+            storage,
+            preserve,
+            emit_expr(b, x),
+            ffi::func_from_closure(|| emit_optional(b, t)),
+        ),
+        MinMax(operator, args) => min_max(b, operator, expr.ty, args.len(), arg_emitter(b, args)),
+        Itab(x) => itab_of(b, expr.ty, emit_expr(b, x)),
+        InterfaceData(x) => interface_data(b, expr.ty, emit_expr(b, x)),
+        MakeInterface(tab, data) => make_interface(
+            b,
+            expr.ty,
+            emit_expr(b, tab),
+            emit_expr(b, data),
+        ),
+        New(t) => new_object(b, expr.ty, emit_optional(b, t)),
+        UnsafeAdd(p, n) => unsafe_add(b, expr.ty, emit_expr(b, p), emit_expr(b, n)),
+        CodePointer(n) => code_pointer(b, expr.ty, n),
+        GetG => get_g(b, expr.ty),
+        CallerSP => caller_sp(b, expr.ty),
+    };
+    if expr.unique {
+        pop(b);
+    }
+    result
+}
+
+fn emit_function(b: Backend, f: Function, out: Output) -> () {
+    verify(f);
+    if !ffi::is_nil(out) {
+        dump(out, f);
+    }
+    to_ssa(b, f.body)
+}
+
+// Allocate all blocks before emitting edges so a tail can jump back to
+// its own point. The ordinary named-variable SSA builder inserts phis.
+
+fn emit_join(b: Backend, entry: Tail, points: Vec[JoinPoint]) -> () {
+    let targets: Vec[Target] = Vec::with_capacity(points.len());
+    for _ in points {
+        targets.push(new_block(b));
+    }
+    let done = new_block(b);
+    emit_tail(b, entry, points, targets);
+    for i in 0..points.len() {
+        let point = points[i];
+        start(b, targets[i]);
+        to_ssa(b, point.body);
+        match point.next {
+            Some(t) => emit_tail(b, t, points, targets),
+            None => jump(b, done),
+        }
+    }
+    start(b, done)
+}
+
+// A parameterless jump with no prefix can be the conditional edge
+// itself. Only allocate an intermediate block for code on that edge.
+
+fn join_edge(b: Backend, t: Tail, targets: Vec[Target]) -> (Target, bool) {
+    if let JumpJoin(id, args) = t.kind.get() {
+        if t.init.is_empty() && args.is_empty() {
+            return (targets[id], false)
+        }
+    };
+    (new_block(b), true)
+}
+
+fn emit_tail(b: Backend, t: Tail, points: Vec[JoinPoint], targets: Vec[Target]) -> () {
+    push(b, t.pos);
+    to_ssa(b, t.init);
+    if live(b) {
+        match t.kind.get() {
+            JumpJoin(id, args) => {
+                // Evaluate all arguments left to right before rebinding
+                // any parameter, including on a recursive jump.
+                let values: Vec[Value] = Vec::with_capacity(args.len());
+                for arg in args {
+                    values.push(emit_expr(b, arg));
+                }
+                for i in 0..args.len() {
+                    write_place(b, points[id].params[i], values[i], write_flags(false));
+                }
+                backedge(b, targets[id])
+            },
+            BranchJoin(test, yes, no, likely) => {
+                let (a, emit_yes) = join_edge(b, yes, targets);
+                let (z, emit_no) = join_edge(b, no, targets);
+                emit_cond(b, test, a, z, likely);
+                if emit_yes {
+                    start(b, a);
+                    emit_tail(b, yes, points, targets);
+                }
+                if emit_no {
+                    start(b, z);
+                    emit_tail(b, no, points, targets);
+                }
+            },
+        }
+    }
+    pop(b)
+}

@@ -1,0 +1,287 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssa", "GoMLVectorType")]
+extern fn vector_type(t: Ty) -> bool;
+
+#[go_method("Inputs")]
+extern fn execution_inputs(run: Execution, id: isize) -> ffi::RawSlice[i64];
+
+#[go_method("Vector")]
+extern fn vector_eval(run: Execution, id: isize, args: Slice[i64]) -> ffi::RawSlice[i64];
+
+#[go_method("Invoke")]
+extern fn invoke(run: Execution, id: isize, args: Slice[i64], image: MutSlice[i64], version: isize) -> (
+    ffi::RawSlice[i64],
+    string,
+    bool,
+);
+
+#[go_method("ResultAddress")]
+extern fn result_address(run: Execution, version: isize, index: isize) -> i64;
+
+#[go_method("BoundsFailure")]
+extern fn bounds_failure(run: Execution, id: isize, index: i64, limit: i64) -> string;
+
+// Tuples and source aggregates have immutable, frame-local handles. An
+// earlier trip around a loop may still reference a previously packed value.
+// A handle never crosses the execution boundary or enters a memory image.
+
+fn pack(s: Frame, fields: Vec[i64]) -> i64 {
+    s.parts.push(fields);
+    s.parts.len().to_i64()
+}
+
+fn unpack(s: Frame, id: i64) -> Vec[i64] {
+    s.parts[id.to_isize() - 1]
+}
+
+fn slots(t: Ty) -> isize {
+    if graph_tuple(t) {
+        return 2
+    }
+    if is_results(t) {
+        return result_count(t)
+    }
+    mem_components(t)
+}
+
+fn slot_type(t: Ty, i: isize) -> Option[Ty] {
+    if !vector_type(t) {
+        if mem_array(t) {
+            return Some(element_type(t))
+        }
+        if mem_struct(t) || graph_tuple(t) || is_results(t) {
+            return Some(graph_field(t, i))
+        }
+    }
+    None
+}
+
+// Arguments, callbacks and observations use a depth-first sequence of
+// scalar bit patterns. Header words and vector bytes are leaves.
+
+fn flatten(s: Frame, t: Ty, bits: i64, out: Vec[i64]) -> () {
+    let count = slots(t);
+    if count < 0 {
+        out.push(bits);
+        return ()
+    }
+    let fields = unpack(s, bits);
+    for i in 0..count {
+        match slot_type(t, i) {
+            Some(child) => flatten(s, child, fields[i], out),
+            None => out.push(fields[i]),
+        }
+    }
+}
+
+fn inflate(s: Frame, t: Ty, flat: Vec[i64], pos: isize) -> (i64, isize) {
+    let count = slots(t);
+    if count < 0 {
+        return (narrow(t, flat[pos]), pos + 1)
+    }
+    let fields: Vec[i64] = Vec::with_capacity(count);
+    let mut at = pos;
+    for i in 0..count {
+        let (bits, end) = match slot_type(t, i) {
+            Some(child) => inflate(s, child, flat, at),
+            None => (flat[at], at + 1),
+        };
+        fields.push(bits);
+        at = end;
+    };
+    (pack(s, fields), at)
+}
+
+fn import_bits(g: Graph, s: Frame, v: RawValue, flat: Vec[i64]) -> Evaluation {
+    let (bits, end) = inflate(s, v.ty, flat, 0);
+    if end != flat.len() {
+        reject(g.owner, v.block.index, v.id.index, "wrong interpreter input width");
+    }
+    Computed(bits)
+}
+
+fn flat_operands(g: Graph, s: Frame, v: RawValue, n: isize) -> Vec[i64] {
+    let flat: Vec[i64] = Vec::with_capacity(n);
+    for i in 0..n {
+        let j = v.args[i].index;
+        flatten(s, g.values[j].ty, s.values[j], flat);
+    }
+    flat
+}
+
+fn vector_step(g: Graph, s: Frame, v: RawValue) -> Evaluation {
+    let args = flat_operands(g, s, v, v.args.len());
+    let out = vector_eval(s.run, v.id.index, args.as_slice());
+    if ffi::slice_is_nil(out) {
+        return Unsupported
+    }
+    import_bits(g, s, v, ffi::slice_to_vec_copy(out))
+}
+
+// Every call consumes a particular memory version. Publish a private copy
+// even for a panicking call so writes before the panic remain observable.
+
+fn call_step(g: Graph, s: Frame, v: RawValue) -> Evaluation {
+    let n = v.args.len() - 1;
+    let args = flat_operands(g, s, v, n);
+    let m = s.values[v.args[n].index].to_isize();
+    let image = s.images[m].copy();
+    let version = s.images.len();
+    let (out, trap, bound) = invoke(
+        s.run,
+        v.id.index,
+        args.as_slice(),
+        image.as_mut_slice(),
+        version,
+    );
+    if !bound {
+        return Unsupported
+    }
+    s.images.push(image);
+    if trap != "" {
+        return Trap(trap, version)
+    }
+    let flat = ffi::slice_to_vec_copy(out);
+    flat.push(version.to_i64());
+    import_bits(g, s, v, flat)
+}
+
+fn as_memory(s: Frame, v: RawValue) -> isize {
+    let bits = s.values[v.id.index];
+    if is_results(v.ty) || graph_tuple(v.ty) {
+        let fields = unpack(s, bits);
+        return fields[fields.len() - 1].to_isize()
+    }
+    bits.to_isize()
+}
+
+fn components(s: Frame, v: RawValue) -> Evaluation {
+    let fields: Vec[i64] = Vec::with_capacity(v.args.len());
+    for id in v.args {
+        fields.push(s.values[id.index]);
+    }
+    Computed(pack(s, fields))
+}
+
+fn project(s: Frame, v: RawValue, i: isize) -> Evaluation {
+    let fields = unpack(s, s.values[v.args[0].index]);
+    Computed(fields[i])
+}
+
+fn special_step(g: Graph, s: Frame, v: RawValue) -> Evaluation {
+    let a = v.args;
+    let op = v.opcode;
+    match op {
+        OpInitMem | OpConstNil => Computed(0),
+        OpArg | OpArgIntReg | OpArgFloatReg | OpAddr | OpLocalAddr | OpSP | OpSB | OpGetG | OpGetClosurePtr | OpGetCallerPC | OpGetCallerSP | OpHasCPUFeature | OpConstString => {
+            let raw = execution_inputs(s.run, v.id.index);
+            if ffi::slice_is_nil(raw) {
+                return Unsupported
+            }
+            import_bits(g, s, v, ffi::slice_to_vec_copy(raw))
+        },
+        // The native rewrite language uses Last for let bindings.
+        OpLast if !a.is_empty() => Computed(s.values[a[a.len() - 1].index]),
+        OpConstInterface | OpConstSlice => {
+            let fields: Vec[i64] = Vec::new();
+            for _ in 0..slots(v.ty) {
+                fields.push(0);
+            }
+            Computed(pack(s, fields))
+        },
+        OpSPanchored | OpConvert | OpVarDef | OpVarLive | OpWBend | OpAMD64VZEROUPPER => Computed(
+            s.values[a[0].index],
+        ),
+        OpKeepAlive => Computed(s.values[a[1].index]),
+        OpWB => {
+            let raw = execution_inputs(s.run, v.id.index);
+            if ffi::slice_is_nil(raw) {
+                return Unsupported
+            }
+            let fields = ffi::slice_to_vec_copy(raw);
+            fields.push(s.values[a[0].index]);
+            Computed(pack(s, fields))
+        },
+        OpInlMark => Computed(0),
+        OpAddPtr => Computed(s.values[a[0].index] + s.values[a[1].index]),
+        OpSubPtr => Computed(s.values[a[0].index] - s.values[a[1].index]),
+        OpOffPtr => Computed(s.values[a[0].index] + v.aux_int),
+        OpPtrIndex => Computed(
+            s.values[a[0].index] + s.values[a[1].index] * int_byte_size(element_type(v.ty)),
+        ),
+        OpIsNonNil => Computed(boolean_bits(s.values[a[0].index] != 0)),
+        OpEqPtr | OpNeqPtr => Computed(
+            boolean_bits((s.values[a[0].index] == s.values[a[1].index]) == (op == OpEqPtr)),
+        ),
+        OpEqInter | OpNeqInter | OpEqSlice | OpNeqSlice => {
+            let x = unpack(s, s.values[a[0].index]);
+            let y = unpack(s, s.values[a[1].index]);
+            Computed(boolean_bits((x[0] == y[0]) == (op == OpEqInter || op == OpEqSlice)))
+        },
+        OpIsInBounds | OpIsSliceInBounds | OpSpectreIndex | OpSpectreSliceIndex => {
+            let i = s.values[a[0].index];
+            let n = s.values[a[1].index];
+            let inclusive = op == OpIsSliceInBounds || op == OpSpectreSliceIndex;
+            let valid = i >= 0 && (i < n || (inclusive && i == n));
+            if op == OpSpectreIndex || op == OpSpectreSliceIndex {
+                Computed(
+                    if valid {
+                        i
+                    } else {
+                        0
+                    },
+                )
+            } else {
+                Computed(boolean_bits(valid))
+            }
+        },
+        OpPanicBounds | OpPanicExtend => {
+            let last = a.len() - 1;
+            let index = if op == OpPanicExtend {
+                (s.values[a[0].index] << 32) | (s.values[a[1].index] & 0xffffffff)
+            } else {
+                s.values[a[0].index]
+            };
+            let why = bounds_failure(s.run, v.id.index, index, s.values[a[last - 1].index]);
+            Trap(why, s.values[a[last].index].to_isize())
+        },
+        OpEmpty => Computed(mem_value(s, s.images[0], 0, v.ty, None)),
+        OpSliceMake | OpStringMake | OpComplexMake | OpIMake | OpStructMake | OpArrayMake1 | OpMakeTuple | OpMakeResult => components(
+            s,
+            v,
+        ),
+        OpSlicePtr | OpSlicePtrUnchecked | OpStringPtr | OpComplexReal | OpITab | OpSelect0 => project(
+            s,
+            v,
+            0,
+        ),
+        OpSliceLen | OpStringLen | OpComplexImag | OpIData | OpSelect1 => project(s, v, 1),
+        OpSliceCap => project(s, v, 2),
+        OpArraySelect | OpStructSelect | OpSelectN => project(s, v, v.aux_int.to_isize()),
+        OpSelectNAddr => {
+            let m = as_memory(s, g.values[a[0].index]);
+            Computed(result_address(s.run, m, v.aux_int.to_isize()))
+        },
+        OpStaticLECall | OpClosureLECall | OpInterLECall | OpTailLECall | OpStaticCall | OpClosureCall | OpInterCall | OpTailCall => call_step(
+            g,
+            s,
+            v,
+        ),
+        OpAMD64MOVQi2f | OpAMD64PCMPEQB | OpAMD64PMOVMSKB | OpAMD64PSHUFBbroadcast | OpAMD64PSHUFLW | OpAMD64PSIGNB | OpAMD64PUNPCKLBW | OpAMD64VPBROADCASTB => vector_step(
+            g,
+            s,
+            v,
+        ),
+        _ if op >= OpZeroSIMD => vector_step(g, s, v),
+        _ => match scalar_step(s, v) {
+            Unsupported => memory_step(g, s, v),
+            result => result,
+        },
+    }
+}

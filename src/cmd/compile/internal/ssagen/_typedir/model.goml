@@ -1,0 +1,244 @@
+package main;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ir", "Name")]
+extern type GoName;
+
+#[go_type("cmd/compile/internal/ssagen", "StorageInfo")]
+extern type StorageInfo;
+
+#[go_type("cmd/compile/internal/ssagen", "AppendInfo")]
+extern type AppendInfo;
+
+#[go_type("cmd/compile/internal/ir", "Op")]
+extern type Op;
+
+#[go_type("cmd/compile/internal/types", "Type")]
+extern type GoType;
+
+#[go_type("cmd/compile/internal/types", "Sym")]
+extern type Symbol;
+
+#[go_type("cmd/internal/src", "XPos")]
+extern type Pos;
+
+#[go_type("cmd/internal/obj", "LSym")]
+extern type LinkSymbol;
+
+#[go_type("go/constant", "Value")]
+extern type Constant;
+
+#[go_type("cmd/compile/internal/ssagen", "Storage")]
+extern type Storage;
+
+#[go_type("cmd/compile/internal/ssagen", "WriteFlags")]
+extern type WriteFlags;
+
+#[go_type("cmd/compile/internal/ssagen", "ValueID")]
+extern type ValueID;
+
+type Name = ffi::Ptr[GoName];
+
+type Ty = ffi::Ptr[GoType];
+
+type Label = ffi::Ptr[Symbol];
+
+type Link = ffi::Ptr[LinkSymbol];
+
+type Block = Vec[Stmt];
+
+struct Function {
+    name: Name,
+    signature: Ty,
+    locals: Slice[Name],
+    children: Vec[LocalFunction],
+    body: Block,
+}
+
+// A detached candidate for contification. Its slots are fresh in the
+// caller's ID space. The child is still compiled as an independent Go
+// function for any uses that survive optimization.
+
+struct LocalFunction {
+    code: Name,
+    params: Vec[Place],
+    captures: Vec[Place],
+    slots: ffi::RawMap[Name, Place],
+    result: Name,
+    body: Block,
+}
+
+struct Stmt {
+    pos: Pos,
+    init: Block,
+    kind: Ref[Statement],
+}
+
+enum Statement {
+    Nop,
+    Block(Block),
+    Declare(Name),
+    Eval(Expr),
+    Store(Place, Option[Expr], WriteFlags),
+    Pair(Place, Place, PairSource),
+    Mark(Label),
+    Jump(Op, Label),
+    Breakable(Label, Block),
+    If(Expr, Block, Block, i8),
+    Loop(Label, Option[Expr], Block, Block),
+    Join(Tail, Vec[JoinPoint]),
+    Return(Block),
+    CheckNil(Expr),
+    Invoke(Call),
+    TailCall(Call),
+    Spawn(Call),
+    Defer(Call, bool, Option[Expr]),
+    InlineMark(i64),
+    JumpTable(Expr, Slice[Constant], Slice[Label]),
+    InterfaceSwitch(Expr, Expr, Name, Name, Link),
+}
+
+// A join group binds its points simultaneously, numbered from zero.
+// Only a Tail can transfer control to a point. Neither a Go value nor
+// another group can capture a target. A point without a next tail exits
+// the group on fallthrough.
+
+struct JoinPoint {
+    params: Vec[Place],
+    body: Block,
+    next: Option[Tail],
+}
+
+struct Tail {
+    pos: Pos,
+    init: Block,
+    kind: Ref[Transfer],
+}
+
+enum Transfer {
+    JumpJoin(isize, Vec[Expr]),
+    BranchJoin(Expr, Tail, Tail, i8),
+}
+
+enum PairSource {
+    AssertPair(Assertion),
+    IntrinsicPair(Call),
+}
+
+struct Expr {
+    pos: Pos,
+    unique: bool,
+    ty: Ty,
+    init: Block,
+    kind: Ref[Expression],
+}
+
+enum Expression {
+    Zero,
+    Nil,
+    Load(Place),
+    Address(Expr),
+    Literal(Constant),
+    Unary(Op, Expr),
+    Length(ValueID, Op, Expr),
+    Binary(Op, Expr, Expr),
+    Convert(Conversion),
+    Logical(ValueID, bool, Expr, Expr),
+    Apply(Call),
+    Assert(Assertion),
+    SliceOf(Expr, Option[Expr], Option[Expr], Option[Expr], bool, bool),
+    SliceHeader(Expr, Expr, Expr),
+    StringHeader(Expr, Expr),
+    SlicePointer(Expr, bool),
+    SliceToArrayPointer(Expr),
+    IndexByte(Expr, Constant),
+    SplitCount(Expr, Constant),
+    SplitField(Expr, Constant, bool),
+    TempString(Expr),
+    TempBytes(Expr, bool),
+    Append(AppendArgs),
+    MoveToHeap(StorageInfo, bool, Expr, Option[Expr]),
+    MinMax(Op, Vec[Expr]),
+    Itab(Expr),
+    InterfaceData(Expr),
+    MakeInterface(Expr, Expr),
+    New(Option[Expr]),
+    UnsafeAdd(Expr, Expr),
+    CodePointer(Name),
+    GetG,
+    CallerSP,
+}
+
+struct Place {
+    pos: Pos,
+    ty: Ty,
+    storage: Storage,
+    kind: Location,
+}
+
+enum Location {
+    Local(Name),
+    Virtual(ValueID),
+    Global(Link, i64),
+    Indirect(Expr, bool),
+    Field(Expr, isize, i64),
+    PointerField(Expr, bool, i64),
+    Index(Expr, Expr, bool),
+    ResultSlot(i64),
+}
+
+struct Conversion {
+    key: ValueID,
+    value: Expr,
+    nop: bool,
+    elem_type: Option[Expr],
+    array_elem_type: Option[Expr],
+}
+
+struct Assertion {
+    pos: Pos,
+    value: Expr,
+    target: Ty,
+    kind: AssertionKind,
+}
+
+enum AssertionKind {
+    Static(Option[Expr], Link, bool),
+    Dynamic(Option[Expr], Option[Expr], Option[Expr]),
+}
+
+struct AppendArgs {
+    site: AppendInfo,
+    slice: Expr,
+    elem_type: Expr,
+    elements: Vec[Expr],
+}
+
+enum Callee {
+    Direct(Name),
+    Intrinsic(Name),
+    Closure(Expr),
+    Interface(Expr, i64, Label),
+}
+
+struct CallInfo {
+    id: ValueID,
+    pos: Pos,
+    signature: Ty,
+    result: Ty,
+    keep_alive: Slice[Name],
+}
+
+struct Call {
+    info: CallInfo,
+    callee: Callee,
+    args: Vec[Expr],
+}
+
+fn is_label(kind: Statement) -> bool {
+    match kind {
+        Mark(_) => true,
+        _ => false,
+    }
+}

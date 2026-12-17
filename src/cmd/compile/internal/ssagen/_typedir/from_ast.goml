@@ -1,0 +1,534 @@
+package main;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ir", "Node")]
+extern type Node;
+
+#[go_method("Op")]
+extern fn op(n: Node) -> Op;
+
+#[go_method("String")]
+extern fn op_name(op: Op) -> string;
+
+#[go_method("Pos")]
+extern fn position(n: Node) -> Pos;
+
+#[go_method("Type")]
+extern fn type_of(n: Node) -> Ty;
+
+#[go_method("Type")]
+extern fn name_type(n: Name) -> Ty;
+
+#[go_method("Name")]
+extern fn as_name(n: Node) -> Name;
+
+#[go_method("Val")]
+extern fn literal(n: Node) -> Constant;
+
+#[go_method("Init")]
+extern fn initializers(n: Node) -> Slice[Node];
+
+#[go_ffi("cmd/compile/internal/ir", "HasUniquePos")]
+extern fn unique_position(n: Node) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedList")]
+extern fn list(n: Node) -> Slice[Node];
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedAssignment")]
+extern fn assignment(n: Node) -> (Node, Node, WriteFlags);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedPair")]
+extern fn pair(n: Node) -> (Node, Node, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedIf")]
+extern fn if_parts(n: Node) -> (Node, Slice[Node], Slice[Node], i8);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedLoop")]
+extern fn loop_parts(n: Node) -> (Label, Node, Slice[Node], Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedDecl")]
+extern fn declaration(n: Node) -> Name;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedLabel")]
+extern fn label_of(n: Node) -> Label;
+
+#[go_ffi("cmd/compile/internal/ssagen", "CompiledCases")]
+extern fn cases(n: Node) -> (Label, Slice[Node]);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedOperand")]
+extern fn operand(n: Node) -> Node;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedOperands")]
+extern fn operands(n: Node) -> (Node, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedMissing")]
+extern fn missing(n: Node) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedCall")]
+extern fn call_parts(n: Node) -> (Ty, Node, Slice[Node], bool, bool, i64, Label);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedAsync")]
+extern fn async_parts(n: Node) -> (Node, bool, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedNumber")]
+extern fn number(n: Node) -> i64;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedTable")]
+extern fn jump_table(n: Node) -> (Node, Slice[Constant], Slice[Label]);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSwitch")]
+extern fn interface_switch(n: Node) -> (Node, Node, Name, Name, Link);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedStorage")]
+extern fn storage(n: Node) -> Storage;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedGlobal")]
+extern fn global_parts(n: Node) -> (Link, i64);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedField")]
+extern fn field_parts(n: Node) -> (Node, isize, i64);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedBounded")]
+extern fn bounded(n: Node) -> bool;
+
+#[go_type("cmd/compile/internal/ssagen", "ASTIDs")]
+extern type ASTIDs;
+
+type Frontend = ffi::Ptr[ASTIDs];
+
+#[go_ffi("cmd/compile/internal/ssagen", "NewASTIDs")]
+extern fn new_ids() -> Frontend;
+
+#[go_method("FreshValue")]
+extern fn fresh_value(ids: Frontend) -> ValueID;
+
+#[go_method("StorageInfo")]
+extern fn storage_info(ids: Frontend, n: Node) -> StorageInfo;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedConversion")]
+extern fn conversion(n: Node) -> (Node, Node, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedAssertion")]
+extern fn assertion(n: Node) -> (Node, Node, Link, bool);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedDynamicAssertion")]
+extern fn dynamic_assertion(n: Node) -> (Node, Node, Node, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSlice")]
+extern fn slicing(n: Node) -> (Node, Node, Node, Node, bool);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedHeader")]
+extern fn header(n: Node) -> (Node, Node, Node);
+
+#[go_method("AppendParts")]
+extern fn append_parts(ids: Frontend, n: Node) -> (AppendInfo, Node, Node, Slice[Node]);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedMove")]
+extern fn move_parts(n: Node) -> (bool, Node, Node);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedZero")]
+extern fn check_zero(n: Node) -> ();
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedUnsupported")]
+extern fn unsupported(n: Node, context: string) -> ();
+
+#[go_method("NonNil")]
+extern fn non_nil(n: Node) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedKeepAlive")]
+extern fn keep_alive(n: Node) -> Slice[Name];
+
+fn from_ast(name: Name, locals: Slice[Name], nodes: Slice[Node]) -> Function {
+    let ids = new_ids();
+    let body = lower_block(ids, nodes);
+    let children: Vec[LocalFunction] = Vec::new();
+    for code in local_children(name) {
+        if let Some(child) = lower_child(ids, code) {
+            children.push(child);
+        }
+    }
+    let f = Function { name, signature: name_type(name), locals, body, children };
+    verify(f);
+    f
+}
+
+fn lower_block(ids: Frontend, nodes: Slice[Node]) -> Block {
+    let block: Block = Vec::with_capacity(nodes.len());
+    for n in nodes {
+        block.push(lower_stmt(ids, n));
+    }
+    block
+}
+
+fn lower_stmt(ids: Frontend, n: Node) -> Stmt {
+    Stmt {
+        pos: position(n),
+        init: lower_block(ids, initializers(n)),
+        kind: Ref::new(lower_stmt_kind(ids, n)),
+    }
+}
+
+fn lower_stmt_kind(ids: Frontend, n: Node) -> Statement {
+    match op_name(op(n)) {
+        "BLOCK" => Block(lower_block(ids, list(n))),
+        "FALL" => Nop,
+        "RETURN" => Return(lower_block(ids, list(n))),
+        "CALLFUNC" | "CALLINTER" => Invoke(lower_call(ids, n)),
+        "TAILCALL" => TailCall(lower_call(ids, operand(n))),
+        "GO" => {
+            let (site, _, _) = async_parts(n);
+            Spawn(lower_call(ids, site))
+        },
+        "DEFER" => {
+            let (site, stack, token) = async_parts(n);
+            Defer(lower_call(ids, site), stack, optional(ids, token))
+        },
+        "DCL" => Declare(declaration(n)),
+        "LABEL" => Mark(label_of(n)),
+        "GOTO" | "BREAK" | "CONTINUE" => Jump(op(n), label_of(n)),
+        "SWITCH" | "SELECT" => {
+            let (label, body) = cases(n);
+            Breakable(label, lower_block(ids, body))
+        },
+        "JUMPTABLE" => {
+            let (index, values, targets) = jump_table(n);
+            JumpTable(lower_expr(ids, index), values, targets)
+        },
+        "INTERFACESWITCH" => {
+            let (rtype, hash, index, itab, descriptor) = interface_switch(n);
+            InterfaceSwitch(lower_expr(ids, rtype), lower_expr(ids, hash), index, itab, descriptor)
+        },
+        "INLMARK" => InlineMark(number(n)),
+        "CHECKNIL" => CheckNil(lower_expr(ids, operand(n))),
+        "AS" => {
+            let (lhs, rhs, flags) = assignment(n);
+            if missing(lhs) {
+                if missing(rhs) {
+                    Nop
+                } else {
+                    Eval(lower_expr(ids, rhs))
+                }
+            } else {
+                Store(lower_place(ids, lhs), optional(ids, rhs), flags)
+            }
+        },
+        "AS2DOTTYPE" | "AS2FUNC" => {
+            let (lhs, ok, rhs) = pair(n);
+            let source: PairSource = if op_name(op(n)) == "AS2FUNC" {
+                IntrinsicPair(lower_call(ids, rhs))
+            } else {
+                AssertPair(lower_assertion(ids, rhs))
+            };
+            Pair(lower_place(ids, lhs), lower_place(ids, ok), source)
+        },
+        "IF" => {
+            let (cond, yes, no, likely) = if_parts(n);
+            If(lower_expr(ids, cond), lower_block(ids, yes), lower_block(ids, no), likely)
+        },
+        "FOR" => {
+            let (label, test, body, post) = loop_parts(n);
+            let step: Block = Vec::new();
+            if !missing(post) {
+                step.push(lower_stmt(ids, post));
+            }
+            Loop(label, optional(ids, test), lower_block(ids, body), step)
+        },
+        _ => {
+            unsupported(n, "statement");
+            Nop
+        },
+    }
+}
+
+fn optional(ids: Frontend, n: Node) -> Option[Expr] {
+    if missing(n) {
+        None
+    } else {
+        Some(lower_expr(ids, n))
+    }
+}
+
+fn lower_list(ids: Frontend, nodes: Slice[Node]) -> Vec[Expr] {
+    let args: Vec[Expr] = Vec::with_capacity(nodes.len());
+    for arg in nodes {
+        args.push(lower_expr(ids, arg));
+    }
+    args
+}
+
+fn lower_call(ids: Frontend, n: Node) -> Call {
+    let (signature, fun, args, direct, intrinsic, offset, method) = call_parts(n);
+    let callee: Callee = if intrinsic {
+        Intrinsic(as_name(fun))
+    } else if direct {
+        Direct(as_name(fun))
+    } else if op_name(op(n)) == "CALLINTER" {
+        Interface(lower_expr(ids, fun), offset, method)
+    } else {
+        Closure(lower_expr(ids, fun))
+    };
+    let info = CallInfo {
+        id: fresh_value(ids),
+        pos: position(n),
+        signature,
+        result: type_of(n),
+        keep_alive: keep_alive(n),
+    };
+    Call { info, callee, args: lower_list(ids, args) }
+}
+
+fn lower_place(ids: Frontend, n: Node) -> Place {
+    let kind: Location = match op_name(op(n)) {
+        "NAME" => Local(as_name(n)),
+        "LINKSYMOFFSET" => {
+            let (sym, offset) = global_parts(n);
+            Global(sym, offset)
+        },
+        "DEREF" => Indirect(lower_expr(ids, operand(n)), bounded(n)),
+        "DOT" => {
+            let (base, index, offset) = field_parts(n);
+            Field(lower_expr(ids, base), index, offset)
+        },
+        "DOTPTR" => {
+            let (base, _, offset) = field_parts(n);
+            PointerField(lower_expr(ids, base), bounded(n), offset)
+        },
+        "INDEX" => {
+            let (base, index) = operands(n);
+            Index(lower_expr(ids, base), lower_expr(ids, index), bounded(n))
+        },
+        "RESULT" => ResultSlot(number(n)),
+        _ => {
+            unsupported(n, "place");
+            ResultSlot(-1)
+        },
+    };
+    Place { pos: position(n), ty: type_of(n), storage: storage(n), kind }
+}
+
+fn lower_assertion(ids: Frontend, n: Node) -> Assertion {
+    let pos = position(n);
+    let target = type_of(n);
+    match op_name(op(n)) {
+        "DOTTYPE" | "DOTTYPE2" => {
+            let (x, itab, descriptor, nil_panic) = assertion(n);
+            Assertion {
+                pos,
+                target,
+                value: lower_expr(ids, x),
+                kind: Static(optional(ids, itab), descriptor, nil_panic),
+            }
+        },
+        _ => {
+            let (x, src, rtype, itab) = dynamic_assertion(n);
+            Assertion {
+                pos,
+                target,
+                value: lower_expr(ids, x),
+                kind: Dynamic(optional(ids, src), optional(ids, rtype), optional(ids, itab)),
+            }
+        },
+    }
+}
+
+fn lower_expr(ids: Frontend, n: Node) -> Expr {
+    Expr {
+        pos: position(n),
+        unique: unique_position(n),
+        ty: type_of(n),
+        init: lower_block(ids, initializers(n)),
+        kind: Ref::new(lower_expr_kind(ids, n)),
+    }
+}
+
+fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
+    let operator = op(n);
+    match op_name(operator) {
+        "NAME" | "DOT" | "DOTPTR" | "DEREF" | "INDEX" | "RESULT" | "LINKSYMOFFSET" => Load(
+            lower_place(ids, n),
+        ),
+        "ADDR" => Address(lower_expr(ids, operand(n))),
+        "LITERAL" => Literal(literal(n)),
+        "NIL" => Nil,
+        "STRUCTLIT" | "ARRAYLIT" | "SLICELIT" => {
+            check_zero(n);
+            Zero
+        },
+        "CALLFUNC" | "CALLINTER" => Apply(lower_call(ids, n)),
+        "PLUS" | "NEG" | "NOT" | "BITNOT" | "REAL" | "IMAG" => Unary(
+            operator,
+            lower_expr(ids, operand(n)),
+        ),
+        "LEN" | "CAP" => Length(fresh_value(ids), operator, lower_expr(ids, operand(n))),
+        "CONV" | "CONVNOP" => {
+            let (value, elem, array_elem) = conversion(n);
+            Convert(
+                Conversion {
+                    key: fresh_value(ids),
+                    value: lower_expr(ids, value),
+                    nop: op_name(operator) == "CONVNOP",
+                    elem_type: optional(ids, elem),
+                    array_elem_type: optional(ids, array_elem),
+                },
+            )
+        },
+        "ANDAND" | "OROR" => {
+            let (x, y) = operands(n);
+            Logical(
+                fresh_value(ids),
+                op_name(operator) == "ANDAND",
+                lower_expr(ids, x),
+                lower_expr(ids, y),
+            )
+        },
+        "ADD" | "SUB" | "MUL" | "DIV" | "MOD" | "AND" | "OR" | "XOR" | "ANDNOT" | "LSH" | "RSH" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "COMPLEX" => {
+            let (x, y) = operands(n);
+            Binary(operator, lower_expr(ids, x), lower_expr(ids, y))
+        },
+        "DOTTYPE" | "DYNAMICDOTTYPE" => Assert(lower_assertion(ids, n)),
+        "MAKEFACE" => {
+            let (tab, data) = operands(n);
+            MakeInterface(lower_expr(ids, tab), lower_expr(ids, data))
+        },
+        "ITAB" => Itab(lower_expr(ids, operand(n))),
+        "IDATA" => InterfaceData(lower_expr(ids, operand(n))),
+        "SLICE" | "SLICEARR" | "SLICE3" | "SLICE3ARR" | "SLICESTR" => {
+            let (base, low, high, max, check) = slicing(n);
+            SliceOf(
+                lower_expr(ids, base),
+                optional(ids, low),
+                optional(ids, high),
+                optional(ids, max),
+                bounded(n),
+                check,
+            )
+        },
+        "SLICEHEADER" => {
+            let (p, len, cap) = header(n);
+            SliceHeader(lower_expr(ids, p), lower_expr(ids, len), lower_expr(ids, cap))
+        },
+        "STRINGHEADER" => {
+            let (p, len, _) = header(n);
+            StringHeader(lower_expr(ids, p), lower_expr(ids, len))
+        },
+        "SPTR" => SlicePointer(lower_expr(ids, operand(n)), bounded(n)),
+        "SLICE2ARRPTR" => SliceToArrayPointer(lower_expr(ids, operand(n))),
+        "BYTES2STRTMP" => TempString(lower_expr(ids, operand(n))),
+        "STR2BYTESTMP" => TempBytes(lower_expr(ids, operand(n)), non_nil(n)),
+        "APPEND" => {
+            let (site, slice, elem_type, args) = append_parts(ids, n);
+            Append(
+                AppendArgs {
+                    site,
+                    slice: lower_expr(ids, slice),
+                    elem_type: lower_expr(ids, elem_type),
+                    elements: lower_list(ids, args),
+                },
+            )
+        },
+        "MOVE2HEAP" => {
+            let (preserve, slice, rtype) = move_parts(n);
+            MoveToHeap(storage_info(ids, n), preserve, lower_expr(ids, slice), optional(ids, rtype))
+        },
+        "MIN" | "MAX" => MinMax(operator, lower_list(ids, list(n))),
+        "NEW" => New(optional(ids, operand(n))),
+        "UNSAFEADD" => {
+            let (p, len) = operands(n);
+            UnsafeAdd(lower_expr(ids, p), lower_expr(ids, len))
+        },
+        "CFUNC" => CodePointer(as_name(operand(n))),
+        "GETG" => GetG,
+        "GETCALLERSP" => CallerSP,
+        _ => {
+            unsupported(n, "expression");
+            Zero
+        },
+    }
+}
+
+fn main() {
+    optimize_object(ffi::null());
+    let f = from_ast(
+        ffi::null(),
+        ffi::slice_trusted_readonly(ffi::slice_nil()),
+        ffi::slice_trusted_readonly(ffi::slice_nil()),
+    );
+    simplify(f);
+    emit_function(ffi::null(), f, ffi::null())
+}
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedChildren")]
+extern fn local_children(owner: Name) -> Slice[Name];
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedChildBody")]
+extern fn child_body(code: Name) -> (Slice[Name], Slice[Name], Slice[Node]);
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedScalarLocal")]
+extern fn scalar_local(n: Name) -> bool;
+
+#[go_method("Byval")]
+extern fn captured_by_value(n: Name) -> bool;
+
+fn scalar_type(t: Ty) -> bool {
+    is_integer(t) || is_boolean(t)
+}
+
+fn virtual_local(ids: Frontend, n: Name) -> Place {
+    Place {
+        pos: name_position(n),
+        ty: name_type(n),
+        storage: empty_storage(),
+        kind: Virtual(fresh_value(ids)),
+    }
+}
+
+// Child parameters, locals and by-value captures cannot use their Go
+// names in the parent frame. Give each a slot in the parent's namespace.
+
+fn lower_child(ids: Frontend, code: Name) -> Option[LocalFunction] {
+    let (locals, free, nodes) = child_body(code);
+    let arity = num_params(name_type(code));
+    if locals.len() <= arity || nodes.len() == 0 {
+        return None
+    }
+    for n in free {
+        if !captured_by_value(n) || !scalar_type(name_type(n)) {
+            return None
+        }
+    }
+    for n in locals {
+        if !scalar_local(n) || !scalar_type(name_type(n)) {
+            return None
+        }
+    }
+    let slots: ffi::RawMap[Name, Place] = ffi::map_new();
+    let params: Vec[Place] = Vec::new();
+    let captures: Vec[Place] = Vec::new();
+    for n in free {
+        let slot = virtual_local(ids, n);
+        ffi::map_set(slots, n, slot);
+        captures.push(slot);
+    }
+    // Dcl is ordered as parameters, result, then local variables.
+    for i in 0..locals.len() {
+        if i == arity {
+            continue
+        }
+        let slot = virtual_local(ids, locals[i]);
+        ffi::map_set(slots, locals[i], slot);
+        if i < arity {
+            params.push(slot);
+        }
+    }
+    Some(
+        LocalFunction {
+            code,
+            params,
+            captures,
+            slots,
+            result: locals[arity],
+            body: lower_block(ids, nodes),
+        },
+    )
+}

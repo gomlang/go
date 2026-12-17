@@ -1,0 +1,164 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+package ir;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssa", "GoMLHost")]
+pub extern type GoHost;
+
+pub type Host = ffi::Ptr[GoHost];
+
+#[go_type("cmd/compile/internal/types", "Type")]
+extern type GoType;
+
+type Ty = ffi::Ptr[GoType];
+
+#[go_type("cmd/internal/src", "XPos")]
+extern type Pos;
+
+#[go_type("cmd/compile/internal/ssa", "Aux")]
+extern type Aux;
+
+#[go_type("cmd/compile/internal/ssa", "Location")]
+extern type Home;
+
+struct ValueId {
+    index: isize,
+}
+
+struct BlockId {
+    index: isize,
+}
+
+struct MemoryId {
+    value: ValueId,
+}
+
+// Edge points to the inverse slot on the other block. EdgeId always
+// identifies the destination's predecessor slot, including parallel edges.
+
+struct Edge {
+    block: BlockId,
+    slot: isize,
+}
+
+pub struct EdgeId {
+    block: BlockId,
+    slot: isize,
+}
+
+struct RawValue {
+    live: bool,
+    id: ValueId,
+    block: BlockId,
+    opcode: isize,
+    ty: Ty,
+    aux: Aux,
+    aux_int: i64,
+    pos: Pos,
+    args: Vec[ValueId],
+    uses: isize,
+    memory: bool,
+    phi: bool,
+    wasm_stack: bool,
+    home: Home,
+}
+
+struct BasicBlock {
+    live: bool,
+    id: BlockId,
+    kind: isize,
+    pos: Pos,
+    aux: Aux,
+    aux_int: i64,
+    likely: isize,
+    flags_live: bool,
+    hotness: isize,
+    features: u32,
+    preds: Vec[Edge],
+    succs: Vec[Edge],
+    controls: Vec[ValueId],
+    values: Vec[ValueId],
+}
+
+// The arenas are indexed by SSA IDs, not by layout order. They can have
+// holes. Pass-local handles are valid only in the generation that issued them.
+
+struct Graph {
+    owner: Host,
+    generation: isize,
+    entry: BlockId,
+    order: Vec[BlockId],
+    blocks: Vec[BasicBlock],
+    values: Vec[RawValue],
+}
+
+// Each phase has its own constructor, private to this package. Only
+// register allocation and the final layout carry physical locations.
+
+pub struct GenericFunction {
+    graph: Graph,
+    instructions: Vec[Option[GenericInstruction]],
+}
+
+pub struct CallsExpandedFunction {
+    graph: Graph,
+    instructions: Vec[Option[ExpandedInstruction]],
+}
+
+pub struct ExpandedFunction {
+    graph: Graph,
+    instructions: Vec[Option[ExpandedInstruction]],
+}
+
+pub struct BarrieredFunction {
+    graph: Graph,
+    instructions: Vec[Option[MixedInstruction]],
+}
+
+pub struct LoweringFunction {
+    graph: Graph,
+    instructions: Vec[Option[MixedInstruction]],
+}
+
+pub struct LoweredFunction {
+    graph: Graph,
+    instructions: Vec[Option[LoweredInstruction]],
+}
+
+pub struct PreparedFunction {
+    graph: Graph,
+    instructions: Vec[Option[LoweredInstruction]],
+}
+
+pub struct LaidOutFunction {
+    graph: Graph,
+    instructions: Vec[Option[LoweredInstruction]],
+}
+
+pub struct ScheduledFunction {
+    graph: Graph,
+    instructions: Vec[Option[LoweredInstruction]],
+}
+
+pub struct FlaggedFunction {
+    graph: Graph,
+    instructions: Vec[Option[LoweredInstruction]],
+}
+
+pub struct AllocatedFunction {
+    graph: Graph,
+    instructions: Vec[Option[AllocatedInstruction]],
+    allocation: Allocation,
+}
+
+pub struct FinalFunction {
+    graph: Graph,
+    instructions: Vec[Option[AllocatedInstruction]],
+    allocation: Allocation,
+}
+
+#[go_method("Reject")]
+extern fn reject(h: Host, block: isize, value: isize, rule: string) -> ();

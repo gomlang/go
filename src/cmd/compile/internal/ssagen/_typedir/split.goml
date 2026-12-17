@@ -1,0 +1,370 @@
+package main;
+
+use std::ffi;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSplitName")]
+extern fn split_name(n: Name) -> string;
+
+#[go_method("InlFormal")]
+extern fn inline_formal(n: Name) -> bool;
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedSameLabel")]
+extern fn same_label(a: Label, b: Label) -> bool;
+
+fn expr_like(e: Expr, kind: Expression) -> Expr {
+    Expr { pos: e.pos, unique: false, ty: e.ty, init: Vec::new(), kind: Ref::new(kind) }
+}
+
+fn put(p: Place, e: Expr) -> Stmt {
+    Stmt { pos: e.pos, init: Vec::new(), kind: Ref::new(Store(p, Some(e), write_flags(false))) }
+}
+
+struct SplitSource {
+    at: isize,
+    rest: Place,
+    input: Expr,
+    sep: Constant,
+}
+
+// The order pass saves a call result, then copies it to the range
+// snapshot. Inlining adds a private result, a jump and its return label.
+// Keep the argument evaluation and the inline mark at their original sites.
+
+fn split_source(xs: Block, end: isize, result: Name) -> Option[SplitSource] {
+    if end < 1 || !local_variable(result) {
+        return None
+    }
+    let mut at = end - 1;
+    let mut source = result;
+    let mut inlined = false;
+    if let Mark(label) = xs[at].kind.get() {
+        if end < 7 || !xs[at].init.is_empty() || !xs[at - 1].init.is_empty()
+            || !xs[at - 2].init.is_empty() {
+            return None
+        }
+        let Jump(op, target) = xs[at - 1].kind.get() else {
+            return None
+        };
+        let Block(copy) = xs[at - 2].kind.get() else {
+            return None
+        };
+        if !same_label(label, target) || op_name(op) != "GOTO" || copy.len() != 1
+            || !copy[0].init.is_empty() {
+            return None
+        }
+        let (out, x) = stored(copy[0])?;
+        if !same_name(out, result) || !inline_formal(out) || !local_variable(out) {
+            return None
+        }
+        source = read_local(x)?;
+        at -= 3;
+        inlined = true;
+    }
+    let (tmp, e) = stored(xs[at])?;
+    let Apply(c) = e.kind.get() else {
+        return None
+    };
+    let Direct(f) = c.callee else {
+        return None
+    };
+    if !same_name(tmp, source) || !auto_temp(tmp) || !e.init.is_empty()
+        || c.info.keep_alive.len() != 0 {
+        return None
+    }
+    let sep = if inlined {
+        if split_name(f) != "genSplit" || c.args.len() != 4 || !literal_is(c.args[2], 0)
+            || !literal_is(c.args[3], -1) {
+            return None
+        }
+        let Declare(ret) = xs[at - 1].kind.get() else {
+            return None
+        };
+        let InlineMark(_) = xs[at - 2].kind.get() else {
+            return None
+        };
+        let Block(args) = xs[at - 3].kind.get() else {
+            return None
+        };
+        if !same_name(ret, result) || args.len() != 2 || !xs[at].init.is_empty()
+            || !xs[at - 1].init.is_empty()
+            || !xs[at - 2].init.is_empty() {
+            return None
+        }
+        let (name, arg) = stored(args[1])?;
+        if !reads(c.args[1], name) || !inline_formal(name) || !local_variable(name) {
+            return None
+        }
+        arg
+    } else {
+        if split_name(f) != "Split" || c.args.len() != 2 {
+            return None
+        }
+        c.args[1]
+    };
+    let Literal(delim) = sep.kind.get() else {
+        return None
+    };
+    if !sep.init.is_empty() || !is_string(sep.ty) || string_value(delim).byte_len() != 1
+        || !is_string(c.args[0].ty) {
+        return None
+    }
+    let input = c.args[0];
+    let rest = Place {
+        pos: e.pos,
+        ty: input.ty,
+        storage: empty_storage(),
+        kind: Virtual(c.info.id),
+    };
+    Some(SplitSource { at, rest, input, sep: delim })
+}
+
+fn strip_pointer(e: Expr) -> Option[Expr] {
+    let Convert(first) = e.kind.get() else {
+        return None
+    };
+    let Convert(second) = first.value.kind.get() else {
+        return None
+    };
+    if !first.nop || !second.nop || !e.init.is_empty() || !first.value.init.is_empty()
+        || !second.value.init.is_empty() {
+        return None
+    }
+    Some(second.value)
+}
+
+// walkRange iterates []string using a uintptr between iterations and a
+// typed pointer inside the body. Check all three pieces of this private
+// protocol before replacing it. The original index, label and user body
+// (including break, continue, early returns and escaping fields) survive.
+
+fn stream_range(xs: Block, at: isize) -> Option[()] {
+    let s = xs[at];
+    let Loop(label, Some(test), body, post) = s.kind.get() else {
+        return None
+    };
+    if at < 2 || s.init.len() != 3 || post.len() != 1 || body.len() < 2 || !test.init.is_empty()
+        || !post[0].init.is_empty()
+        || !body[0].init.is_empty()
+        || !body[1].init.is_empty() {
+        return None
+    }
+    let Binary(lt, i, bound) = test.kind.get() else {
+        return None
+    };
+    let iv = read_local(i)?;
+    let (size, x) = assigned_length(s.init[1])?;
+    let (proxy, rhs) = stored(xs[at - 1])?;
+    if !auto_temp(proxy) || !is_slice(x.ty) || !is_string(element_type(x.ty)) || !reads(x, proxy)
+        || !xs[at - 1].init.is_empty()
+        || !reads(bound, size)
+        || !auto_temp(iv)
+        || !zero_store(s.init[0], iv)
+        || op_name(lt) != "LT" {
+        return None
+    }
+    let source = split_source(xs, at - 1, read_local(rhs)?)?;
+    let (hu, addr) = stored(s.init[2])?;
+    let SlicePointer(base, _) = strip_pointer(addr)?.kind.get() else {
+        return None
+    };
+    let (hp, ptr) = stored(body[0])?;
+    let Block(bind) = body[1].kind.get() else {
+        return None
+    };
+    let Block(step) = post[0].kind.get() else {
+        return None
+    };
+    if !s.init[2].init.is_empty() || !reads(base, proxy) || !auto_temp(hu) || !auto_temp(hp)
+        || !reads(strip_pointer(ptr)?, hu)
+        || bind.len() != 2
+        || step.len() != 2
+        || !step[1].init.is_empty()
+        || !bind[1].init.is_empty() {
+        return None
+    }
+    let (next, advance) = stored(step[1])?;
+    let Binary(op, old, stride) = advance.kind.get() else {
+        return None
+    };
+    if !same_name(next, hu) || op_name(op) != "ADD" || !advance.init.is_empty()
+        || !reads(strip_pointer(old)?, hp)
+        || !literal_is(stride, type_size(element_type(x.ty))) {
+        return None
+    }
+    let (dest, value) = stored(bind[1])?;
+    let Load(p) = value.kind.get() else {
+        return None
+    };
+    let Indirect(pointer, _) = p.kind else {
+        return None
+    };
+    if !value.init.is_empty() || !reads(pointer, hp) || !is_string(value.ty)
+        || !local_variable(dest) {
+        return None
+    }
+    let increment_only: Block = Vec::new();
+    increment_only.push(step[0]);
+    if !increment(increment_only, iv) {
+        return None
+    }
+    let (_, inc) = stored(step[0])?;
+    let Binary(add, _, one) = inc.kind.get() else {
+        return None
+    };
+    let Load(cursor) = bound.kind.get() else {
+        return None
+    };
+    let Length(id, _, _) = stored(s.init[1])?.1.kind.get() else {
+        return None
+    };
+    let field = Place { pos: value.pos, ty: value.ty, storage: empty_storage(), kind: Virtual(id) };
+    // A negative index ends the loop *after* visiting the final field.
+    // This also handles empty input and leading/trailing delimiters.
+    let rest = expr_like(source.input, Load(source.rest));
+    let zero = constant_expr(bound, signed_constant(0));
+    let done = expr_like(test, Binary(lt, bound, zero));
+    let more = expr_like(test, Binary(lt, constant_expr(bound, signed_constant(-1)), bound));
+    let find = expr_like(bound, IndexByte(rest, source.sep));
+    let start = expr_like(bound, Binary(add, bound, one));
+    let last: Block = Vec::new();
+    last.push(put(field, rest));
+    let split: Block = Vec::new();
+    split.push(put(field, expr_like(rest, SliceOf(rest, None, Some(bound), None, true, false))));
+    split.push(
+        put(source.rest, expr_like(rest, SliceOf(rest, Some(start), None, None, true, false))),
+    );
+    let cut: Block = Vec::new();
+    cut.push(put(cursor, find));
+    cut.push(Stmt { pos: s.pos, init: Vec::new(), kind: Ref::new(If(done, last, split, 0)) });
+    xs[source.at].kind.set(Store(source.rest, Some(source.input), write_flags(false)));
+    if source.at + 1 < at - 1 {
+        xs[source.at + 1] = empty_stmt(xs[source.at + 1]);
+    }
+    xs[at - 1] = empty_stmt(xs[at - 1]);
+    s.init[1] = put(cursor, zero);
+    s.init.truncate(2);
+    body[0].kind.set(Block(cut));
+    value.kind.set(Load(field));
+    s.kind.set(Loop(label, Some(more), body, increment_only));
+    Some(())
+}
+
+fn stream_splits(root: Block, xs: Block) -> () {
+    for at in 2..xs.len() {
+        if let Loop(_, _, _, _) = xs[at].kind.get() {
+            let _ = stream_range(xs, at);
+        } else if let Mark(_) = xs[at].kind.get() {
+            let _ = project_split(root, xs, at + 1);
+        }
+    }
+}
+
+// Projection is useful for parsing short records. Keep a snapshot of
+// the input, not the slice, when every use is len or one of the first
+// two fields. Count references over the entire function, including
+// writes, addresses and captures. Avoid duplicating arbitrary searches.
+
+fn field_index(e: Expr, dst: Name) -> Option[bool] {
+    let Load(p) = e.kind.get() else {
+        return None
+    };
+    let Index(x, i, _) = p.kind else {
+        return None
+    };
+    if !reads(x, dst) || (!literal_is(i, 0) && !literal_is(i, 1)) {
+        return None
+    }
+    Some(literal_is(i, 1))
+}
+
+fn project_split(root: Block, xs: Block, end: isize) -> Option[()] {
+    if end < 7 || end >= xs.len() {
+        return None
+    }
+    let Declare(ret) = xs[end - 5].kind.get() else {
+        return None
+    };
+    let source = split_source(xs, end, ret)?;
+    let mut dst = ret;
+    if let Some((n, rhs)) = stored(xs[end]) {
+        if reads(rhs, ret) && end >= 10 && xs[end].init.is_empty()
+            && same_name(n, declared_local(xs[end - 10])?) {
+            dst = n;
+        }
+    }
+    // Moving a search into an inner loop can turn a linear scan into
+    // quadratic work. Require every use to run at the defining loop depth.
+    let loops = Ref::new(0);
+    let depth = Ref::new(-1);
+    let refs = Ref::new(0);
+    let safe = Ref::new(true);
+    let sites: Vec[(Expr, Expression)] = Vec::new();
+    let input = expr_like(source.input, Load(source.rest));
+    let see = |n| {
+        if same_name(n, dst) {
+            if loops.get() != depth.get() {
+                safe.set(false);
+            }
+            refs.set(refs.get() + 1);
+        }
+    };
+    let v = Visitor {
+        statement: |s, _| match s.kind.get() {
+            Loop(_, _, _, _) => loops.set(loops.get() + 1),
+            Store(p, _, _) => {
+                if let Local(n) = p.kind {
+                    if same_name(n, dst) {
+                        depth.set(loops.get());
+                    }
+                }
+            },
+            _ => (),
+        },
+        place: |p, _| {
+            if let Local(n) = p.kind {
+                see(n);
+            }
+        },
+        expression: |e, _| match e.kind.get() {
+            Length(_, op, x) if op_name(op) == "LEN" && reads(x, dst) => sites.push(
+                (e, SplitCount(input, source.sep)),
+            ),
+            Address(x) if field_index(x, dst).is_some() => safe.set(false),
+            Load(_) => {
+                if let Some(second) = field_index(e, dst) {
+                    sites.push((e, SplitField(input, source.sep, second)));
+                }
+            },
+            _ => (),
+        },
+        call: |c, _| {
+            for n in c.info.keep_alive {
+                see(n);
+            }
+        },
+        after_expression: |_| (),
+        after_statement: |s| {
+            if let Loop(_, _, _, _) = s.kind.get() {
+                loops.set(loops.get() - 1);
+            }
+        },
+        after_block: |_| (),
+        assertion: |_, _| (),
+        point: |_, _, _| (),
+        transfer: |_, _, _| (),
+        section: |_, _| (),
+    };
+    visit_block(v, root, 0);
+    if !safe.get() || sites.is_empty() || sites.len() > 3 || refs.get() != 1 + sites.len() {
+        return None
+    }
+    for (e, kind) in sites {
+        e.kind.set(kind);
+    }
+    xs[source.at].kind.set(Store(source.rest, Some(source.input), write_flags(false)));
+    xs[source.at + 1] = empty_stmt(xs[source.at + 1]);
+    if !same_name(dst, ret) {
+        xs[end] = empty_stmt(xs[end]);
+    }
+    Some(())
+}

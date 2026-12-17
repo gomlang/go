@@ -1,0 +1,208 @@
+package main;
+
+use std::ffi;
+
+#[go_type("cmd/compile/internal/ssagen", "CallOperands")]
+extern type GoOperands;
+
+type Operands = ffi::Ptr[GoOperands];
+
+type Emit = ffi::Func[() -> Value];
+
+type EmitArg = ffi::Func[(isize, bool) -> Value];
+
+#[go_ffi("cmd/compile/internal/ssagen", "TypedOperandsForCall")]
+extern fn call_operands(
+    id: ValueID,
+    pos: Pos,
+    signature: Ty,
+    result: Ty,
+    keep_alive: Slice[Name],
+    static_name: Name,
+    count: isize,
+    inter: bool,
+    target: Emit,
+    extra: Emit,
+    offset: i64,
+    arg: EmitArg,
+) -> Operands;
+
+#[go_method("Call")]
+extern fn call(b: Backend, c: Operands, addr: bool) -> Value;
+
+#[go_method("Intrinsic")]
+extern fn intrinsic(b: Backend, c: Operands) -> Value;
+
+#[go_method("Invoke")]
+extern fn invoke(b: Backend, c: Operands) -> ();
+
+#[go_method("TailCall")]
+extern fn tail_call(b: Backend, c: Operands) -> ();
+
+#[go_method("Spawn")]
+extern fn spawn(b: Backend, c: Operands) -> ();
+
+#[go_method("Defer")]
+extern fn defer_call(b: Backend, c: Operands, pos: Pos, stack: bool, token: bool) -> ();
+
+#[go_method("InlineMark")]
+extern fn inline_mark(b: Backend, index: i64) -> ();
+
+#[go_method("JumpTable")]
+extern fn emit_table(
+    b: Backend,
+    pos: Pos,
+    cases: Slice[Constant],
+    targets: Slice[Label],
+    index: Emit,
+) -> ();
+
+#[go_method("InterfaceSwitch")]
+extern fn emit_switch(b: Backend, t: Value, h: Value, index: Name, itab: Name, d: Link) -> ();
+
+#[go_method("ReflectType")]
+extern fn reflect_type(b: Backend, t: Ty) -> Value;
+
+#[go_method("IsEmptyInterface")]
+extern fn empty_interface(t: Ty) -> bool;
+
+#[go_method("IsInterface")]
+extern fn is_interface(t: Ty) -> bool;
+
+#[go_method("StaticAssertion")]
+extern fn static_assert(
+    b: Backend,
+    pos: Pos,
+    src: Ty,
+    dst: Ty,
+    iface: Value,
+    target: Value,
+    itab: Value,
+    ok: bool,
+    d: Link,
+    nil_panic: bool,
+) -> (Value, Value);
+
+#[go_method("DynamicAssertion")]
+extern fn dynamic_assert(
+    b: Backend,
+    pos: Pos,
+    src: Ty,
+    dst: Ty,
+    iface: Value,
+    source: Value,
+    target: Value,
+    itab: Value,
+    ok: bool,
+) -> (Value, Value);
+
+fn arg_emitter(b: Backend, args: Vec[Expr]) -> EmitArg {
+    ffi::func_from_closure(
+        |i, addr| if addr {
+            emit_address(b, args[i])
+        } else {
+            emit_expr(b, args[i])
+        },
+    )
+}
+
+fn emit_optional(b: Backend, x: Option[Expr]) -> Value {
+    match x {
+        Some(e) => emit_expr(b, e),
+        None => ffi::null(),
+    }
+}
+
+fn emit_target(b: Backend, callee: Callee) -> Value {
+    match callee {
+        Direct(n) | Intrinsic(n) => read(b, n, name_type(n)),
+        Closure(x) | Interface(x, _, _) => emit_expr(b, x),
+    }
+}
+
+fn prepare_call(b: Backend, c: Call, token: Option[Expr]) -> Operands {
+    let static_name: Name = match c.callee {
+        Direct(n) | Intrinsic(n) => n,
+        _ => ffi::null(),
+    };
+    let (inter, off): (bool, i64) = match c.callee {
+        Interface(_, i, _) => (true, i),
+        _ => (false, 0),
+    };
+    let extra: Emit = match token {
+        Some(x) => ffi::func_from_closure(|| emit_expr(b, x)),
+        None => ffi::func_nil(),
+    };
+    call_operands(
+        c.info.id,
+        c.info.pos,
+        c.info.signature,
+        c.info.result,
+        c.info.keep_alive,
+        static_name,
+        c.args.len(),
+        inter,
+        ffi::func_from_closure(|| emit_target(b, c.callee)),
+        extra,
+        off,
+        arg_emitter(b, c.args),
+    )
+}
+
+fn emit_call(b: Backend, c: Call, addr: bool) -> Value {
+    let args = prepare_call(b, c, None);
+    match c.callee {
+        Intrinsic(_) if !addr => intrinsic(b, args),
+        _ => call(b, args, addr),
+    }
+}
+
+fn emit_invoke(b: Backend, c: Call) -> () {
+    let args = prepare_call(b, c, None);
+    match c.callee {
+        Intrinsic(_) => {
+            let _ = intrinsic(b, args);
+        },
+        _ => invoke(b, args),
+    }
+}
+
+fn emit_assert(b: Backend, a: Assertion, ok: bool) -> (Value, Value) {
+    let x = emit_expr(b, a.value);
+    let src = a.value.ty;
+    match a.kind {
+        Static(itab, d, nil_panic) => {
+            let target = reflect_type(b, a.target);
+            static_assert(
+                b,
+                a.pos,
+                src,
+                a.target,
+                x,
+                target,
+                emit_optional(b, itab),
+                ok,
+                d,
+                nil_panic,
+            )
+        },
+        Dynamic(source, t, itab) => {
+            let r = emit_optional(b, source);
+            if !empty_interface(src) && !is_interface(a.target) {
+                dynamic_assert(
+                    b,
+                    a.pos,
+                    src,
+                    a.target,
+                    x,
+                    r,
+                    ffi::null(),
+                    emit_optional(b, itab),
+                    ok,
+                )
+            } else {
+                dynamic_assert(b, a.pos, src, a.target, x, r, emit_optional(b, t), ffi::null(), ok)
+            }
+        },
+    }
+}
