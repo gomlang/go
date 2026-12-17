@@ -8,10 +8,33 @@ import (
 	"bytes"
 	"internal/testenv"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestGoMLBindings(t *testing.T) {
+	testenv.MustHaveGoBuild(t)
+	goml, err := exec.LookPath("goml")
+	if err != nil {
+		t.Skip("goml not installed")
+	}
+	for _, project := range []string{"ssa/_goml", "ssagen/_typedir"} {
+		t.Run(project, func(t *testing.T) {
+			for _, args := range [][]string{
+				{"bind-go", "--in-package", "--check"},
+				{"check", "--verify-go", "--target-dir", t.TempDir()},
+			} {
+				cmd := testenv.Command(t, goml, args...)
+				cmd.Dir = filepath.Join("..", project)
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("goml %s: %v\n%s", strings.Join(args, " "), err, out)
+				}
+			}
+		})
+	}
+}
 
 func TestGoMLSSA(t *testing.T) {
 	testenv.MustHaveGoBuild(t)
