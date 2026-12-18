@@ -78,28 +78,35 @@ lowering and load splitting. SCCP rewrites a temporary value with the
 same generic rules. Addressing modes and flag allocation use the split
 rules directly. The default compiler still supplies the native reference.
 
-Both engines read the same [rule files](../_gen/generic.rules).
-The [generator](../_gen/gomlrules.go) consumes the expanded patterns in
-source order and emits [tables and expression adapters](../goml_rules_generated.go).
-Embedded Go conditions, type expressions, payload conversions and
-custom helper calls retain their original Go types. Each adapter evaluates
-one expression. The GoML interpreter controls the order of tests and
-graph edits, including source positions, repeated operands, shared result
-nodes, block moves and successor swaps.
+Both paths read the same [rule files](../_gen/generic.rules).
+The [generator](../_gen/gomlrules.go) compiles the expanded rules into
+[GoML functions](ir/rules_generated.goml). Each pass selects a pair of
+functions for values and blocks. The functions dispatch on the tags assigned
+while generating `opGen.go` and try candidates in source order.
+A target without late lowering skips that pass.
 
-Each opcode and block kind indexes the first candidate. Zero means
-there are no rules. A candidate starts with `rwTry`. Its `arg` gives
-the distance to the next candidate, or zero at the end of the group.
-For fixed arity, `a` can select the first operand (1), the second (2)
-or either (3) and `b` points to a required opcode test relative to the
-header. This rejects mismatches before capturing operands.
-`rwCommute` saves a retry position. On failure the innermost remaining
-choice swaps its operands and retries the suffix. Captured types and
-payloads survive resets. Each host reuses a private frame sized by the
-generator. A target without late lowering skips that pass.
-[Table tests](../goml_rule_table_test.go) check entry points, retry
-distances and reachability, then compare the number of reachable rules
-with the number of native success paths in each rule set.
+Rules with the same sequence of tests and graph edits share a function.
+Its parameters distinguish `LiveOp`, `LiveBlockKind` and expression IDs.
+Nested loops try both operand orders for commutative operations. A failed
+test continues the innermost loop or returns false to the caller.
+Each host reuses a private frame for captured SSA values, types and payloads.
+Captures survive a reset of the root node. [Go adapters](../goml_rules_generated.go)
+evaluate embedded Go expressions, including conditions, type computations
+and target-specific helpers.
+
+[Handwritten GoML rules](ir/rewrite_word.goml) handle integer constant
+folding, identities, absorbing elements, repeated operands, common factors
+and branch inversion. For example, `FoldBinary(IntAdd)` computes the sum
+and sign-extends its low bits to the operation width. `FactorProducts`
+finds the same SSA value in both products before constructing the sum.
+The generator substitutes a handwritten rule only for an exact expanded
+pattern and result with no guard, at the original position in the group.
+Instruction renames such as `Add64` to `AMD64ADDQ` use [rw_change_op](ir/rewrite_rules.goml)
+and preserve the original operands.
+
+[Rule tests](../goml_rewrite_rules_test.go) count candidates separately for
+blocks and values in each rule set and compare them with the native success
+paths. They also check integer overflow and backtracking through a guard.
 
 ### Register allocation
 

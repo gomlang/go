@@ -172,8 +172,9 @@ func main() {
 	// that stops being the case, we can cap this func to a fixed number of
 	// architectures being generated at once.
 
+	tags := map[string]int{"OpInvalid": 0, "BlockInvalid": 0}
 	tasks := []func(){
-		genOp,
+		func() { genOp(tags) },
 		genAllocators,
 	}
 	sets := make([][3]*ruleSource, len(archs))
@@ -194,7 +195,7 @@ func main() {
 		}()
 	}
 	wg.Wait()
-	genGoMLRules(sets)
+	genGoMLRules(sets, tags)
 
 	if *memprofile != "" {
 		f, err := os.Create(*memprofile)
@@ -213,7 +214,7 @@ func outFile(file string) string {
 	return *outDir + "/" + file
 }
 
-func genOp() {
+func genOp(tags map[string]int) {
 	w := new(bytes.Buffer)
 	fmt.Fprintf(w, "// Code generated from _gen/*Ops.go using 'go generate'; DO NOT EDIT.\n")
 	fmt.Fprintln(w)
@@ -230,11 +231,15 @@ func genOp() {
 
 	// generate Block* declarations
 	fmt.Fprintln(w, "const (")
+	nextBlock := 1
 	fmt.Fprintln(w, "BlockInvalid BlockKind = iota")
 	for _, a := range archs {
 		fmt.Fprintln(w)
 		for _, d := range a.blocks {
-			fmt.Fprintf(w, "Block%s%s\n", a.Name(), d.name)
+			name := "Block" + a.Name() + d.name
+			fmt.Fprintln(w, name)
+			tags[name] = nextBlock
+			nextBlock++
 		}
 	}
 	fmt.Fprintln(w, ")")
@@ -268,6 +273,7 @@ func genOp() {
 
 	// generate Op* declarations
 	fmt.Fprintln(w, "const (")
+	nextOp := 1
 	fmt.Fprintln(w, "OpInvalid Op = iota") // make sure OpInvalid is 0.
 	for _, a := range archs {
 		fmt.Fprintln(w)
@@ -275,7 +281,10 @@ func genOp() {
 			if v.name == "Invalid" {
 				continue
 			}
-			fmt.Fprintf(w, "Op%s%s\n", a.Name(), v.name)
+			name := "Op" + a.Name() + v.name
+			fmt.Fprintln(w, name)
+			tags[name] = nextOp
+			nextOp++
 		}
 	}
 	fmt.Fprintln(w, ")")

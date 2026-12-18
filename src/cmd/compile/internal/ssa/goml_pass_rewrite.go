@@ -24,66 +24,21 @@ func (v *Value) RewritePhiCopy(w *Value) {
 	}
 }
 
-type goMLRuleCode uint8
-
-const (
-	rwTry goMLRuleCode = iota
-	rwArg
-	rwControl
-	rwOp
-	rwArity
-	rwAtLeast
-	rwSame
-	rwCommute
-	rwSaveType
-	rwSaveAux
-	rwSaveInt
-	rwTest
-	rwRetag
-	rwReset
-	rwType
-	rwNew
-	rwCopy
-	rwAdd
-	rwMove
-	rwEval
-	rwSetType
-	rwSetAux
-	rwSetInt
-	rwBlock
-	rwSwap
-	rwDone
-)
-
-type goMLRuleStep struct {
-	kind goMLRuleCode
-	a, b uint8
-	arg  uint16
-}
-
-type goMLRuleSet struct {
-	values, blocks []uint32
-	code           []goMLRuleStep
-}
-
 type GoMLRewrite struct {
 	f           *Func
-	program     *goMLRuleSet
 	block       *Block
 	values      [goMLRuleSlots]*Value
 	nums        [goMLRuleSlots]int64
 	aux         [goMLRuleSlots]Aux
 	types       [goMLRuleSlots]*types.Type
-	choices     [goMLRuleChoices]int
 	beforeBlock *Block
 	beforeValue *Value
 }
 
-func (h *GoMLHost) ruleFrame(program *goMLRuleSet) *GoMLRewrite {
+func (h *GoMLHost) ruleFrame() *GoMLRewrite {
 	if h.rewrite == nil {
 		h.rewrite = &GoMLRewrite{f: h.f}
 	}
-	h.rewrite.program = program
 	return h.rewrite
 }
 
@@ -174,4 +129,3 @@ func (r *GoMLRewrite) ruleValues() []*Value     { return r.values[:] }
 func (r *GoMLRewrite) ruleNums() []int64        { return r.nums[:] }
 func (r *GoMLRewrite) ruleAuxes() []Aux         { return r.aux[:] }
 func (r *GoMLRewrite) ruleTypes() []*types.Type { return r.types[:] }
-func (r *GoMLRewrite) ruleChoices() []int       { return r.choices[:] }

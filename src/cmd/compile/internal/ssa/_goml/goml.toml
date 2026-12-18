@@ -112,21 +112,9 @@ pointer-alias = "Resched"
 
 [bindings.ssa.GoMLRewrite]
 name = "RewriteRules"
-pointer-alias = "Rules"
-fields = ["block", "program"]
+pointer-alias = "RuleFrame"
+fields = ["block"]
 mutable = ["block"]
-
-[bindings.ssa.goMLRuleSet]
-name = "RuleSetData"
-pointer-alias = "RuleSet"
-fields = ["values", "blocks", "code"]
-
-[bindings.ssa.goMLRuleStep]
-name = "RuleStep"
-fields = ["kind", "a", "b", "arg"]
-
-[bindings.ssa.goMLRuleCode]
-name = "RuleCode"
 
 [bindings.ssa.worklist]
 name = "PropagationData"
@@ -608,7 +596,6 @@ ruleInt = ""
 ruleType = ""
 ruleTest = ""
 ruleValue = ""
-ruleChoices = ""
 ruleTypes = ""
 ruleAuxes = ""
 ruleNums = ""
@@ -738,6 +725,7 @@ copyOf = "place_copy_of"
 needRegister = "place_needs_register"
 rematerializeable = "place_rematerializable"
 removeable = "rw_removable"
+reset = "rw_result_reset"
 resetArgs = ""
 
 [bindings.ssa.eqclass]
@@ -750,32 +738,6 @@ name = "BranchPrediction"
 isLoweredGetClosurePtr = ""
 
 [bindings.ssa.constants]
-rwTry = "RuleTry"
-rwArg = "RuleArg"
-rwControl = "RuleControl"
-rwOp = "RuleOp"
-rwArity = "RuleArity"
-rwAtLeast = "RuleAtLeast"
-rwSame = "RuleSame"
-rwCommute = "RuleCommute"
-rwSaveType = "RuleSaveType"
-rwSaveAux = "RuleSaveAux"
-rwSaveInt = "RuleSaveInt"
-rwTest = "RuleTest"
-rwRetag = "RuleRetag"
-rwReset = "RuleReset"
-rwType = "RuleType"
-rwNew = "RuleNew"
-rwCopy = "RuleCopy"
-rwAdd = "RuleAdd"
-rwMove = "RuleMove"
-rwEval = "RuleEval"
-rwSetType = "RuleSetType"
-rwSetAux = "RuleSetAux"
-rwSetInt = "RuleSetInt"
-rwBlock = "RuleBlock"
-rwSwap = "RuleSwap"
-rwDone = "RuleDone"
 BlockDefer = "LiveBlockDefer"
 BlockExit = "LiveBlockExit"
 BlockFirst = "LiveBlockFirst"
@@ -876,7 +838,6 @@ OpZeroWB = "LiveOpZeroWB"
 noRegister = "RegNone"
 
 [bindings.ssa.functions]
-goMLRuleTable = "rw_table"
 goMLEmitVectorLoop = "emit_vector_loop"
 GoMLAuxDataOK = "aux_data_ok"
 GoMLBlockAuxDataOK = "block_aux_data_ok"
@@ -969,7 +930,6 @@ size = ""
 "GoMLRewrite.ruleTypes" = ["MutSlice"]
 "GoMLRewrite.ruleAuxes" = ["MutSlice"]
 "GoMLRewrite.ruleNums" = ["MutSlice"]
-"GoMLRewrite.ruleChoices" = ["MutSlice"]
 "GoMLHost.PairSort" = ["MutSlice"]
 "GoMLHost.PlaceLoopHeaders" = ["ffi::RawSlice"]
 "GoMLRegAllocator.Arguments" = ["MutSlice"]

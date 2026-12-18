@@ -113,7 +113,7 @@ fn rewrite_copyelim(h: Host) -> () {
 fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool {
     let mut changed = rw_eliminate_phi(v);
     if trace && changed {
-        rw_trace_value(r, v, false);
+        rw_trace_value(r.frame, v, false);
     }
     let args = v.Args;
     for i in 0..args.len() {
@@ -135,7 +135,7 @@ fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool
         }
     }
     if trace && changed {
-        rw_trace_value(r, v, false);
+        rw_trace_value(r.frame, v, false);
     }
     if rw_match_value(r, v) {
         changed = true;
@@ -144,7 +144,7 @@ fn rw_value(r: Rules, b: LiveBlock, j: isize, v: LiveValue, trace: bool) -> bool
         }
     }
     if trace && changed {
-        rw_trace_value(r, v, false);
+        rw_trace_value(r.frame, v, false);
     }
     changed
 }
@@ -174,7 +174,7 @@ fn rw_compact(h: Host) -> () {
 
 fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
     let rules = rw_rules(h, name);
-    if ffi::is_nil(rules) {
+    if ffi::is_nil(rules.frame) {
         return ()
     }
     let (debug, size) = rw_start(h);
@@ -188,26 +188,26 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
     let mut seen: ffi::RawMap[string, bool] = ffi::map_nil();
     loop {
         if trace {
-            rw_iteration(rules, iterations);
+            rw_iteration(rules.frame, iterations);
         }
         let mut changed = false;
         let mut deleted = false;
         for b in h.f.Blocks {
             if trace {
-                rw_trace_block(rules, b, true);
+                rw_trace_block(rules.frame, b, true);
             }
             rw_redirect_controls(b, true);
             if rw_match_block(rules, b) {
                 changed = true;
                 if trace {
-                    rw_trace_block(rules, b, false);
+                    rw_trace_block(rules.frame, b, false);
                 }
             }
             let values = rw_values(b);
             for j in 0..values.len() {
                 let v = values[j];
                 if trace {
-                    rw_trace_value(rules, v, true);
+                    rw_trace_value(rules.frame, v, true);
                 }
                 if v.Uses == 0 && rw_removable(v) {
                     if remove_dead && v.Op != LiveOpInvalid {
@@ -229,10 +229,10 @@ fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
             if ffi::map_is_nil(seen) {
                 seen = ffi::map_new();
             }
-            let hash = rw_hash(rules);
+            let hash = rw_hash(rules.frame);
             if ffi::map_get(seen, hash).is_some() {
                 if trace {
-                    rw_cycle(rules);
+                    rw_cycle(rules.frame);
                 }
                 trace = true;
                 seen = ffi::map_new();

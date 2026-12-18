@@ -726,17 +726,14 @@ extern type ReschedData;
 #[go_local_type("cmd/compile/internal/ssa", "GoMLRewrite")]
 extern struct RewriteRules {
     mut block: LiveBlock,
-    program: RuleSet,
 }
 
-extern impl Rules {
+extern impl RuleFrame {
     fn ruleAux(self, arg1: u16) -> Aux;
 
     fn ruleAuxes(self) -> MutSlice[Aux];
 
     fn ruleBlock(self, arg1: u16) -> LiveBlock;
-
-    fn ruleChoices(self) -> MutSlice[isize];
 
     fn ruleInt(self, arg1: u16) -> i64;
 
@@ -758,105 +755,7 @@ extern struct RewriteSlot {
     Type: Ty,
 }
 
-#[go_local_const("cmd/compile/internal/ssa", "rwAdd")]
-extern const RuleAdd: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwArg")]
-extern const RuleArg: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwArity")]
-extern const RuleArity: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwAtLeast")]
-extern const RuleAtLeast: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwBlock")]
-extern const RuleBlock: RuleCode;
-
-#[go_local_type("cmd/compile/internal/ssa", "goMLRuleCode")]
-extern type RuleCode: u8;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwCommute")]
-extern const RuleCommute: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwControl")]
-extern const RuleControl: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwCopy")]
-extern const RuleCopy: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwDone")]
-extern const RuleDone: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwEval")]
-extern const RuleEval: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwMove")]
-extern const RuleMove: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwNew")]
-extern const RuleNew: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwOp")]
-extern const RuleOp: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwReset")]
-extern const RuleReset: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwRetag")]
-extern const RuleRetag: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSame")]
-extern const RuleSame: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSaveAux")]
-extern const RuleSaveAux: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSaveInt")]
-extern const RuleSaveInt: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSaveType")]
-extern const RuleSaveType: RuleCode;
-
-type RuleSet = ffi::Ptr[RuleSetData];
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSetAux")]
-extern const RuleSetAux: RuleCode;
-
-#[go_local_type("cmd/compile/internal/ssa", "goMLRuleSet")]
-extern struct RuleSetData {
-    blocks: Slice[u32],
-    code: Slice[RuleStep],
-    values: Slice[u32],
-}
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSetInt")]
-extern const RuleSetInt: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSetType")]
-extern const RuleSetType: RuleCode;
-
-#[go_local_type("cmd/compile/internal/ssa", "goMLRuleStep")]
-extern struct RuleStep {
-    a: u8,
-    arg: u16,
-    b: u8,
-    kind: RuleCode,
-}
-
-#[go_local_const("cmd/compile/internal/ssa", "rwSwap")]
-extern const RuleSwap: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwTest")]
-extern const RuleTest: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwTry")]
-extern const RuleTry: RuleCode;
-
-#[go_local_const("cmd/compile/internal/ssa", "rwType")]
-extern const RuleType: RuleCode;
-
-type Rules = ffi::Ptr[RewriteRules];
+type RuleFrame = ffi::Ptr[RewriteRules];
 
 #[go_type("cmd/compile/internal/ssa", "ID")]
 extern type SSAID: i32;
@@ -2172,7 +2071,7 @@ extern fn rw_builtin_slots(receiver: Host, arg1: RWSlot, arg2: isize) -> Slice[R
 extern fn rw_constant(receiver: LiveValue, arg1: isize, arg2: Ty, arg3: i64) -> LiveValue;
 
 #[go_method("RewriteCycle")]
-extern fn rw_cycle(receiver: Rules) -> ();
+extern fn rw_cycle(receiver: RuleFrame) -> ();
 
 #[go_method("RewriteDeferStmt")]
 extern fn rw_defer(receiver: LiveValue) -> ();
@@ -2190,16 +2089,16 @@ extern fn rw_finish_names(receiver: Host, arg1: isize, arg2: Slice[RWSlot]) -> (
 extern fn rw_float_bits(receiver: LiveValue) -> ();
 
 #[go_local_method("ruleFrame")]
-extern fn rw_frame(receiver: Host, arg1: RuleSet) -> Rules;
+extern fn rw_frame(receiver: Host) -> RuleFrame;
 
 #[go_method("RewriteFree")]
 extern fn rw_free(receiver: LiveBlock, arg1: LiveValue) -> ();
 
 #[go_method("RewriteHash")]
-extern fn rw_hash(receiver: Rules) -> string;
+extern fn rw_hash(receiver: RuleFrame) -> string;
 
 #[go_method("RewriteIteration")]
-extern fn rw_iteration(receiver: Rules, arg1: isize) -> ();
+extern fn rw_iteration(receiver: RuleFrame, arg1: isize) -> ();
 
 #[go_method("RewriteKeepNamed")]
 extern fn rw_keep_named(receiver: Host, arg1: RWSlot, arg2: isize) -> ();
@@ -2240,6 +2139,9 @@ extern fn rw_reset(receiver: LiveValue, arg1: isize) -> ();
 #[go_method("RewriteRestoreStmt")]
 extern fn rw_restore(receiver: LiveBlock, arg1: LiveValue) -> ();
 
+#[go_local_method("reset")]
+extern fn rw_result_reset(receiver: LiveValue, arg1: LiveOp) -> ();
+
 #[go_method("RewriteRetag")]
 extern fn rw_retag(receiver: LiveValue, arg1: isize, arg2: Ty) -> ();
 
@@ -2264,17 +2166,14 @@ extern fn rw_start(receiver: Host) -> (isize, isize);
 #[go_method("RewriteIsStmt")]
 extern fn rw_statement(receiver: LiveValue) -> bool;
 
-#[go_local_ffi("cmd/compile/internal/ssa", "goMLRuleTable")]
-extern fn rw_table(arg0: string) -> RuleSet;
-
 #[go_method("RewriteTakeStmt")]
 extern fn rw_take(receiver: LiveValue, arg1: LiveValue) -> bool;
 
 #[go_method("RewriteTraceBlock")]
-extern fn rw_trace_block(receiver: Rules, arg1: LiveBlock, arg2: bool) -> ();
+extern fn rw_trace_block(receiver: RuleFrame, arg1: LiveBlock, arg2: bool) -> ();
 
 #[go_method("RewriteTraceValue")]
-extern fn rw_trace_value(receiver: Rules, arg1: LiveValue, arg2: bool) -> ();
+extern fn rw_trace_value(receiver: RuleFrame, arg1: LiveValue, arg2: bool) -> ();
 
 #[go_method("RewriteTruncate")]
 extern fn rw_truncate(receiver: LiveBlock, arg1: isize) -> ();

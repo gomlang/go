@@ -1,0 +1,111 @@
+package ir;
+
+enum WordRule {
+    FoldBinary(IntOperator),
+    FoldNegation,
+    FoldComplement,
+    FactorProducts,
+    IdentityWord(i64),
+    AbsorbWord(i64),
+    SelfZero,
+    SelfIdentity,
+}
+
+fn rw_word_constant(v: LiveValue, w: IntWidth, n: i64) -> bool {
+    rw_reset(v, mixed_code(LiteralBits(w)));
+    v.AuxInt = match w {
+        W8 => (n << 56) >> 56,
+        W16 => (n << 48) >> 48,
+        W32 => (n << 32) >> 32,
+        W64 => n,
+    };
+    true
+}
+
+fn rw_factor(v: LiveValue, w: IntWidth, a: LiveValue, b: LiveValue) -> bool {
+    let mul = mixed_code(BinaryBits(w, IntMul)) as LiveOp;
+    if a.Op != mul || b.Op != mul {
+        return false
+    }
+    for i in 0..2 {
+        let x = a.Args[i];
+        for j in 0..2 {
+            if rw_same(x, b.Args[j]) {
+                let y = a.Args[1 - i];
+                let z = b.Args[1 - j];
+                let add = v.Op;
+                let t = v.Type;
+                rw_result_reset(v, mul);
+                let sum = v.Block.NewValue0(v.Pos, add, t);
+                rw_add_arg(sum, y);
+                rw_add_arg(sum, z);
+                rw_add_arg(v, x);
+                rw_add_arg(v, sum);
+                return true
+            }
+        }
+    }
+    false
+}
+
+fn rw_word(r: RuleFrame, w: IntWidth, rule: WordRule) -> bool {
+    let v = r.ruleValues()[0];
+    let literal = mixed_code(LiteralBits(w)) as LiveOp;
+    let a = v.Args[0];
+    match rule {
+        FoldNegation => a.Op == literal && rw_word_constant(v, w, -a.AuxInt),
+        FoldComplement => a.Op == literal && rw_word_constant(v, w, -1 ^ a.AuxInt),
+        FoldBinary(op) => {
+            let b = v.Args[1];
+            if a.Op != literal || b.Op != literal {
+                return false
+            }
+            let x = a.AuxInt;
+            let y = b.AuxInt;
+            let n = match op {
+                IntAdd => x + y,
+                IntSub => x - y,
+                IntMul => x * y,
+                IntAnd => x & y,
+                IntOr => x | y,
+                IntXor => x ^ y,
+            };
+            rw_word_constant(v, w, n)
+        },
+        FactorProducts => rw_factor(v, w, a, v.Args[1]),
+        SelfZero => rw_same(a, v.Args[1]) && rw_word_constant(v, w, 0),
+        SelfIdentity => {
+            if !rw_same(a, v.Args[1]) {
+                return false
+            }
+            place_copy_of(v, a);
+            true
+        },
+        IdentityWord(k) => {
+            for i in 0..2 {
+                let arg = v.Args[i];
+                if arg.Op == literal && arg.AuxInt == k {
+                    place_copy_of(v, v.Args[1 - i]);
+                    return true
+                }
+            }
+            false
+        },
+        AbsorbWord(k) => {
+            let b = v.Args[1];
+            let hit = (a.Op == literal && a.AuxInt == k) || (b.Op == literal && b.AuxInt == k);
+            hit && rw_word_constant(v, w, k)
+        },
+    }
+}
+
+fn rw_invert_branch(r: RuleFrame) -> bool {
+    let b = r.block;
+    let test = b.ControlValues()[0];
+    if test.Op != LiveOpNot {
+        return false
+    }
+    b.resetWithControl(LiveBlockIf, test.Args[0]);
+    b.swapSuccessors();
+    true
+}

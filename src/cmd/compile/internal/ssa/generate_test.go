@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"internal/testenv"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -86,6 +87,25 @@ func TestGeneratedFilesUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not read tmpdir %s: %v", tmpdir, err)
 	}
+
+	t.Run("GoML", func(t *testing.T) {
+		formatter, err := exec.LookPath("gomlfmt")
+		if err != nil {
+			t.Skip("gomlfmt not installed")
+		}
+		name := filepath.Join("_goml", "ir", "rules_generated.goml")
+		got, err := testenv.Command(t, formatter, filepath.Join(tmpdir, name)).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("%s is out of date. Please run 'go generate'.", name)
+		}
+	})
 
 	for _, file := range files {
 		if file.IsDir() {

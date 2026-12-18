@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -154,6 +155,9 @@ func blockInfo() map[string]block {
 }
 
 func main() {
+	format := exec.Command("gomlfmt", "-w", "_goml/ir/rules_generated.goml")
+	format.Stderr = os.Stderr
+	check(format.Run())
 	f := parse("opGen.go")
 	ops, blocks := names(f, "Op"), names(f, "BlockKind")
 	auxKinds := names(parse("op.go"), "auxType")

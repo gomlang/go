@@ -60,7 +60,7 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 
 | 算法 | GoML 实现 | 复用的 Go 能力 |
 | --- | --- | --- |
-| 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理，[规则执行器](ir/rewrite_rules.goml) 匹配并改写块和值。 | 规则内嵌的 Go 表达式和原生 SSA 节点操作。 |
+| 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理，[GoML 匹配器](ir/rewrite_rules.goml) 匹配并改写块和值。 | 规则内嵌的 Go 表达式和原生 SSA 节点操作。 |
 | 值与控制流优化 | [CSE](ir/pass_cse.goml) 细分等价类，[SCCP](ir/pass_propagate.goml) 合并可达输入的常量，[prove](ir/pass_prove.goml) 按支配树维护条件。 | 排序、事实表和局部改写。 |
 | 调用和写屏障 | [调用展开](ir/pass_expand.goml) 安排参数、结果及调用的改写顺序。[写屏障](ir/pass_wb.goml) 判断指针写入、检查已清零区域并划分写入序列。 | ABI 拆分、清零区域分析和运行时屏障序列生成。 |
 | 后端 | [布局](ir/pass_place.goml)、[调度](ir/pass_schedule.goml)、[标志寄存器](ir/pass_sched_flags.goml)、[寄存器分配](ir/pass_regalloc.goml) 和 [Phi 合流](ir/pass_merge.goml)。 | ABI 和寄存器约束表、寄存器状态及位置记录、图和缓存操作。 |
@@ -80,18 +80,23 @@ Go 字段、方法、函数和常量。[genops.go](genops.go) 生成快照编码
 SCCP 在临时值上运行同一套通用规则。寻址模式和标志寄存器分配直接调用拆分规则。默认编译器仍提供原生对照路径。
 
 两条路径共用[规则源文件](../_gen/generic.rules)。
-[生成器](../_gen/gomlrules.go)按源码顺序读取展开后的模式，生成[规则表和表达式适配器](../goml_rules_generated.go)。
-内嵌的 Go 条件、类型表达式、辅助数据转换和自定义函数调用保留原有 Go 类型。每个适配器分支只求值一个表达式。
-GoML 控制测试与图修改的顺序，处理源码位置、重复操作数、共享结果节点、跨块移动和后继交换。
+[生成器](../_gen/gomlrules.go)将展开后的规则编译成 [GoML 函数](ir/rules_generated.goml)。
+每个 pass 选择一对分别处理值和基本块的函数。它们根据生成 `opGen.go` 时分配的编号分派，
+按源码顺序尝试候选规则。没有后期降级规则的目标跳过该 pass。
 
-每个操作码和块类型通过索引找到首条候选规则，零表示没有规则。每条规则以 `rwTry` 开头，
-其 `arg` 保存到下一条候选规则的距离，零表示已到本组末尾。对于固定参数个数的操作，
-`a` 可以指定第一个操作数（1）、第二个操作数（2）或任意一个（3），
-`b` 指向相对于规则头的必要操作码检查，便于在捕获操作数之前排除不匹配的规则。
-`rwCommute` 记录重试位置。失败时从最内层尚未尝试的交换点交换操作数，重新执行后续指令。
-捕获的类型和辅助数据在重置节点后仍可用。每个宿主独立复用由生成器确定大小的工作区。
-没有后期降级规则的目标跳过该 pass。
-[规则表测试](../goml_rule_table_test.go)检查入口、跳转距离和可达性，逐组比较可达规则数与原生匹配器的成功路径数。
+检查和改图步骤相同的规则共用一个函数。函数参数区分 `LiveOp`、`LiveBlockKind` 和表达式编号。
+可交换运算通过嵌套循环尝试两种操作数顺序。检查失败时继续最内层循环，或向调用方返回 false。
+每个宿主独立复用一个工作区，保存捕获的 SSA 值、类型和辅助数据，重置根节点后仍可读取。
+[Go 适配器](../goml_rules_generated.go)负责求值规则内嵌的 Go 表达式，包括条件、类型计算和目标架构特有的辅助函数。
+
+[手写 GoML 规则](ir/rewrite_word.goml)处理整数常量折叠、单位元、吸收元、重复操作数、公因式提取和条件取反。
+例如，`FoldBinary(IntAdd)` 计算和，截取运算位宽对应的低位，再做符号扩展。
+`FactorProducts` 在两个乘积中找到相同的 SSA 值后才创建加法节点。
+只有当展开后的模式和结果完全匹配且没有附加条件时，生成器才在该规则原来的位置调用手写实现。
+从 `Add64` 到 `AMD64ADDQ` 这类只需更换操作码的规则调用 [rw_change_op](ir/rewrite_rules.goml)，保留原有操作数。
+
+[规则测试](../goml_rewrite_rules_test.go)分别统计各规则集的值和基本块候选数，与原生实现的成功路径数比较，
+并验证整数溢出和附加条件失败时的回溯行为。
 
 ### 寄存器分配
 
@@ -385,7 +390,7 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 先构建当前 Go 源码树，并确保 PATH 中有 Go 1.26 和 GoML 0.1.69。
 [构建脚本](../../../build.goml)调用当前源码树的 Go 工具。在 `src/cmd/compile` 中运行 `goml build --list` 查看任务。
-`goml build` 默认检查格式、规则表和两组绑定。`goml build generate` 先生成规则表，再生成绑定与同包 Go 文件。
+`goml build` 默认检查格式、生成的规则和两组绑定。`goml build generate` 先生成规则函数，再生成绑定与同包 Go 文件。
 `goml build test` 重建编译器并运行本机测试。`goml build cross` 运行交叉编译对照，
 `goml build ci` 合并上述两组测试，`goml build execute` 运行目标程序。
 
