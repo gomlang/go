@@ -7,6 +7,10 @@ import (
 	_goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955 "cmd/internal/src"
 )
 
+func gssa__goml_runtime_std_panic_raise(message string) struct{} {
+	panic(message)
+}
+
 func gssa__goml_ffi_method_CheckGeneration_x0___z__o__q__h8c846fc3e93f7234317223e24076aab1(arg0 *GoMLHost, arg1 int) struct{} {
 	(*GoMLHost).CheckGeneration(arg0, arg1)
 	return struct{}{}
@@ -988,11 +992,6 @@ func gssa__goml_ffi_method_PairRecode_x00__o____z__o__q__ha5fb9980674e82b51dd00f
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_PairSplit_x00__o_f___z__o__q__h5e7ac8cc531d39d2fe61c8052527f82a(arg0 *Value) struct{} {
-	(*Value).PairSplit(arg0)
-	return struct{}{}
-}
-
 func gssa__goml_ffi_method_PairInfo_x00__o_ff__c_bool_q__h92996bc3044dacc35d69e5558a4e5b15(arg0 *Value, arg1 bool) gssa_Tuple3_5int64_3int_4bool {
 	var result0 int64
 	var result1 int
@@ -1162,10 +1161,6 @@ func gssa__goml_ffi_method_SchedEmit_x00__o_f___z__o__q__hadf356112a7b165d2c3a4e
 
 func gssa__goml_ffi_method_clobbersFlags_x00___m__z_bool_hd4fae7b63e447a27f00eb6f113b29627(arg0 *Value) bool {
 	return (*Value).clobbersFlags(arg0)
-}
-
-func gssa__goml_ffi_method_SchedSplit_x00__o___m__z_bool_hf147323ef8a8e91c2f8219e75311bda1(arg0 *Value) bool {
-	return (*Value).SchedSplit(arg0)
 }
 
 func gssa__goml_ffi_method_PassRegisters_x00__locator_r__h56537ccc7711184ddae2372b06c98c26(arg0 *GoMLHost) *GoMLRegAllocator {
@@ -1376,15 +1371,13 @@ func gssa__goml_ffi_method_RewriteNamed_x00___alue_r__r__h0dfd5e3246985db956654a
 	return (*GoMLHost).RewriteNamed(arg0, arg1)
 }
 
-func gssa__goml_ffi_method_RewriteStart_x00___c_isize_q__h6f74153a95cb43583270fa8e12a30425(arg0 *GoMLHost, arg1 string) gssa_Tuple3_80_goml_go_pointer_GoPo_hdcc90462cc8cee4f3f9d886dfc837f5c_12112_3int_3int {
-	var result0 *GoMLRewrite
+func gssa__goml_ffi_method_RewriteStart_x00___c_isize_q__h997116c75ea0ed6592969c4083573a27(arg0 *GoMLHost) gssa_Tuple2_3int_3int {
+	var result0 int
 	var result1 int
-	var result2 int
-	result0, result1, result2 = (*GoMLHost).RewriteStart(arg0, arg1)
-	return gssa_Tuple3_80_goml_go_pointer_GoPo_hdcc90462cc8cee4f3f9d886dfc837f5c_12112_3int_3int{
+	result0, result1 = (*GoMLHost).RewriteStart(arg0)
+	return gssa_Tuple2_3int_3int{
 		_0: result0,
 		_1: result1,
-		_2: result2,
 	}
 }
 
@@ -1395,10 +1388,6 @@ func gssa__goml_ffi_method_RewriteHash_x00__o___z_string_h2dafebf5f9ab91a4cb72af
 func gssa__goml_ffi_method_RewriteCycle_x00_____z__o__q__h6ac53bddbcc3611be6fa260225ef73ad(arg0 *GoMLRewrite) struct{} {
 	(*GoMLRewrite).RewriteCycle(arg0)
 	return struct{}{}
-}
-
-func gssa__goml_ffi_method_RewriteBlock_x00____m__z_bool_h3f0bebe5559eeecf37c7feebaaf1dc4f(arg0 *GoMLRewrite, arg1 *Block) bool {
-	return (*GoMLRewrite).RewriteBlock(arg0, arg1)
 }
 
 func gssa__goml_ffi_method_removeable_x00__o___m__z_bool_hdad5dc7e9e0fb1fcb97b79d4804650eb(arg0 *Value) bool {
@@ -1599,6 +1588,14 @@ func gssa__goml_ffi_method_PassPhiBool_x00__o___z__o__q__h705730ffcdb494e628284e
 func gssa__goml_ffi_cmd_f_compile_f_interna__m__z__o__q__hbc7ab98d77139bcd8694fab6f472af99(arg0 *Value, arg1 *Block, arg2 int) struct{} {
 	phioptint(arg0, arg1, arg2)
 	return struct{}{}
+}
+
+func gssa__goml_ffi_cmd_f_compile_f_interna_MLRuleSet_r__h2f9793faa64366d91a859a43f0a9b51e(arg0 string) *goMLRuleSet {
+	return goMLRuleTable(arg0)
+}
+
+func gssa__goml_ffi_method_ruleFrame_x00__o_f_Rewrite_r__h05c056f7d24e8191fbc1b611a8587270(arg0 *GoMLHost, arg1 *goMLRuleSet) *GoMLRewrite {
+	return (*GoMLHost).ruleFrame(arg0, arg1)
 }
 
 func gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h671c0101ca763844460f93ca1ad40ade(arg0 *Value) bool {
@@ -2154,10 +2151,6 @@ func gssa__goml_ffi_method_RewritePhiCopy_x00___z__o__q__h94f0fecec7c0d9e6f16d56
 	return struct{}{}
 }
 
-func gssa__goml_ffi_method_RewriteValue_x00____m__z_bool_heba972e758f66971ed968ca765855c86(arg0 *GoMLRewrite, arg1 *Value) bool {
-	return (*GoMLRewrite).RewriteValue(arg0, arg1)
-}
-
 func gssa__goml_ffi_method_RewriteIsStmt_x00___m__z_bool_h07e10f8de78975a947afd6a53e8a0a27(arg0 *Value) bool {
 	return (*Value).RewriteIsStmt(arg0)
 }
@@ -2218,8 +2211,8 @@ func gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_hbfd25fba44c0618fbe8c3c
 	return isConst(arg0)
 }
 
-func gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__h763eb58a8357f8a6b3756beafd60dea8(arg0 *worklist, arg1 *Value, arg2 *Value, arg3 *Value) *Value {
-	return (*worklist).Eval(arg0, arg1, arg2, arg3)
+func gssa__goml_ffi_method_newValue_x00__o_ff_t_Value_r__hb531c2e1e8819f56ea6ba4e1e187cdc9(arg0 *Func, arg1 Op, arg2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, arg3 *Block, arg4 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos) *Value {
+	return (*Func).newValue(arg0, arg1, arg2, arg3, arg4)
 }
 
 func gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(arg0 *worklist, arg1 *Value) gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 {
@@ -2238,6 +2231,10 @@ func gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_hd611f216d8b99393dbf86a
 
 func gssa__goml_ffi_method_ZeroMask_x00__o_ff___m__z_u64_h0fdf53ce95efa4709b86c1234713eec9(arg0 *GoMLBarrier, arg1 *Value, arg2 *Value) uint64 {
 	return (*GoMLBarrier).ZeroMask(arg0, arg1, arg2)
+}
+
+func gssa__goml_ffi_method_ruleValues_x00__o__alue_r__r__h259ac8084fedc9c88d89443c5940738f(arg0 *GoMLRewrite) []*Value {
+	return (*GoMLRewrite).ruleValues(arg0)
 }
 
 func gssa__goml_ffi_method_SchedFlags_x00__o___c_bool_q__h5f56364b5d4164a11d1240b3b144121a(arg0 *Value) gssa_Tuple2_4bool_4bool {
@@ -2690,6 +2687,26 @@ func gssa__goml_ffi_method_EdgeExtra_x00__o_f__t_XPos_q__h847cd7610ac7830bc2da2e
 	}
 }
 
+func gssa__goml_ffi_method_ruleChoices_x00__o_l_isize_r__h5c3137d40a848347a3474fb578f0d7de(arg0 *GoMLRewrite) []int {
+	return (*GoMLRewrite).ruleChoices(arg0)
+}
+
+func gssa__goml_ffi_method_ruleTypes_x00__o_f_Type_r__r__hf63980abcf1e3a2526ecb31812175073(arg0 *GoMLRewrite) []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type {
+	return (*GoMLRewrite).ruleTypes(arg0)
+}
+
+func gssa__goml_ffi_method_ruleNums_x00__o_ff_e_l_i64_r__hf491cd6e7ac0e25e3a2705277309c285(arg0 *GoMLRewrite) []int64 {
+	return (*GoMLRewrite).ruleNums(arg0)
+}
+
+func gssa__goml_ffi_method_ruleAuxes_x00__o_f___t_Aux_r__h2e4c2067305c581da3adb528478e9487(arg0 *GoMLRewrite) []Aux {
+	return (*GoMLRewrite).ruleAuxes(arg0)
+}
+
+func gssa__goml_ffi_method_ruleTest_x00__o_ff__m__z_bool_h2122a2d60a3f3df49d7718958d2d3f41(arg0 *GoMLRewrite, arg1 uint16) bool {
+	return (*GoMLRewrite).ruleTest(arg0, arg1)
+}
+
 func gssa__goml_ffi_method_RewriteProject_x00_t_Value_r__h41d605a31b5d7616b126c51bae44836f(arg0 *Value, arg1 *Value, arg2 int, arg3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, arg4 int64) *Value {
 	return (*Value).RewriteProject(arg0, arg1, arg2, arg3, arg4)
 }
@@ -2794,6 +2811,50 @@ func gssa__goml_ffi_method_EdgeUseCopy_x00__o___z__o__q__he1949abe4baf6b0ed4da66
 
 func gssa__goml_ffi_method_EdgeTraceCycle_x00___z__o__q__h4858aa79b83b78f5b2447b42f8328e4f(arg0 *GoMLRegEdge, arg1 Location, arg2 ID, arg3 *Value) struct{} {
 	(*GoMLRegEdge).EdgeTraceCycle(arg0, arg1, arg2, arg3)
+	return struct{}{}
+}
+
+func gssa__goml_ffi_method_ruleType_x00__o_ff__t_Type_r__ha090c58968e2a3c408dd8ca879d661c0(arg0 *GoMLRewrite, arg1 uint16) *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type {
+	return (*GoMLRewrite).ruleType(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_NewValue0_x00__o_f_t_Value_r__hb67bdb2586ec5895755df01cfe64cc57(arg0 *Block, arg1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos, arg2 Op, arg3 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type) *Value {
+	return (*Block).NewValue0(arg0, arg1, arg2, arg3)
+}
+
+func gssa__goml_ffi_method_ruleBlock_x00__o_f_t_Block_r__h7c1b8b990c997a5b8ef82a2b53596a55(arg0 *GoMLRewrite, arg1 uint16) *Block {
+	return (*GoMLRewrite).ruleBlock(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_ruleValue_x00__o_f_t_Value_r__h1e4f9c33657335017b97fc3df3042958(arg0 *GoMLRewrite, arg1 uint16) *Value {
+	return (*GoMLRewrite).ruleValue(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_ruleInt_x00__o_ffi___m__z_i64_he80fbd2c2e8781d34397b62f1280e543(arg0 *GoMLRewrite, arg1 uint16) int64 {
+	return (*GoMLRewrite).ruleInt(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_ruleAux_x00__o_ffi_a_r__t_Aux_hb33b3a57b8186d5f4bf48f271f40f274(arg0 *GoMLRewrite, arg1 uint16) Aux {
+	return (*GoMLRewrite).ruleAux(arg0, arg1)
+}
+
+func gssa__goml_ffi_method_Reset_x00__o_ffi_p___z__o__q__hcf064012dcdeb46c4eb98ff614a62adc(arg0 *Block, arg1 BlockKind) struct{} {
+	(*Block).Reset(arg0, arg1)
+	return struct{}{}
+}
+
+func gssa__goml_ffi_method_resetWithControl_x___z__o__q__h0744e70347a2b313f540d0192e5abbc3(arg0 *Block, arg1 BlockKind, arg2 *Value) struct{} {
+	(*Block).resetWithControl(arg0, arg1, arg2)
+	return struct{}{}
+}
+
+func gssa__goml_ffi_method_resetWithControl2____z__o__q__ha61104ce79b2ece9de5dfa8682f8a3ec(arg0 *Block, arg1 BlockKind, arg2 *Value, arg3 *Value) struct{} {
+	(*Block).resetWithControl2(arg0, arg1, arg2, arg3)
+	return struct{}{}
+}
+
+func gssa__goml_ffi_method_swapSuccessors_x00___z__o__q__hea3ade73bccf9159fb1178184f6933a7(arg0 *Block) struct{} {
+	(*Block).swapSuccessors(arg0)
 	return struct{}{}
 }
 
@@ -4237,12 +4298,6 @@ type gssa_Tuple6_80_goml_go_type_Go__24c_h4597bc20b1e6c0a7395f4fbc1515355a_ool_4
 	_3 bool
 	_4 bool
 	_5 bool
-}
-
-type gssa_Tuple3_80_goml_go_pointer_GoPo_hdcc90462cc8cee4f3f9d886dfc837f5c_12112_3int_3int struct {
-	_0 *GoMLRewrite
-	_1 int
-	_2 int
 }
 
 type gssa_Tuple8_80_goml_go_pointer_GoPo_h455b9d9bf2021a96890b8dcdd1475b44_4581f39d64f4750 struct {
@@ -6362,6 +6417,106 @@ const (
 
 const (
 	gssa_ir_p_RegNone register = noRegister
+)
+
+const (
+	gssa_ir_p_RuleAdd goMLRuleCode = rwAdd
+)
+
+const (
+	gssa_ir_p_RuleArg goMLRuleCode = rwArg
+)
+
+const (
+	gssa_ir_p_RuleArity goMLRuleCode = rwArity
+)
+
+const (
+	gssa_ir_p_RuleAtLeast goMLRuleCode = rwAtLeast
+)
+
+const (
+	gssa_ir_p_RuleBlock goMLRuleCode = rwBlock
+)
+
+const (
+	gssa_ir_p_RuleCommute goMLRuleCode = rwCommute
+)
+
+const (
+	gssa_ir_p_RuleControl goMLRuleCode = rwControl
+)
+
+const (
+	gssa_ir_p_RuleCopy goMLRuleCode = rwCopy
+)
+
+const (
+	gssa_ir_p_RuleDone goMLRuleCode = rwDone
+)
+
+const (
+	gssa_ir_p_RuleEval goMLRuleCode = rwEval
+)
+
+const (
+	gssa_ir_p_RuleMove goMLRuleCode = rwMove
+)
+
+const (
+	gssa_ir_p_RuleNew goMLRuleCode = rwNew
+)
+
+const (
+	gssa_ir_p_RuleOp goMLRuleCode = rwOp
+)
+
+const (
+	gssa_ir_p_RuleReset goMLRuleCode = rwReset
+)
+
+const (
+	gssa_ir_p_RuleRetag goMLRuleCode = rwRetag
+)
+
+const (
+	gssa_ir_p_RuleSame goMLRuleCode = rwSame
+)
+
+const (
+	gssa_ir_p_RuleSaveAux goMLRuleCode = rwSaveAux
+)
+
+const (
+	gssa_ir_p_RuleSaveInt goMLRuleCode = rwSaveInt
+)
+
+const (
+	gssa_ir_p_RuleSaveType goMLRuleCode = rwSaveType
+)
+
+const (
+	gssa_ir_p_RuleSetAux goMLRuleCode = rwSetAux
+)
+
+const (
+	gssa_ir_p_RuleSetInt goMLRuleCode = rwSetInt
+)
+
+const (
+	gssa_ir_p_RuleSetType goMLRuleCode = rwSetType
+)
+
+const (
+	gssa_ir_p_RuleSwap goMLRuleCode = rwSwap
+)
+
+const (
+	gssa_ir_p_RuleTest goMLRuleCode = rwTest
+)
+
+const (
+	gssa_ir_p_RuleType goMLRuleCode = rwType
 )
 
 const (
@@ -17285,6 +17440,7 @@ Loop_loop0:
 
 func gssa_ir_p_pass__sccp(h__0 *GoMLHost) struct{} {
 	var s__0 *worklist = gssa__goml_ffi_method_PassPropagation_x0_orklist_r__h023c110b5bb6edb95d79906b58173ab1(h__0)
+	var rules__0 *GoMLRewrite = gssa_ir_p_rw__rules(h__0, "generic")
 Loop_loop_expr0:
 	for {
 		var mtmp0 gssa_Tuple2_80_goml_go_pointer_GoPo_hf3144bf57e60f7c2469c281ffe8f4363_39d0f94f5_4bool = gssa__goml_ffi_method_NextEdge_x00__o_ff__c_bool_q__hd0496e91c83ca58e9ecdcb662afb9463(s__0)
@@ -17316,7 +17472,7 @@ Loop_loop_expr0:
 							jp0 = t6
 						}
 						if jp0 {
-							gssa_ir_p_propagate__value(s__0, for_item0)
+							gssa_ir_p_propagate__value(s__0, rules__0, for_item0)
 							continue Loop_loop0
 						} else {
 							continue Loop_loop0
@@ -17346,7 +17502,7 @@ Loop_loop_expr0:
 				break Shared_k1
 			}
 		}
-		gssa_ir_p_propagate__value(s__0, use_value__0)
+		gssa_ir_p_propagate__value(s__0, rules__0, use_value__0)
 		continue
 	}
 	gssa__goml_ffi_method_Finish_x00__o_ffi____z__o__q__h06fb8c9d5b1da924273ce215003ce984(s__0)
@@ -19043,8 +19199,8 @@ func gssa_ir_p_pass__address(h__0 *GoMLHost) struct{} {
 		return struct{}{}
 	}
 	var args__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
-	var inline7 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
-	args__0 = inline7
+	var inline9 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
+	args__0 = inline9
 	var t2 *Func = (*h__0).f
 	var for_source0 []*Block = (*t2).Blocks
 	var for_limit0 int = len(for_source0)
@@ -19104,12 +19260,12 @@ Loop_loop0:
 							break Shared_k3
 						}
 					}
-					var inline5 int = 0
-					gssa_vec_truncate___goml_m_Vec__50G_h6ab5d4c6ea2f3e402ac4deb04755a689__ssa5Value__0__(args__0, inline5)
+					var inline7 int = 0
+					gssa_vec_truncate___goml_m_Vec__50G_h6ab5d4c6ea2f3e402ac4deb04755a689__ssa5Value__0__(args__0, inline7)
 					var for_index2 int = 0
 					var for_limit2 int
-					var inline4 int = len(old__0)
-					for_limit2 = inline4
+					var inline6 int = len(old__0)
+					for_limit2 = inline6
 				Loop_loop2:
 					for {
 						var t11 bool = for_index2 < for_limit2
@@ -19146,18 +19302,19 @@ Loop_loop0:
 						}
 					}
 					var t10 []*Value
-					var inline0 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(args__0)
-					var inline1 []*Value = func(p0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 int, p2 int) []*Value {
+					var inline2 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_he4bf18c8129fd6228b405db6bcab9f91_a_r__t_Value_r_(args__0)
+					var inline3 []*Value = func(p0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__, p1 int, p2 int) []*Value {
 						var view []*Value = p0.items[p1:p2]
 						if p2 > len(p0.items) {
 							panic("slice bounds out of range")
 						}
 						return view
-					}(args__0, 0, inline0)
-					t10 = inline1
+					}(args__0, 0, inline2)
+					t10 = inline3
 					gssa__goml_ffi_method_PairRecode_x00__o____z__o__q__ha5fb9980674e82b51dd00f34196c194b(for_item1, x0, x5, x4, ptr__0, t10)
 					if x2 {
-						gssa__goml_ffi_method_PairSplit_x00__o_f___z__o__q__h5e7ac8cc531d39d2fe61c8052527f82a(for_item1)
+						var inline0 *GoMLRewrite = gssa_ir_p_rw__rules(h__0, "splitload")
+						gssa_ir_p_rw__match__value(inline0, for_item1)
 						continue
 					} else {
 						continue
@@ -20592,11 +20749,11 @@ func gssa_ir_p_pass__flags(h__0 *GoMLHost) struct{} {
 	var end__0 *gssa__goml_vec_int = gssa_ir_p_flags__exit(h__0, x0)
 	var spill__0 *gssa__goml_vec_int = gssa_ir_p_flags__spills(h__0, end__0)
 	var remove__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
-	var inline21 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
-	remove__0 = inline21
+	var inline23 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
+	remove__0 = inline23
 	var old__0 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__
-	var inline20 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
-	old__0 = inline20
+	var inline22 *gssa__goml_vec__goml_m_GoPointer__38Go__24cmd_f_compile_f_internal_f_ssa5Value__0__ = gssa_vec_new___goml_m_Vec__50GoPoin_h69c0c2f5718604991ba914a564fc23c5__ssa5Value__0__()
+	old__0 = inline22
 	var t0 *Func = (*h__0).f
 	var for_source0 []*Block = (*t0).Blocks
 	var for_limit0 int = len(for_source0)
@@ -20608,8 +20765,8 @@ Loop_loop0:
 			var for_item1 *Block = for_source0[for_index0]
 			var t8 int = for_index0 + 1
 			for_index0 = t8
-			var inline18 int = 0
-			gssa_vec_truncate___goml_m_Vec__50G_h6ab5d4c6ea2f3e402ac4deb04755a689__ssa5Value__0__(old__0, inline18)
+			var inline20 int = 0
+			gssa_vec_truncate___goml_m_Vec__50G_h6ab5d4c6ea2f3e402ac4deb04755a689__ssa5Value__0__(old__0, inline20)
 			var for_source2 []*Value = (*for_item1).Values
 			var for_limit2 int = len(for_source2)
 			var for_index2 int = 0
@@ -20631,8 +20788,8 @@ Loop_loop0:
 			var for_index3 int = 1
 			var t9 []Edge = (*for_item1).Preds
 			var for_limit3 int
-			var inline16 int = len(t9)
-			for_limit3 = inline16
+			var inline18 int = len(t9)
+			for_limit3 = inline18
 		Loop_loop3:
 			for {
 				var t56 bool = for_index3 < for_limit3
@@ -20640,15 +20797,15 @@ Loop_loop0:
 					var for_item5 int = for_index3
 					var t57 int = for_index3 + 1
 					for_index3 = t57
-					var inline11 []Edge = (*for_item1).Preds
-					var inline12 Edge = inline11[for_item5]
-					var inline13 *Block = inline12.b
-					var inline14 int = inline12.i
-					var inline15 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
-						_0: inline13,
-						_1: inline14,
+					var inline13 []Edge = (*for_item1).Preds
+					var inline14 Edge = inline13[for_item5]
+					var inline15 *Block = inline14.b
+					var inline16 int = inline14.i
+					var inline17 gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int = gssa_Tuple2_80_goml_go_pointer_GoPo_h3746dd081db2c882bbe68cbcf714fcb0_839d0f94f5_3int{
+						_0: inline15,
+						_1: inline16,
 					}
-					var x1 *Block = inline15._0
+					var x1 *Block = inline17._0
 					var t58 ID = (*x1).ID
 					var t59 int = end__0.items[t58]
 					var t60 bool = t59 != flag__0
@@ -20698,8 +20855,8 @@ Loop_loop0:
 					if t29 {
 						var t47 *Value = gssa__goml_ffi_method_MemoryArg_x00__o_f_t_Value_r__h1b40af8ce5609cb8c03554a68a100595(for_item3)
 						var t48 bool
-						var inline10 bool = t47 == nil
-						t48 = inline10
+						var inline12 bool = t47 == nil
+						t48 = inline12
 						var t49 bool = !t48
 						jp3 = t49
 					} else {
@@ -20707,7 +20864,10 @@ Loop_loop0:
 					}
 					if jp3 {
 						gssa_vec_push___goml_m_Vec__50GoPoi_h0b6e3920b82056252dbebce0ee7aa6c9__ssa5Value__0__(remove__0, for_item3)
-						var t41 bool = gssa__goml_ffi_method_SchedSplit_x00__o___m__z_bool_hf147323ef8a8e91c2f8219e75311bda1(for_item3)
+						var t41 bool
+						var inline9 *GoMLRewrite = gssa_ir_p_rw__rules(h__0, "splitload")
+						var inline10 bool = gssa_ir_p_rw__match__value(inline9, for_item3)
+						t41 = inline10
 						var t42 bool = !t41
 						if t42 {
 							var t43 ID = (*for_item1).ID
@@ -26628,25 +26788,25 @@ Loop_loop1:
 }
 
 func gssa_ir_p_apply__rewrite(h__0 *GoMLHost, name__0 string, remove_dead__0 bool) struct{} {
-	var mtmp0 gssa_Tuple3_80_goml_go_pointer_GoPo_hdcc90462cc8cee4f3f9d886dfc837f5c_12112_3int_3int = gssa__goml_ffi_method_RewriteStart_x00___c_isize_q__h6f74153a95cb43583270fa8e12a30425(h__0, name__0)
-	var x0 *GoMLRewrite = mtmp0._0
-	var x1 int = mtmp0._1
-	var x2 int = mtmp0._2
+	var rules__0 *GoMLRewrite = gssa_ir_p_rw__rules(h__0, name__0)
 	var t0 bool
-	var inline11 bool = x0 == nil
+	var inline11 bool = rules__0 == nil
 	t0 = inline11
 	if t0 {
 		return struct{}{}
 	} else {
 	}
-	var t1 bool = x2 < 20
+	var mtmp0 gssa_Tuple2_3int_3int = gssa__goml_ffi_method_RewriteStart_x00___c_isize_q__h997116c75ea0ed6592969c4083573a27(h__0)
+	var x0 int = mtmp0._0
+	var x1 int = mtmp0._1
+	var t1 bool = x1 < 20
 	var jp0 int
 	if t1 {
 		jp0 = 20
 	} else {
-		jp0 = x2
+		jp0 = x1
 	}
-	var trace__0 bool = x1 >= 2
+	var trace__0 bool = x0 >= 2
 	var iterations__0 int = 0
 	var seen__0 map[string]bool
 	var inline10 map[string]bool = nil
@@ -26654,7 +26814,7 @@ func gssa_ir_p_apply__rewrite(h__0 *GoMLHost, name__0 string, remove_dead__0 boo
 Loop_loop_expr0:
 	for {
 		if trace__0 {
-			gssa__goml_ffi_method_RewriteIteration_x___z__o__q__h38bfd59a5e268912f156cb2d34f6b145(x0, iterations__0)
+			gssa__goml_ffi_method_RewriteIteration_x___z__o__q__h38bfd59a5e268912f156cb2d34f6b145(rules__0, iterations__0)
 		} else {
 		}
 		var changed__0 bool = false
@@ -26671,15 +26831,15 @@ Loop_loop_expr0:
 				var t15 int = for_index0 + 1
 				for_index0 = t15
 				if trace__0 {
-					gssa__goml_ffi_method_RewriteTraceBlock____z__o__q__h77600aff9281be3d97cabdb1dce0ff5b(x0, for_item0, true)
+					gssa__goml_ffi_method_RewriteTraceBlock____z__o__q__h77600aff9281be3d97cabdb1dce0ff5b(rules__0, for_item0, true)
 				} else {
 				}
 				gssa_ir_p_rw__redirect__controls(for_item0, true)
-				var t16 bool = gssa__goml_ffi_method_RewriteBlock_x00____m__z_bool_h3f0bebe5559eeecf37c7feebaaf1dc4f(x0, for_item0)
+				var t16 bool = gssa_ir_p_rw__match__block(rules__0, for_item0)
 				if t16 {
 					changed__0 = true
 					if trace__0 {
-						gssa__goml_ffi_method_RewriteTraceBlock____z__o__q__h77600aff9281be3d97cabdb1dce0ff5b(x0, for_item0, false)
+						gssa__goml_ffi_method_RewriteTraceBlock____z__o__q__h77600aff9281be3d97cabdb1dce0ff5b(rules__0, for_item0, false)
 					} else {
 					}
 				} else {
@@ -26698,7 +26858,7 @@ Loop_loop_expr0:
 						for_index1 = t18
 						var v__0 *Value = values__0[for_item1]
 						if trace__0 {
-							gssa__goml_ffi_method_RewriteTraceValue____z__o__q__h553586c2cee44d6ed3f70d4e35c9232e(x0, v__0, true)
+							gssa__goml_ffi_method_RewriteTraceValue____z__o__q__h553586c2cee44d6ed3f70d4e35c9232e(rules__0, v__0, true)
 						} else {
 						}
 						var t19 int32 = (*v__0).Uses
@@ -26731,7 +26891,7 @@ Loop_loop_expr0:
 								break Shared_k13
 							}
 						}
-						var t21 bool = gssa_ir_p_rw__value(x0, for_item0, for_item1, v__0, trace__0)
+						var t21 bool = gssa_ir_p_rw__value(rules__0, for_item0, for_item1, v__0, trace__0)
 						if t21 {
 							changed__0 = true
 							continue
@@ -26793,7 +26953,7 @@ Loop_loop_expr0:
 				seen__0 = t11
 			} else {
 			}
-			var hash__0 string = gssa__goml_ffi_method_RewriteHash_x00__o___z_string_h2dafebf5f9ab91a4cb72afdb3b03b76c(x0)
+			var hash__0 string = gssa__goml_ffi_method_RewriteHash_x00__o___z_string_h2dafebf5f9ab91a4cb72afdb3b03b76c(rules__0)
 			var t8 gssa_Option__bool
 			var inline3 gssa_Tuple2_4bool_4bool = func(p0 map[string]bool, p1 string) gssa_Tuple2_4bool_4bool {
 				var item bool
@@ -26823,7 +26983,7 @@ Loop_loop_expr0:
 			}
 			if t9 {
 				if trace__0 {
-					gssa__goml_ffi_method_RewriteCycle_x00_____z__o__q__h6ac53bddbcc3611be6fa260225ef73ad(x0)
+					gssa__goml_ffi_method_RewriteCycle_x00_____z__o__q__h6ac53bddbcc3611be6fa260225ef73ad(rules__0)
 				} else {
 				}
 				trace__0 = true
@@ -29043,14 +29203,60 @@ Loop_loop0:
 	return true
 }
 
-func gssa_ir_p_propagate__value(s__0 *worklist, v__0 *Value) struct{} {
+func gssa_ir_p_rw__rules(h__0 *GoMLHost, name__0 string) *GoMLRewrite {
+	var jp0 string
+	switch name__0 {
+	case "lower":
+		var t4 *Func = (*h__0).f
+		var t5 *Config = (*t4).Config
+		var t6 string = (*t5).arch
+		var t7 string = gssa_ir_p_rw__target(t6)
+		jp0 = t7
+	case "late lower":
+		var t8 *Func = (*h__0).f
+		var t9 *Config = (*t8).Config
+		var t10 string = (*t9).arch
+		var t11 string = gssa_ir_p_rw__target(t10)
+		var t12 string = t11 + "latelower"
+		jp0 = t12
+	case "splitload":
+		var t13 *Func = (*h__0).f
+		var t14 *Config = (*t13).Config
+		var t15 string = (*t14).arch
+		var t16 string = gssa_ir_p_rw__target(t15)
+		var t17 string = t16 + "splitload"
+		jp0 = t17
+	default:
+		jp0 = name__0
+	}
+	var program__0 *goMLRuleSet = gssa__goml_ffi_cmd_f_compile_f_interna_MLRuleSet_r__h2f9793faa64366d91a859a43f0a9b51e(jp0)
+	var t0 bool
+	var inline2 bool = program__0 == nil
+	t0 = inline2
+	if t0 {
+		var t2 bool = name__0 == "late lower"
+		if t2 {
+			var inline1 *GoMLRewrite = nil
+			return inline1
+		} else {
+		}
+		var t3 string = "missing GoML rewrite rules " + jp0
+		gssa__goml_runtime_std_panic_raise(t3)
+		panic("unreachable")
+	} else {
+	}
+	var t1 *GoMLRewrite = gssa__goml_ffi_method_ruleFrame_x00__o_f_Rewrite_r__h05c056f7d24e8191fbc1b611a8587270(h__0, program__0)
+	return t1
+}
+
+func gssa_ir_p_propagate__value(s__0 *worklist, rules__0 *GoMLRewrite, v__0 *Value) struct{} {
 	var t0 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_h671c0101ca763844460f93ca1ad40ade(v__0)
 	var t1 bool = !t0
 	if t1 {
 		return struct{}{}
 	} else {
 	}
-	var mtmp0 gssa_ir_p_Cell = gssa_ir_p_transfer(s__0, v__0)
+	var mtmp0 gssa_ir_p_Cell = gssa_ir_p_transfer(s__0, rules__0, v__0)
 	switch mtmp0._tag {
 	case 0:
 		var t2 *Value
@@ -40029,6 +40235,34 @@ Loop_loop0:
 	return struct{}{}
 }
 
+func gssa_ir_p_rw__match__block(r__0 *GoMLRewrite, b__0 *Block) bool {
+	var t0 BlockKind = (*b__0).Kind
+	var id__0 int = int(BlockKind(t0))
+	var t1 *goMLRuleSet = (*r__0).program
+	var index__0 []uint32 = (*t1).blocks
+	var t2 int
+	var inline0 int = len(index__0)
+	t2 = inline0
+	var t3 bool = id__0 >= t2
+	var jp0 bool
+	if t3 {
+		jp0 = true
+	} else {
+		var t8 uint32 = index__0[id__0]
+		var t9 bool = t8 == 0
+		jp0 = t9
+	}
+	if jp0 {
+		return false
+	} else {
+	}
+	r__0.block = b__0
+	var t5 uint32 = index__0[id__0]
+	var t6 int = int(uint32(t5))
+	var t7 bool = gssa_ir_p_rw__execute(r__0, t6, true)
+	return t7
+}
+
 func gssa_ir_p_rw__value(r__0 *GoMLRewrite, b__0 *Block, j__0 int, v__0 *Value, trace__0 bool) bool {
 	var changed__0 bool = gssa_ir_p_rw__eliminate__phi(v__0)
 	var jp0 bool
@@ -40117,7 +40351,7 @@ Loop_loop0:
 		gssa__goml_ffi_method_RewriteTraceValue____z__o__q__h553586c2cee44d6ed3f70d4e35c9232e(r__0, v__0, false)
 	} else {
 	}
-	var t0 bool = gssa__goml_ffi_method_RewriteValue_x00____m__z_bool_heba972e758f66971ed968ca765855c86(r__0, v__0)
+	var t0 bool = gssa_ir_p_rw__match__value(r__0, v__0)
 	if t0 {
 		changed__0 = true
 		var t1 bool = gssa__goml_ffi_method_RewriteIsStmt_x00___m__z_bool_h07e10f8de78975a947afd6a53e8a0a27(v__0)
@@ -40800,29 +41034,66 @@ func gssa_ir_p_dead__auto__id(a__0 gssa_ir_p_DeadAutos, name__0 Aux) int {
 	return id__0
 }
 
-func gssa_ir_p_transfer(s__0 *worklist, v__0 *Value) gssa_ir_p_Cell {
+func gssa_ir_p_rw__target(arch__0 string) string {
+	switch arch__0 {
+	case "386":
+		return "386"
+	case "amd64":
+		return "AMD64"
+	case "arm":
+		return "ARM"
+	case "arm64":
+		return "ARM64"
+	case "loong64":
+		return "LOONG64"
+	case "mips":
+		return "MIPS"
+	case "mipsle":
+		return "MIPS"
+	case "mips64":
+		return "MIPS64"
+	case "mips64le":
+		return "MIPS64"
+	case "ppc64":
+		return "PPC64"
+	case "ppc64le":
+		return "PPC64"
+	case "riscv64":
+		return "RISCV64"
+	case "s390x":
+		return "S390X"
+	case "wasm":
+		return "Wasm"
+	default:
+		var t0 string = "missing GoML rewrite target " + arch__0
+		gssa__goml_runtime_std_panic_raise(t0)
+		panic("unreachable")
+	}
+}
+
+func gssa_ir_p_transfer(s__0 *worklist, rules__0 *GoMLRewrite, v__0 *Value) gssa_ir_p_Cell {
 	var t0 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_hbfd25fba44c0618fbe8c3c908c43a637(v__0)
 	if t0 {
-		var t16 gssa_ir_p_Cell = gssa_ir_p_Cell{
+		var t24 gssa_ir_p_Cell = gssa_ir_p_Cell{
 			_p0:  v__0,
 			_tag: 1,
 		}
-		return t16
+		return t24
 	} else {
 	}
 	var t1 Op = (*v__0).Op
 	var t2 bool = t1 == gssa_ir_p_LiveOpPhi
 	if t2 {
-		var t15 gssa_ir_p_Cell = gssa_ir_p_phi__meet(s__0, v__0)
-		return t15
+		var t23 gssa_ir_p_Cell = gssa_ir_p_phi__meet(s__0, v__0)
+		return t23
 	} else {
 	}
 	var args__0 []*Value = (*v__0).Args
 	var t3 Op = (*v__0).Op
 	var t4 bool = t3 == gssa_ir_p_LiveOpCopy
 	if t4 {
-		var t14 *Value = args__0[0]
-		var inline11 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t14)
+		var t22 *Value = args__0[0]
+		var inline11 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t22)
 		var inline12 int = inline11._0
 		var inline13 *Value = inline11._1
 		switch inline12 {
@@ -40855,14 +41126,14 @@ func gssa_ir_p_transfer(s__0 *worklist, v__0 *Value) gssa_ir_p_Cell {
 	for_limit0 = inline8
 Loop_loop0:
 	for {
-		var t10 bool = for_index0 < for_limit0
-		if t10 {
+		var t18 bool = for_index0 < for_limit0
+		if t18 {
 			var for_item0 int = for_index0
-			var t11 int = for_index0 + 1
-			for_index0 = t11
-			var t12 *Value = args__0[for_item0]
+			var t19 int = for_index0 + 1
+			for_index0 = t19
+			var t20 *Value = args__0[for_item0]
 			var mtmp0 gssa_ir_p_Cell
-			var inline4 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t12)
+			var inline4 gssa_Tuple2_3int_80_goml_go_pointer_had94b2f3a339d242cb4ae1c7d3bf9bf0_914eac8d43071c3 = gssa__goml_ffi_method_Get_x00__o_ffi_p_P_alue_r__q__h45bf8dda422dec62303c1013002c6a47(s__0, t20)
 			var inline5 int = inline4._0
 			var inline6 *Value = inline4._1
 			switch inline5 {
@@ -40885,8 +41156,8 @@ Loop_loop0:
 			case 0:
 			case 1:
 				var x0 *Value = mtmp0._p0
-				var t13 bool = for_item0 == 0
-				if t13 {
+				var t21 bool = for_item0 == 0
+				if t21 {
 					x__0 = x0
 				} else {
 					y__0 = x0
@@ -40910,11 +41181,11 @@ Loop_loop0:
 	if t5 {
 		jp0 = true
 	} else {
-		var t8 int
+		var t16 int
 		var inline2 int = len(args__0)
-		t8 = inline2
-		var t9 bool = t8 == 2
-		if t9 {
+		t16 = inline2
+		var t17 bool = t16 == 2
+		if t17 {
 			var inline1 bool = y__0 == nil
 			jp0 = inline1
 		} else {
@@ -40927,20 +41198,41 @@ Loop_loop0:
 		}
 	} else {
 	}
-	var c__0 *Value = gssa__goml_ffi_method_Eval_x00__o_ffi_p__t_Value_r__h763eb58a8357f8a6b3756beafd60dea8(s__0, v__0, x__0, y__0)
-	var t6 bool
-	var inline0 bool = c__0 == nil
-	t6 = inline0
-	if t6 {
-		return gssa_ir_p_Cell{
-			_tag: 2,
-		}
+	var t6 *Block = (*v__0).Block
+	var f__0 *Func = (*t6).Func
+	var t7 Op = (*v__0).Op
+	var t8 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
+	var t9 *Block = (*f__0).Entry
+	var t10 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*v__0).Pos
+	var c__0 *Value = gssa__goml_ffi_method_newValue_x00__o_ff_t_Value_r__hb531c2e1e8819f56ea6ba4e1e187cdc9(f__0, t7, t8, t9, t10)
+	gssa__goml_ffi_method_AddArg_x00__o_ffi____z__o__q__h5bbe826ebb6d59d0747f5eaf361415f3(c__0, x__0)
+	var t11 bool
+	var inline0 bool = y__0 == nil
+	t11 = inline0
+	var t12 bool = !t11
+	if t12 {
+		gssa__goml_ffi_method_AddArg_x00__o_ffi____z__o__q__h5bbe826ebb6d59d0747f5eaf361415f3(c__0, y__0)
 	} else {
-		var t7 gssa_ir_p_Cell = gssa_ir_p_Cell{
+	}
+	var t13 bool = gssa_ir_p_rw__match__value(rules__0, c__0)
+	var jp1 bool
+	if t13 {
+		var t15 bool = gssa__goml_ffi_cmd_f_compile_f_interna_q__m__z_bool_hbfd25fba44c0618fbe8c3c908c43a637(c__0)
+		jp1 = t15
+	} else {
+		jp1 = false
+	}
+	if jp1 {
+		var t14 gssa_ir_p_Cell = gssa_ir_p_Cell{
 			_p0:  c__0,
 			_tag: 1,
 		}
-		return t7
+		return t14
+	} else {
+	}
+	gssa__goml_ffi_method_RewriteReset_x00_____z__o__q__h2cb0c0a56d54ea4c8cdea811dcc0bcff(c__0, gssa_ir_p_OpInvalid)
+	return gssa_ir_p_Cell{
+		_tag: 2,
 	}
 }
 
@@ -41163,6 +41455,42 @@ Loop_loop0:
 		_1: true,
 	}
 	return t0
+}
+
+func gssa_ir_p_rw__match__value(r__0 *GoMLRewrite, v__0 *Value) bool {
+	var t0 Op = (*v__0).Op
+	var id__0 int = int(Op(t0))
+	var t1 *goMLRuleSet = (*r__0).program
+	var index__0 []uint32 = (*t1).values
+	var t2 int
+	var inline0 int = len(index__0)
+	t2 = inline0
+	var t3 bool = id__0 >= t2
+	var jp0 bool
+	if t3 {
+		jp0 = true
+	} else {
+		var t9 uint32 = index__0[id__0]
+		var t10 bool = t9 == 0
+		jp0 = t10
+	}
+	if jp0 {
+		return false
+	} else {
+	}
+	var value0 *Block = (*v__0).Block
+	r__0.block = value0
+	var place_root0 []*Value = gssa__goml_ffi_method_ruleValues_x00__o__alue_r__r__h259ac8084fedc9c88d89443c5940738f(r__0)
+	var index0 int = 0
+	_ = place_root0[index0]
+	func(p0 []*Value, p1 int, p2 *Value) struct{} {
+		p0[p1] = p2
+		return struct{}{}
+	}(place_root0, index0, v__0)
+	var t6 uint32 = index__0[id__0]
+	var t7 int = int(uint32(t6))
+	var t8 bool = gssa_ir_p_rw__execute(r__0, t7, false)
+	return t8
 }
 
 func gssa_ir_p_sched__score(h__0 *GoMLHost, b__0 *Block, v__0 *Value) int {
@@ -46852,6 +47180,304 @@ func gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_len____T__gssa_p_ir_p_MachineOpe
 	return t0
 }
 
+func gssa_ir_p_rw__execute(r__0 *GoMLRewrite, first__0 int, block__0 bool) bool {
+	var t0 *goMLRuleSet = (*r__0).program
+	var code__0 []goMLRuleStep = (*t0).code
+	var slots__0 []*Value = gssa__goml_ffi_method_ruleValues_x00__o__alue_r__r__h259ac8084fedc9c88d89443c5940738f(r__0)
+	var start__0 int = first__0
+Loop_loop_expr0:
+	for {
+		var header__0 goMLRuleStep = code__0[start__0]
+		var t1 uint16 = header__0.arg
+		var offset__0 int = int(uint16(t1))
+		var t2 uint8 = header__0.a
+		var t3 bool = t2 != 0
+	Shared_k0:
+		for {
+			if t3 {
+				var t77 uint8 = header__0.b
+				var t78 int = int(uint8(t77))
+				var t79 int = start__0 + t78
+				var t80 goMLRuleStep = code__0[t79]
+				var t81 uint16 = t80.arg
+				var op__0 Op = Op(uint16(t81))
+				var t82 *Value = slots__0[0]
+				var args__0 []*Value = (*t82).Args
+				var t83 uint8 = header__0.a
+				var t84 bool = t83 == 2
+				var jp4 bool
+				if t84 {
+					jp4 = true
+				} else {
+					var t93 *Value = args__0[0]
+					var t94 Op = (*t93).Op
+					var t95 bool = t94 != op__0
+					jp4 = t95
+				}
+				var jp5 bool
+				if jp4 {
+					var t88 uint8 = header__0.a
+					var t89 bool = t88 == 1
+					if t89 {
+						jp5 = true
+					} else {
+						var t90 *Value = args__0[1]
+						var t91 Op = (*t90).Op
+						var t92 bool = t91 != op__0
+						jp5 = t92
+					}
+				} else {
+					jp5 = false
+				}
+				if jp5 {
+					var t85 bool = offset__0 == 0
+					if t85 {
+						return false
+					} else {
+					}
+					var compound_old4 int = start__0
+					var t86 int = compound_old4 + offset__0
+					start__0 = t86
+					continue Loop_loop_expr0
+				} else {
+					break Shared_k0
+				}
+			} else {
+				break Shared_k0
+			}
+		}
+		var depth__0 int = 0
+		var pc__0 int = start__0 + 1
+	Loop_loop_expr1:
+		for {
+			var step__0 goMLRuleStep = code__0[pc__0]
+			var t7 uint8 = step__0.a
+			var a__0 int = int(uint8(t7))
+			var t8 uint8 = step__0.b
+			var b__0 int = int(uint8(t8))
+			var success__0 bool = true
+			var match0 goMLRuleCode = step__0.kind
+			var t9 bool = match0 == gssa_ir_p_RuleArg
+			if t9 {
+				_ = slots__0[a__0]
+				var t22 *Value = slots__0[b__0]
+				var t23 []*Value = (*t22).Args
+				var t24 uint16 = step__0.arg
+				var t25 int = int(uint16(t24))
+				var value1 *Value = t23[t25]
+				func(p0 []*Value, p1 int, p2 *Value) struct{} {
+					p0[p1] = p2
+					return struct{}{}
+				}(slots__0, a__0, value1)
+			} else {
+				var t27 bool = match0 == gssa_ir_p_RuleControl
+				if t27 {
+					_ = slots__0[a__0]
+					var t28 *Block = (*r__0).block
+					var t29 []*Value = gssa__goml_ffi_method_ControlValues_x00__alue_r__r__h8918e685220041cf501b1fdbf931be8e(t28)
+					var value2 *Value = t29[b__0]
+					func(p0 []*Value, p1 int, p2 *Value) struct{} {
+						p0[p1] = p2
+						return struct{}{}
+					}(slots__0, a__0, value2)
+				} else {
+					var t31 bool = match0 == gssa_ir_p_RuleOp
+					if t31 {
+						var t32 *Value = slots__0[a__0]
+						var t33 Op = (*t32).Op
+						var t34 uint16 = step__0.arg
+						var t35 Op = Op(uint16(t34))
+						var t36 bool = t33 == t35
+						success__0 = t36
+					} else {
+						var t37 bool = match0 == gssa_ir_p_RuleSame
+						if t37 {
+							var t38 *Value = slots__0[a__0]
+							var t39 *Value = slots__0[b__0]
+							var t40 bool = gssa__goml_ffi_method_RewriteSame_x00__o__m__z_bool_h49405dfcaf258892ca134002b8ade89e(t38, t39)
+							success__0 = t40
+						} else {
+							var t41 bool = match0 == gssa_ir_p_RuleArity
+							if t41 {
+								var t42 *Value = slots__0[a__0]
+								var t43 []*Value = (*t42).Args
+								var t44 int
+								var inline0 int = len(t43)
+								t44 = inline0
+								var t45 bool = t44 == b__0
+								success__0 = t45
+							} else {
+								var t46 bool = match0 == gssa_ir_p_RuleAtLeast
+								if t46 {
+									var t47 *Value = slots__0[a__0]
+									var t48 []*Value = (*t47).Args
+									var t49 int
+									var inline1 int = len(t48)
+									t49 = inline1
+									var t50 bool = t49 >= b__0
+									success__0 = t50
+								} else {
+									var t51 bool = match0 == gssa_ir_p_RuleCommute
+									if t51 {
+										var place_root0 []int = gssa__goml_ffi_method_ruleChoices_x00__o_l_isize_r__h5c3137d40a848347a3474fb578f0d7de(r__0)
+										var index0 int = depth__0
+										_ = place_root0[index0]
+										var value3 int = pc__0
+										func(p0 []int, p1 int, p2 int) struct{} {
+											p0[p1] = p2
+											return struct{}{}
+										}(place_root0, index0, value3)
+										var compound_old3 int = depth__0
+										var compound_value2 int = 1
+										var t53 int = compound_old3 + compound_value2
+										depth__0 = t53
+									} else {
+										var t55 bool = match0 == gssa_ir_p_RuleSaveType
+										if t55 {
+											var place_root1 []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_ruleTypes_x00__o_f_Type_r__r__hf63980abcf1e3a2526ecb31812175073(r__0)
+											_ = place_root1[a__0]
+											var t56 *Value = slots__0[a__0]
+											var value4 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*t56).Type
+											func(p0 []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, p1 int, p2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type) struct{} {
+												p0[p1] = p2
+												return struct{}{}
+											}(place_root1, a__0, value4)
+										} else {
+											var t58 bool = match0 == gssa_ir_p_RuleSaveInt
+											if t58 {
+												var place_root2 []int64 = gssa__goml_ffi_method_ruleNums_x00__o_ff_e_l_i64_r__hf491cd6e7ac0e25e3a2705277309c285(r__0)
+												_ = place_root2[a__0]
+												var jp0 bool
+												if block__0 {
+													var t64 bool = a__0 == 0
+													jp0 = t64
+												} else {
+													jp0 = false
+												}
+												var jp1 int64
+												if jp0 {
+													var t60 *Block = (*r__0).block
+													var t61 int64 = (*t60).AuxInt
+													jp1 = t61
+												} else {
+													var t62 *Value = slots__0[a__0]
+													var t63 int64 = (*t62).AuxInt
+													jp1 = t63
+												}
+												func(p0 []int64, p1 int, p2 int64) struct{} {
+													p0[p1] = p2
+													return struct{}{}
+												}(place_root2, a__0, jp1)
+											} else {
+												var t65 bool = match0 == gssa_ir_p_RuleSaveAux
+												if t65 {
+													var place_root3 []Aux = gssa__goml_ffi_method_ruleAuxes_x00__o_f___t_Aux_r__h2e4c2067305c581da3adb528478e9487(r__0)
+													_ = place_root3[a__0]
+													var jp2 bool
+													if block__0 {
+														var t71 bool = a__0 == 0
+														jp2 = t71
+													} else {
+														jp2 = false
+													}
+													var jp3 Aux
+													if jp2 {
+														var t67 *Block = (*r__0).block
+														var t68 Aux = (*t67).Aux
+														jp3 = t68
+													} else {
+														var t69 *Value = slots__0[a__0]
+														var t70 Aux = (*t69).Aux
+														jp3 = t70
+													}
+													func(p0 []Aux, p1 int, p2 Aux) struct{} {
+														p0[p1] = p2
+														return struct{}{}
+													}(place_root3, a__0, jp3)
+												} else {
+													var t72 bool = match0 == gssa_ir_p_RuleTest
+													if t72 {
+														var t73 uint16 = step__0.arg
+														var t74 bool = gssa__goml_ffi_method_ruleTest_x00__o_ff__m__z_bool_h2122a2d60a3f3df49d7718958d2d3f41(r__0, t73)
+														success__0 = t74
+													} else {
+														var t75 bool = match0 == gssa_ir_p_RuleDone
+														if t75 {
+															return true
+														} else {
+															gssa_ir_p_rw__result(r__0, step__0, block__0)
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			var t10 bool = !success__0
+		Shared_k3:
+			for {
+				if t10 {
+					var t13 bool = depth__0 == 0
+				Shared_k4:
+					for {
+						if t13 {
+							break Loop_loop_expr1
+						} else {
+							break Shared_k4
+						}
+					}
+					var compound_old2 int = depth__0
+					var compound_value1 int = 1
+					var t14 int = compound_old2 - compound_value1
+					depth__0 = t14
+					var t16 []int = gssa__goml_ffi_method_ruleChoices_x00__o_l_isize_r__h5c3137d40a848347a3474fb578f0d7de(r__0)
+					var t17 int = t16[depth__0]
+					pc__0 = t17
+					var swap__0 goMLRuleStep = code__0[pc__0]
+					var t18 uint8 = swap__0.a
+					var x__0 int = int(uint8(t18))
+					var t19 uint8 = swap__0.b
+					var y__0 int = int(uint8(t19))
+					var tmp__0 *Value = slots__0[x__0]
+					_ = slots__0[x__0]
+					var value0 *Value = slots__0[y__0]
+					func(p0 []*Value, p1 int, p2 *Value) struct{} {
+						p0[p1] = p2
+						return struct{}{}
+					}(slots__0, x__0, value0)
+					_ = slots__0[y__0]
+					func(p0 []*Value, p1 int, p2 *Value) struct{} {
+						p0[p1] = p2
+						return struct{}{}
+					}(slots__0, y__0, tmp__0)
+					break Shared_k3
+				} else {
+					break Shared_k3
+				}
+			}
+			var compound_old1 int = pc__0
+			var compound_value0 int = 1
+			var t11 int = compound_old1 + compound_value0
+			pc__0 = t11
+			continue
+		}
+		var t4 bool = offset__0 == 0
+		if t4 {
+			return false
+		} else {
+		}
+		var compound_old0 int = start__0
+		var t5 int = compound_old0 + offset__0
+		start__0 = t5
+		continue
+	}
+}
+
 func gssa_ir_p_rw__split__phi(h__0 *GoMLHost, v__0 *Value, user__0 bool) struct{} {
 	var t__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = (*v__0).Type
 	var jp0 int
@@ -48237,6 +48863,195 @@ func gssa_ir_p_bound__mul(a__0 gssa_ir_p_IntRange, b__0 gssa_ir_p_IntRange, mask
 		var inline2 uint64 = possible__0 & mask__0
 		var inline3 gssa_ir_p_IntRange = gssa_ir_p_known__range(0, mask__0, inline1, inline2, mask__0)
 		return inline3
+	}
+}
+
+func gssa_ir_p_rw__result(r__0 *GoMLRewrite, step__0 goMLRuleStep, block__0 bool) struct{} {
+	var t0 uint8 = step__0.a
+	var a__0 int = int(uint8(t0))
+	var t1 uint8 = step__0.b
+	var b__0 int = int(uint8(t1))
+	var arg__0 uint16 = step__0.arg
+	var slots__0 []*Value = gssa__goml_ffi_method_ruleValues_x00__o__alue_r__r__h259ac8084fedc9c88d89443c5940738f(r__0)
+	var match0 goMLRuleCode = step__0.kind
+	var t2 bool = match0 == gssa_ir_p_RuleRetag
+	if t2 {
+		var v__0 *Value = slots__0[0]
+		var value0 Op = Op(uint16(arg__0))
+		v__0.Op = value0
+		return struct{}{}
+	} else {
+		var t4 bool = match0 == gssa_ir_p_RuleReset
+		if t4 {
+			var t5 *Value = slots__0[0]
+			var t6 int = int(uint16(arg__0))
+			gssa__goml_ffi_method_RewriteReset_x00_____z__o__q__h2cb0c0a56d54ea4c8cdea811dcc0bcff(t5, t6)
+			return struct{}{}
+		} else {
+			var t8 bool = match0 == gssa_ir_p_RuleType
+			if t8 {
+				var place_root0 []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_ruleTypes_x00__o_f_Type_r__r__hf63980abcf1e3a2526ecb31812175073(r__0)
+				_ = place_root0[a__0]
+				var value1 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_ruleType_x00__o_ff__t_Type_r__ha090c58968e2a3c408dd8ca879d661c0(r__0, arg__0)
+				func(p0 []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type, p1 int, p2 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type) struct{} {
+					p0[p1] = p2
+					return struct{}{}
+				}(place_root0, a__0, value1)
+				return struct{}{}
+			} else {
+				var t10 bool = match0 == gssa_ir_p_RuleNew
+				if t10 {
+					var jp0 bool
+					if block__0 {
+						var t20 bool = b__0 == 0
+						jp0 = t20
+					} else {
+						jp0 = false
+					}
+					var jp1 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos
+					if jp0 {
+						var t16 *Block = (*r__0).block
+						var t17 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*t16).Pos
+						jp1 = t17
+					} else {
+						var t18 *Value = slots__0[b__0]
+						var t19 _goml_ffi_import_cmd_f_internal_f_src_hcf22b37cfb1e27dc9e9d858fce2f2955.XPos = (*t18).Pos
+						jp1 = t19
+					}
+					_ = slots__0[a__0]
+					var t11 *Block = (*r__0).block
+					var t12 Op = Op(uint16(arg__0))
+					var t13 []*_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_ruleTypes_x00__o_f_Type_r__r__hf63980abcf1e3a2526ecb31812175073(r__0)
+					var t14 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = t13[a__0]
+					var value2 *Value = gssa__goml_ffi_method_NewValue0_x00__o_f_t_Value_r__hb67bdb2586ec5895755df01cfe64cc57(t11, jp1, t12, t14)
+					func(p0 []*Value, p1 int, p2 *Value) struct{} {
+						p0[p1] = p2
+						return struct{}{}
+					}(slots__0, a__0, value2)
+					return struct{}{}
+				} else {
+					var t21 bool = match0 == gssa_ir_p_RuleAdd
+					if t21 {
+						var t22 *Value = slots__0[a__0]
+						var t23 *Value = slots__0[b__0]
+						gssa__goml_ffi_method_AddArg_x00__o_ffi____z__o__q__h5bbe826ebb6d59d0747f5eaf361415f3(t22, t23)
+						return struct{}{}
+					} else {
+						var t25 bool = match0 == gssa_ir_p_RuleCopy
+						if t25 {
+							var t26 *Value = slots__0[0]
+							var t27 *Value = slots__0[a__0]
+							gssa__goml_ffi_method_copyOf_x00__o_ffi____z__o__q__h55818d9323d434c27cbd0b8649ff80e0(t26, t27)
+							return struct{}{}
+						} else {
+							var t29 bool = match0 == gssa_ir_p_RuleMove
+							if t29 {
+								var value3 *Block = gssa__goml_ffi_method_ruleBlock_x00__o_f_t_Block_r__h7c1b8b990c997a5b8ef82a2b53596a55(r__0, arg__0)
+								r__0.block = value3
+								return struct{}{}
+							} else {
+								var t31 bool = match0 == gssa_ir_p_RuleEval
+								if t31 {
+									_ = slots__0[a__0]
+									var value4 *Value = gssa__goml_ffi_method_ruleValue_x00__o_f_t_Value_r__h1e4f9c33657335017b97fc3df3042958(r__0, arg__0)
+									func(p0 []*Value, p1 int, p2 *Value) struct{} {
+										p0[p1] = p2
+										return struct{}{}
+									}(slots__0, a__0, value4)
+									return struct{}{}
+								} else {
+									var t33 bool = match0 == gssa_ir_p_RuleSetType
+									if t33 {
+										var v__1 *Value = slots__0[a__0]
+										var value5 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_ruleType_x00__o_ff__t_Type_r__ha090c58968e2a3c408dd8ca879d661c0(r__0, arg__0)
+										v__1.Type = value5
+										return struct{}{}
+									} else {
+										var t35 bool = match0 == gssa_ir_p_RuleSetInt
+										if t35 {
+											var n__0 int64 = gssa__goml_ffi_method_ruleInt_x00__o_ffi___m__z_i64_he80fbd2c2e8781d34397b62f1280e543(r__0, arg__0)
+											var jp2 bool
+											if block__0 {
+												var t38 bool = a__0 == 0
+												jp2 = t38
+											} else {
+												jp2 = false
+											}
+											if jp2 {
+												var place_ptr0 *Block = (*r__0).block
+												place_ptr0.AuxInt = n__0
+												return struct{}{}
+											} else {
+												var v__2 *Value = slots__0[a__0]
+												v__2.AuxInt = n__0
+												return struct{}{}
+											}
+										} else {
+											var t39 bool = match0 == gssa_ir_p_RuleSetAux
+											if t39 {
+												var aux__0 Aux = gssa__goml_ffi_method_ruleAux_x00__o_ffi_a_r__t_Aux_hb33b3a57b8186d5f4bf48f271f40f274(r__0, arg__0)
+												var jp3 bool
+												if block__0 {
+													var t42 bool = a__0 == 0
+													jp3 = t42
+												} else {
+													jp3 = false
+												}
+												if jp3 {
+													var place_ptr1 *Block = (*r__0).block
+													place_ptr1.Aux = aux__0
+													return struct{}{}
+												} else {
+													var v__3 *Value = slots__0[a__0]
+													v__3.Aux = aux__0
+													return struct{}{}
+												}
+											} else {
+												var t43 bool = match0 == gssa_ir_p_RuleBlock
+												if t43 {
+													var kind__0 BlockKind = BlockKind(uint16(arg__0))
+													var t44 bool = a__0 == 0
+													if t44 {
+														var t45 *Block = (*r__0).block
+														gssa__goml_ffi_method_Reset_x00__o_ffi_p___z__o__q__hcf064012dcdeb46c4eb98ff614a62adc(t45, kind__0)
+														return struct{}{}
+													} else {
+														var t47 bool = b__0 == 0
+														if t47 {
+															var t48 *Block = (*r__0).block
+															var t49 *Value = slots__0[a__0]
+															gssa__goml_ffi_method_resetWithControl_x___z__o__q__h0744e70347a2b313f540d0192e5abbc3(t48, kind__0, t49)
+															return struct{}{}
+														} else {
+															var t51 *Block = (*r__0).block
+															var t52 *Value = slots__0[a__0]
+															var t53 *Value = slots__0[b__0]
+															gssa__goml_ffi_method_resetWithControl2____z__o__q__ha61104ce79b2ece9de5dfa8682f8a3ec(t51, kind__0, t52, t53)
+															return struct{}{}
+														}
+													}
+												} else {
+													var t55 bool = match0 == gssa_ir_p_RuleSwap
+													if t55 {
+														var t56 *Block = (*r__0).block
+														gssa__goml_ffi_method_swapSuccessors_x00___z__o__q__hea3ade73bccf9159fb1178184f6933a7(t56)
+														return struct{}{}
+													} else {
+														var inline0 string = "invalid GoML rewrite instruction"
+														gssa__goml_runtime_std_panic_raise(inline0)
+														panic("unreachable")
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 }
 

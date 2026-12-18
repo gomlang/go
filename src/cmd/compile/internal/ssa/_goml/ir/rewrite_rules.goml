@@ -1,0 +1,223 @@
+package ir;
+
+use std::ffi;
+use std::panic;
+
+fn rw_target(arch: string) -> string {
+    match arch {
+        "386" => "386",
+        "amd64" => "AMD64",
+        "arm" => "ARM",
+        "arm64" => "ARM64",
+        "loong64" => "LOONG64",
+        "mips" | "mipsle" => "MIPS",
+        "mips64" | "mips64le" => "MIPS64",
+        "ppc64" | "ppc64le" => "PPC64",
+        "riscv64" => "RISCV64",
+        "s390x" => "S390X",
+        "wasm" => "Wasm",
+        _ => panic::raise("missing GoML rewrite target " + arch),
+    }
+}
+
+fn rw_rules(h: Host, name: string) -> Rules {
+    let key = match name {
+        "lower" => rw_target(h.f.Config.arch),
+        "late lower" => rw_target(h.f.Config.arch) + "latelower",
+        "splitload" => rw_target(h.f.Config.arch) + "splitload",
+        _ => name,
+    };
+    let program = rw_table(key);
+    if ffi::is_nil(program) {
+        if name == "late lower" {
+            return ffi::null()
+        }
+        panic::raise("missing GoML rewrite rules " + key)
+    }
+    rw_frame(h, program)
+}
+
+fn rw_result(r: Rules, step: RuleStep, block: bool) -> () {
+    let a = step.a.to_isize();
+    let b = step.b.to_isize();
+    let arg = step.arg;
+    let slots = r.ruleValues();
+    match step.kind {
+        RuleRetag => {
+            let v = slots[0];
+            v.Op = arg as LiveOp;
+        },
+        RuleReset => rw_reset(slots[0], arg.to_isize()),
+        RuleType => {
+            r.ruleTypes()[a] = r.ruleType(arg);
+        },
+        RuleNew => {
+            let pos = if block && b == 0 {
+                r.block.Pos
+            } else {
+                slots[b].Pos
+            };
+            slots[a] = r.block.NewValue0(pos, arg as LiveOp, r.ruleTypes()[a]);
+        },
+        RuleAdd => rw_add_arg(slots[a], slots[b]),
+        RuleCopy => place_copy_of(slots[0], slots[a]),
+        RuleMove => {
+            r.block = r.ruleBlock(arg);
+        },
+        RuleEval => {
+            slots[a] = r.ruleValue(arg);
+        },
+        RuleSetType => {
+            let v = slots[a];
+            v.Type = r.ruleType(arg);
+        },
+        RuleSetInt => {
+            let n = r.ruleInt(arg);
+            if block && a == 0 {
+                r.block.AuxInt = n;
+            } else {
+                let v = slots[a];
+                v.AuxInt = n;
+            }
+        },
+        RuleSetAux => {
+            let aux = r.ruleAux(arg);
+            if block && a == 0 {
+                r.block.Aux = aux;
+            } else {
+                let v = slots[a];
+                v.Aux = aux;
+            }
+        },
+        RuleBlock => {
+            let kind = arg as LiveBlockKind;
+            if a == 0 {
+                r.block.Reset(kind)
+            } else if b == 0 {
+                r.block.resetWithControl(kind, slots[a])
+            } else {
+                r.block.resetWithControl2(kind, slots[a], slots[b])
+            }
+        },
+        RuleSwap => r.block.swapSuccessors(),
+        _ => panic::raise("invalid GoML rewrite instruction"),
+    }
+}
+
+fn rw_execute(r: Rules, first: isize, block: bool) -> bool {
+    let code = r.program.code;
+    let slots = r.ruleValues();
+    let mut start = first;
+    loop {
+        let header = code[start];
+        let offset = header.arg.to_isize();
+        if header.a != 0 {
+            let op = code[start + header.b.to_isize()].arg as LiveOp;
+            let args = slots[0].Args;
+            if (header.a == 2 || args[0].Op != op) && (header.a == 1 || args[1].Op != op) {
+                if offset == 0 {
+                    return false
+                }
+                start += offset;
+                continue
+            }
+        }
+        let mut depth = 0;
+        let mut pc = start + 1;
+        loop {
+            let step = code[pc];
+            let a = step.a.to_isize();
+            let b = step.b.to_isize();
+            let mut success = true;
+            match step.kind {
+                RuleArg => {
+                    slots[a] = slots[b].Args[step.arg.to_isize()];
+                },
+                RuleControl => {
+                    slots[a] = r.block.ControlValues()[b];
+                },
+                RuleOp => {
+                    success = slots[a].Op == (step.arg as LiveOp);
+                },
+                RuleSame => {
+                    success = rw_same(slots[a], slots[b]);
+                },
+                RuleArity => {
+                    success = slots[a].Args.len() == b;
+                },
+                RuleAtLeast => {
+                    success = slots[a].Args.len() >= b;
+                },
+                RuleCommute => {
+                    r.ruleChoices()[depth] = pc;
+                    depth += 1;
+                },
+                RuleSaveType => {
+                    r.ruleTypes()[a] = slots[a].Type;
+                },
+                RuleSaveInt => {
+                    r.ruleNums()[a] = if block && a == 0 {
+                        r.block.AuxInt
+                    } else {
+                        slots[a].AuxInt
+                    };
+                },
+                RuleSaveAux => {
+                    r.ruleAuxes()[a] = if block && a == 0 {
+                        r.block.Aux
+                    } else {
+                        slots[a].Aux
+                    };
+                },
+                RuleTest => {
+                    success = r.ruleTest(step.arg);
+                },
+                RuleDone => return true,
+                _ => rw_result(r, step, block),
+            }
+            if !success {
+                if depth == 0 {
+                    break
+                }
+                depth -= 1;
+                pc = r.ruleChoices()[depth];
+                let swap = code[pc];
+                let x = swap.a.to_isize();
+                let y = swap.b.to_isize();
+                let tmp = slots[x];
+                slots[x] = slots[y];
+                slots[y] = tmp;
+            }
+            pc += 1;
+        }
+        if offset == 0 {
+            return false
+        }
+        start += offset;
+    }
+}
+
+fn rw_match_value(r: Rules, v: LiveValue) -> bool {
+    let id = v.Op as isize;
+    let index = r.program.values;
+    if id >= index.len() || index[id] == 0 {
+        return false
+    }
+    r.block = v.Block;
+    r.ruleValues()[0] = v;
+    rw_execute(r, index[id].to_isize(), false)
+}
+
+fn rw_match_block(r: Rules, b: LiveBlock) -> bool {
+    let id = b.Kind as isize;
+    let index = r.program.blocks;
+    if id >= index.len() || index[id] == 0 {
+        return false
+    }
+    r.block = b;
+    rw_execute(r, index[id].to_isize(), true)
+}
+
+fn rw_split(h: Host, v: LiveValue) -> bool {
+    rw_match_value(rw_rules(h, "splitload"), v)
+}

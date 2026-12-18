@@ -215,7 +215,7 @@ fn pass_address(h: Host) -> () {
             }
             address_recode(v, op, bits, from_ptr, ptr, args.as_slice());
             if split {
-                address_split(v);
+                let _ = rw_split(h, v);
             }
         }
     }

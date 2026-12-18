@@ -21,6 +21,7 @@ import (
 // payloads retain compiler identity. The tables are rebuilt after native
 // passes because both the pointer and the ID of a deleted node can be reused.
 type GoMLHost struct {
+	rewrite                  *GoMLRewrite
 	f                        *Func
 	run                      func(pass)
 	mode, cursor, generation int

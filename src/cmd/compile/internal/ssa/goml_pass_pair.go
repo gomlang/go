@@ -120,5 +120,3 @@ func (v *Value) PairRecode(op int, bits int64, fromPtr bool, ptr *Value, args []
 	v.Op = Op(op)
 	v.AddArgs(args...)
 }
-
-func (v *Value) PairSplit() { v.Block.Func.Config.splitLoad(v) }

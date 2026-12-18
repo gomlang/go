@@ -60,8 +60,8 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 
 | 算法 | GoML 实现 | 复用的 Go 能力 |
 | --- | --- | --- |
-| 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理。 | 由 `.rules` 生成的单块和单值匹配器。 |
-| 值与控制流优化 | [CSE](ir/pass_cse.goml) 细分等价类，[SCCP](ir/pass_propagate.goml) 合并可达输入的常量，[prove](ir/pass_prove.goml) 按支配树维护条件。 | 排序、常量求值、事实表和局部改写。 |
+| 通用优化和指令选择 | [重写循环](ir/pass_rewrite.goml) 控制迭代、拷贝链、Phi 简化和无用节点清理，[规则执行器](ir/rewrite_rules.goml) 匹配并改写块和值。 | 规则内嵌的 Go 表达式和原生 SSA 节点操作。 |
+| 值与控制流优化 | [CSE](ir/pass_cse.goml) 细分等价类，[SCCP](ir/pass_propagate.goml) 合并可达输入的常量，[prove](ir/pass_prove.goml) 按支配树维护条件。 | 排序、事实表和局部改写。 |
 | 调用和写屏障 | [调用展开](ir/pass_expand.goml) 安排参数、结果及调用的改写顺序。[写屏障](ir/pass_wb.goml) 判断指针写入、检查已清零区域并划分写入序列。 | ABI 拆分、清零区域分析和运行时屏障序列生成。 |
 | 后端 | [布局](ir/pass_place.goml)、[调度](ir/pass_schedule.goml)、[标志寄存器](ir/pass_sched_flags.goml)、[寄存器分配](ir/pass_regalloc.goml) 和 [Phi 合流](ir/pass_merge.goml)。 | ABI 和寄存器约束表、寄存器状态及位置记录、图和缓存操作。 |
 
@@ -74,11 +74,30 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 Go 字段、方法、函数和常量。[genops.go](genops.go) 生成快照编码和回放使用的
 数字操作码与块类型表。
 
+### 重写规则
+
+启用位 `16` 后，GoML 选择并执行通用优化、整除判定、除法与取余、分解、降级、后期降级和加载拆分规则。
+SCCP 在临时值上运行同一套通用规则。寻址模式和标志寄存器分配直接调用拆分规则。默认编译器仍提供原生对照路径。
+
+两条路径共用[规则源文件](../_gen/generic.rules)。
+[生成器](../_gen/gomlrules.go)按源码顺序读取展开后的模式，生成[规则表和表达式适配器](../goml_rules_generated.go)。
+内嵌的 Go 条件、类型表达式、辅助数据转换和自定义函数调用保留原有 Go 类型。每个适配器分支只求值一个表达式。
+GoML 控制测试与图修改的顺序，处理源码位置、重复操作数、共享结果节点、跨块移动和后继交换。
+
+每个操作码和块类型通过索引找到首条候选规则，零表示没有规则。每条规则以 `rwTry` 开头，
+其 `arg` 保存到下一条候选规则的距离，零表示已到本组末尾。对于固定参数个数的操作，
+`a` 可以指定第一个操作数（1）、第二个操作数（2）或任意一个（3），
+`b` 指向相对于规则头的必要操作码检查，便于在捕获操作数之前排除不匹配的规则。
+`rwCommute` 记录重试位置。失败时从最内层尚未尝试的交换点交换操作数，重新执行后续指令。
+捕获的类型和辅助数据在重置节点后仍可用。每个宿主独立复用由生成器确定大小的工作区。
+没有后期降级规则的目标跳过该 pass。
+[规则表测试](../goml_rule_table_test.go)检查入口、跳转距离和可达性，逐组比较可达规则数与原生匹配器的成功路径数。
+
+### 寄存器分配
+
 分配器使用 Go 的 `register`、`regMask` 和 `ID` 表示寄存器编号、掩码和 SSA 索引。
 `RegNone` 绑定 Go 常量 `noRegister`。分配器直接读取寄存器和 SSA 值的状态，
 在 Go 后端使用的同一个 `*regAllocState` 上调用 `assignReg` 和 `freeReg`。
-
-### 寄存器分配
 
 开启 `-d=gomlssa=16` 后，[分配器](ir/pass_regalloc.goml) 在调度好的图上做线性扫描。
 默认路径仍使用 [Go 分配器](../regalloc.go)，便于在相同的调度结果上比较两种实现。
@@ -351,7 +370,9 @@ Go 编译器持有可变的 SSA 图。每执行一个 pass 或成功提交一批
 
 `GOMLSSA_CROSS=1` 为 `TestGoMLSSAPasses` 和 `TestGoMLSSAExecution` 选择 13 个 Linux 架构和 `js/wasm`。
 前者比较指纹和目标文件字节，无需运行目标程序。基线比较 32 与 54，额外优化用例比较 33 与 119，
-双方启用相同优化，GoML 一侧额外校验寄存器分配。只有执行测试需要 PATH 中的 Linux QEMU 用户态运行器及 Node.js。
+双方启用相同优化，GoML 一侧额外校验寄存器分配。交叉编译时，[隔离测试](../../test/gomlssa_rewrite_test.go)
+用临时 overlay 将全部原生匹配器替换成一经调用即报错的函数，并要求一次原生对照编译触发错误。
+矩阵中所有 GoML 编译都使用这份隔离编译器。只有执行测试需要 PATH 中的 Linux QEMU 用户态运行器及 Node.js。
 [硬件对照](../goml_interpreter_hardware_amd64_test.go) 在具备所需 AVX-512 等扩展的 AMD64 机器上，
 通过临时 Go overlay 调用 `archsimd`，不支持的主机会跳过此项。
 
@@ -364,7 +385,7 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 先构建当前 Go 源码树，并确保 PATH 中有 Go 1.26 和 GoML 0.1.69。
 [构建脚本](../../../build.goml)调用当前源码树的 Go 工具。在 `src/cmd/compile` 中运行 `goml build --list` 查看任务。
-`goml build` 默认检查格式和两组绑定。`goml build generate` 重新生成源码。
+`goml build` 默认检查格式、规则表和两组绑定。`goml build generate` 先生成规则表，再生成绑定与同包 Go 文件。
 `goml build test` 重建编译器并运行本机测试。`goml build cross` 运行交叉编译对照，
 `goml build ci` 合并上述两组测试，`goml build execute` 运行目标程序。
 
@@ -377,8 +398,8 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 读取 [opGen.go](../opGen.go) 和各架构的定义，生成 GoML 所需的操作码和块元数据。
 随后，`goml bind-go` 更新 [bindings_generated.goml](ir/bindings_generated.goml) 中的声明，
 `goml export-go` 生成宿主包代码。需要更多 Go API 时，修改[绑定清单](goml.toml)。
-修改 `_gen` 下的原生操作码表后，运行不带筛选条件的 `go generate cmd/compile/internal/ssa`，
-确保 Go 在生成 GoML 绑定之前更新 `opGen.go`。
+修改 `_gen` 下的规则或操作码表后，运行不带筛选条件的 `go generate cmd/compile/internal/ssa`，
+确保 Go 在生成 GoML 绑定之前更新 `opGen.go` 和两套规则输出。
 [main.goml](main.goml) 中的生产入口使用 `go_local`。解释器和 pass 覆盖率检查使用
 `go_local_test`，仅将其私有依赖写入 `goml_generated_test.go`。
 重新生成时应保留两个输出文件及其归属清单。
@@ -386,7 +407,7 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
-go generate -run goml cmd/compile/internal/ssa
+go generate cmd/compile/internal/ssa
 goml bind-go --project src/cmd/compile/internal/ssa/_goml --in-package --check
 (cd src/cmd/compile/internal/ssa/_goml && goml check --verify-go)
 go install cmd/compile

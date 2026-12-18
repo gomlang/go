@@ -24,8 +24,8 @@ name = "GoAuxCall"
 [bindings.ssa.Block]
 name = "LiveBlockData"
 pointer-alias = "LiveBlock"
-fields = ["Func", "Likely", "FlagsLiveAtEnd", "ID", "Kind", "Values", "Preds", "Succs", "Pos"]
-mutable = ["FlagsLiveAtEnd"]
+fields = ["Aux", "AuxInt", "Func", "Likely", "FlagsLiveAtEnd", "ID", "Kind", "Values", "Preds", "Succs", "Pos"]
+mutable = ["Aux", "AuxInt", "FlagsLiveAtEnd"]
 
 [bindings.ssa.BlockKind]
 name = "LiveBlockKind"
@@ -113,6 +113,20 @@ pointer-alias = "Resched"
 [bindings.ssa.GoMLRewrite]
 name = "RewriteRules"
 pointer-alias = "Rules"
+fields = ["block", "program"]
+mutable = ["block"]
+
+[bindings.ssa.goMLRuleSet]
+name = "RuleSetData"
+pointer-alias = "RuleSet"
+fields = ["values", "blocks", "code"]
+
+[bindings.ssa.goMLRuleStep]
+name = "RuleStep"
+fields = ["kind", "a", "b", "arg"]
+
+[bindings.ssa.goMLRuleCode]
+name = "RuleCode"
 
 [bindings.ssa.worklist]
 name = "PropagationData"
@@ -149,8 +163,8 @@ name = "LiveOp"
 [bindings.ssa.Value]
 name = "LiveValueData"
 pointer-alias = "LiveValue"
-fields = ["ID", "Op", "Type", "AuxInt", "Args", "Block", "Pos", "Uses", "OnWasmStack"]
-mutable = ["OnWasmStack"]
+fields = ["ID", "Op", "Type", "Aux", "AuxInt", "Args", "Block", "Pos", "Uses", "OnWasmStack"]
+mutable = ["OnWasmStack", "Op", "Aux", "AuxInt", "Type"]
 
 [bindings.ssa.endReg]
 name = "EndRegister"
@@ -229,7 +243,12 @@ fields = ["regs", "uses", "spill", "restoreMin", "restoreMax", "needReg", "remat
 
 [bindings.ssa.Block.methods]
 ControlValues = ""
+NewValue0 = ""
 NewValue1 = ""
+Reset = ""
+resetWithControl = ""
+resetWithControl2 = ""
+swapSuccessors = ""
 PassAncestor = "ancestor"
 PassMoveToEntry = "move_to_entry"
 PassParent = "is_parent"
@@ -255,6 +274,7 @@ removeEdge = ""
 truncateValues = ""
 
 [bindings.ssa.Func.methods]
+newValue = ""
 Idom = ""
 NumValues = ""
 SplitArray = ""
@@ -402,6 +422,7 @@ RewriteSetNamed = "rw_set_named"
 RewriteSignature = "cpu_signature"
 RewriteSplitBuiltin = "rw_builtin_slots"
 RewriteStart = "rw_start"
+ruleFrame = "rw_frame"
 RewriteTernConfig = "tern_config"
 RewriteTypes = "rw_types"
 SchedFinish = "sched_finish"
@@ -576,16 +597,24 @@ ReschedTrace = "resched_trace"
 ReschedUse = "resched_use"
 
 [bindings.ssa.GoMLRewrite.methods]
-RewriteBlock = "rw_match_block"
 RewriteCycle = "rw_cycle"
 RewriteHash = "rw_hash"
 RewriteIteration = "rw_iteration"
 RewriteTraceBlock = "rw_trace_block"
 RewriteTraceValue = "rw_trace_value"
-RewriteValue = "rw_match_value"
+ruleAux = ""
+ruleBlock = ""
+ruleInt = ""
+ruleType = ""
+ruleTest = ""
+ruleValue = ""
+ruleChoices = ""
+ruleTypes = ""
+ruleAuxes = ""
+ruleNums = ""
+ruleValues = ""
 
 [bindings.ssa.worklist.methods]
-Eval = "eval_literal"
 Finish = "replace_constants"
 Get = "cell_at"
 NextEdge = "next_edge"
@@ -648,7 +677,6 @@ PairPointerIndex = "address_pointer_index"
 PairRecode = "address_recode"
 PairSameAux = "pair_same_aux"
 PairSelect = "pair_select"
-PairSplit = "address_split"
 PairStore = "pair_store"
 PairStoreWidth = "pair_store_width"
 PassDefault = "default_stmt"
@@ -697,7 +725,6 @@ SchedOffset = "nil_offset"
 SchedRestore = "nil_restore"
 SchedSameLine = "nil_same_line"
 SchedSaveLine = "nil_save"
-SchedSplit = "sched_split"
 SchedTakePos = "nil_take_pos"
 SchedTrue = "nil_true"
 SchedVoid = "sched_void"
@@ -723,6 +750,32 @@ name = "BranchPrediction"
 isLoweredGetClosurePtr = ""
 
 [bindings.ssa.constants]
+rwTry = "RuleTry"
+rwArg = "RuleArg"
+rwControl = "RuleControl"
+rwOp = "RuleOp"
+rwArity = "RuleArity"
+rwAtLeast = "RuleAtLeast"
+rwSame = "RuleSame"
+rwCommute = "RuleCommute"
+rwSaveType = "RuleSaveType"
+rwSaveAux = "RuleSaveAux"
+rwSaveInt = "RuleSaveInt"
+rwTest = "RuleTest"
+rwRetag = "RuleRetag"
+rwReset = "RuleReset"
+rwType = "RuleType"
+rwNew = "RuleNew"
+rwCopy = "RuleCopy"
+rwAdd = "RuleAdd"
+rwMove = "RuleMove"
+rwEval = "RuleEval"
+rwSetType = "RuleSetType"
+rwSetAux = "RuleSetAux"
+rwSetInt = "RuleSetInt"
+rwBlock = "RuleBlock"
+rwSwap = "RuleSwap"
+rwDone = "RuleDone"
 BlockDefer = "LiveBlockDefer"
 BlockExit = "LiveBlockExit"
 BlockFirst = "LiveBlockFirst"
@@ -823,6 +876,7 @@ OpZeroWB = "LiveOpZeroWB"
 noRegister = "RegNone"
 
 [bindings.ssa.functions]
+goMLRuleTable = "rw_table"
 goMLEmitVectorLoop = "emit_vector_loop"
 GoMLAuxDataOK = "aux_data_ok"
 GoMLBlockAuxDataOK = "block_aux_data_ok"
@@ -911,6 +965,11 @@ remove = ""
 size = ""
 
 [bindings.ssa.slices]
+"GoMLRewrite.ruleValues" = ["MutSlice"]
+"GoMLRewrite.ruleTypes" = ["MutSlice"]
+"GoMLRewrite.ruleAuxes" = ["MutSlice"]
+"GoMLRewrite.ruleNums" = ["MutSlice"]
+"GoMLRewrite.ruleChoices" = ["MutSlice"]
 "GoMLHost.PairSort" = ["MutSlice"]
 "GoMLHost.PlaceLoopHeaders" = ["ffi::RawSlice"]
 "GoMLRegAllocator.Arguments" = ["MutSlice"]

@@ -44,7 +44,7 @@ fn phi_meet(s: Propagation, v: LiveValue) -> Cell {
     cell
 }
 
-fn transfer(s: Propagation, v: LiveValue) -> Cell {
+fn transfer(s: Propagation, rules: Rules, v: LiveValue) -> Cell {
     if is_literal(v) {
         return LiteralCell(v)
     }
@@ -71,19 +71,24 @@ fn transfer(s: Propagation, v: LiveValue) -> Cell {
     if ffi::is_nil(x) || (args.len() == 2 && ffi::is_nil(y)) {
         return Unseen
     }
-    let c = eval_literal(s, v, x, y);
-    if ffi::is_nil(c) {
-        Variable
-    } else {
-        LiteralCell(c)
+    let f = v.Block.Func;
+    let c = f.newValue(v.Op, v.Type, f.Entry, v.Pos);
+    rw_add_arg(c, x);
+    if !ffi::is_nil(y) {
+        rw_add_arg(c, y);
     }
+    if rw_match_value(rules, c) && is_literal(c) {
+        return LiteralCell(c)
+    }
+    rw_reset(c, OpInvalid);
+    Variable
 }
 
-fn propagate_value(s: Propagation, v: LiveValue) -> () {
+fn propagate_value(s: Propagation, rules: Rules, v: LiveValue) -> () {
     if !candidate(v) {
         return ()
     }
-    match transfer(s, v) {
+    match transfer(s, rules, v) {
         Unseen => update_cell(s, v, 0, ffi::null()),
         LiteralCell(c) => update_cell(s, v, 1, c),
         Variable => update_cell(s, v, 2, ffi::null()),
@@ -92,12 +97,13 @@ fn propagate_value(s: Propagation, v: LiveValue) -> () {
 
 fn pass_sccp(h: Host) -> () {
     let s = new_propagation(h);
+    let rules = rw_rules(h, "generic");
     loop {
         let (b, first) = next_edge(s);
         if !ffi::is_nil(b) {
             for v in b.Values {
                 if first || v.Op == LiveOpPhi {
-                    propagate_value(s, v);
+                    propagate_value(s, rules, v);
                 }
             }
             if first {
@@ -109,7 +115,7 @@ fn pass_sccp(h: Host) -> () {
         if ffi::is_nil(use_value) {
             break
         }
-        propagate_value(s, use_value);
+        propagate_value(s, rules, use_value);
     }
     replace_constants(s);
 }

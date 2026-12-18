@@ -53,12 +53,6 @@ func (t *worklist) Set(v *Value, tag int, c *Value) {
 		t.addUses(v)
 	}
 }
-func (t *worklist) Eval(v, x, y *Value) *Value {
-	if y == nil {
-		return computeLattice(t.f, v, x).val
-	}
-	return computeLattice(t.f, v, x, y).val
-}
 func (t *worklist) Propagate(b *Block) { t.propagate(b) }
 func (t *worklist) Finish() {
 	n, m := t.replaceConst()

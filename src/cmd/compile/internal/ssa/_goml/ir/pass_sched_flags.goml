@@ -166,7 +166,7 @@ fn pass_flags(h: Host) -> () {
             }
             if spill[v.ID] != 0 && !ffi::is_nil(sched_memory(v)) {
                 remove.push(v);
-                if !sched_split(v) {
+                if !rw_split(h, v) {
                     reject(h, (b.ID as isize), (v.ID as isize), "cannot split flag generator");
                 }
             }

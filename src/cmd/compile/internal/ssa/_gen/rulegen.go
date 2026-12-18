@@ -89,11 +89,7 @@ func (r Rule) parse() (match, cond, result string) {
 	return match, cond, result
 }
 
-func genRules(arch arch)          { genRulesSuffix(arch, "") }
-func genSplitLoadRules(arch arch) { genRulesSuffix(arch, "splitload") }
-func genLateLowerRules(arch arch) { genRulesSuffix(arch, "latelower") }
-
-func genRulesSuffix(arch arch, suff string) {
+func genRulesSuffix(arch arch, suff string) *ruleSource {
 	var readers []NamedReader
 	// Open input file.
 	var text io.Reader
@@ -105,7 +101,7 @@ func genRulesSuffix(arch arch, suff string) {
 			log.Fatalf("can't read rule file: %v", err)
 		}
 		// Some architectures have bonus rules files that others don't share. That's fine.
-		return
+		return nil
 	}
 	readers = append(readers, NamedReader{name, text})
 
@@ -352,6 +348,7 @@ func genRulesSuffix(arch arch, suff string) {
 	if err := f.Close(); err != nil {
 		log.Fatalf("can't write output: %v", err)
 	}
+	return &ruleSource{arch, suff, oprules, blockrules}
 }
 
 // unusedInspector can be used to detect unused variables and imports in an
@@ -593,6 +590,19 @@ type object struct {
 	used    []*object // objects that its declaration makes use of
 }
 
+func ruleImports(a arch) []string {
+	return append([]string{
+		"fmt",
+		"internal/buildcfg",
+		"math",
+		"math/bits",
+		"cmd/internal/obj",
+		"cmd/compile/internal/base",
+		"cmd/compile/internal/types",
+		"cmd/compile/internal/ir",
+	}, a.imports...)
+}
+
 func fprint(w io.Writer, n Node) {
 	switch n := n.(type) {
 	case *File:
@@ -600,16 +610,7 @@ func fprint(w io.Writer, n Node) {
 		seenRewrite := make(map[[3]string]string)
 		fmt.Fprintf(w, "// Code generated from _gen/%s%s.rules using 'go generate'; DO NOT EDIT.\n", n.Arch.name, n.Suffix)
 		fmt.Fprintf(w, "\npackage ssa\n")
-		for _, path := range append([]string{
-			"fmt",
-			"internal/buildcfg",
-			"math",
-			"math/bits",
-			"cmd/internal/obj",
-			"cmd/compile/internal/base",
-			"cmd/compile/internal/types",
-			"cmd/compile/internal/ir",
-		}, n.Arch.imports...) {
+		for _, path := range ruleImports(n.Arch) {
 			fmt.Fprintf(w, "import %q\n", path)
 		}
 		for _, f := range n.List {

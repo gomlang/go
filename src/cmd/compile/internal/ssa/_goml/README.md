@@ -55,8 +55,8 @@ even when they are disabled on the test host.
 
 The private [live views](ir/bindings_generated.goml) support creating and moving
 nodes during a pass. Across passes the typed snapshots retain their
-generation checks. [Rewriting](ir/pass_rewrite.goml) drives generated
-Go matchers to a fixed point. [CSE](ir/pass_cse.goml) refines partitions,
+generation checks. [Rewriting](ir/pass_rewrite.goml) runs the
+[GoML matcher](ir/rewrite_rules.goml) to a fixed point. [CSE](ir/pass_cse.goml) refines partitions,
 [SCCP](ir/pass_propagate.goml) propagates constants on executable edges,
 and [prove](ir/pass_prove.goml) walks the dominator tree using the Go facts
 table. The [barrier pass](ir/pass_wb.goml) selects and groups writes before
@@ -70,13 +70,44 @@ Go fields, methods, functions and constants for `goml bind-go`.
 [genops.go](genops.go) emits the numeric opcode and block tables used by
 snapshot encoding and replay.
 
+### Rewrite rules
+
+With bit 16 set, GoML selects and applies the rules for generic
+optimization, divisibility, division, decomposition, lowering, late
+lowering and load splitting. SCCP rewrites a temporary value with the
+same generic rules. Addressing modes and flag allocation use the split
+rules directly. The default compiler still supplies the native reference.
+
+Both engines read the same [rule files](../_gen/generic.rules).
+The [generator](../_gen/gomlrules.go) consumes the expanded patterns in
+source order and emits [tables and expression adapters](../goml_rules_generated.go).
+Embedded Go conditions, type expressions, payload conversions and
+custom helper calls retain their original Go types. Each adapter evaluates
+one expression. The GoML interpreter controls the order of tests and
+graph edits, including source positions, repeated operands, shared result
+nodes, block moves and successor swaps.
+
+Each opcode and block kind indexes the first candidate. Zero means
+there are no rules. A candidate starts with `rwTry`. Its `arg` gives
+the distance to the next candidate, or zero at the end of the group.
+For fixed arity, `a` can select the first operand (1), the second (2)
+or either (3) and `b` points to a required opcode test relative to the
+header. This rejects mismatches before capturing operands.
+`rwCommute` saves a retry position. On failure the innermost remaining
+choice swaps its operands and retries the suffix. Captured types and
+payloads survive resets. Each host reuses a private frame sized by the
+generator. A target without late lowering skips that pass.
+[Table tests](../goml_rule_table_test.go) check entry points, retry
+distances and reachability, then compare the number of reachable rules
+with the number of native success paths in each rule set.
+
+### Register allocation
+
 The allocator uses Go's `register`, `regMask` and `ID` types for register
 numbers, masks and SSA indices. `RegNone` binds the Go constant
 `noRegister`. The allocator reads the register file and value state
 directly, then calls `assignReg` and `freeReg` on the same `*regAllocState`
 that the Go backend uses.
-
-### Register allocation
 
 With `-d=gomlssa=16`, the [GoML allocator](ir/pass_regalloc.goml) runs a
 linear scan on the scheduled graph. The default path keeps the
@@ -414,6 +445,10 @@ Use `-target linux/arm64` to cross-compile and `-runner` to supply a runner.
 fingerprints and object bytes without executing target code. It checks
 32 against 54 for the baseline and 33 against 119 with optimizations
 enabled on both sides and symbolic validation on the GoML side.
+In cross mode the [isolation test](../../test/gomlssa_rewrite_test.go)
+builds a second compiler with traps in place of every native matcher.
+A native control compilation must hit a trap. All GoML comparisons use
+this isolated compiler.
 Only the execution test needs Linux QEMU user emulators and Node.js on PATH.
 The optional [hardware test](../goml_interpreter_hardware_amd64_test.go)
 uses a temporary Go overlay to invoke `archsimd` on AMD64 machines with
@@ -429,8 +464,9 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 After bootstrapping this tree, put Go 1.26 and GoML 0.1.69 on PATH.
 The [build script](../../../build.goml) runs the checkout's Go tool.
 From `src/cmd/compile`, run `goml build --list` to discover tasks.
-`goml build` checks formatting and both binding sets. `goml build generate`
-rewrites the checked-in sources. `goml build test` rebuilds the compiler
+`goml build` checks formatting, generated rules and both binding sets.
+`goml build generate` regenerates the rules before the GoML bindings
+and in-package Go files. `goml build test` rebuilds the compiler
 and runs the native tests. `goml build cross` runs the compile-only matrix,
 `goml build ci` runs both, and `goml build execute` runs target binaries.
 
@@ -446,9 +482,10 @@ exports and binding generation. The first generator reads opGen.go and
 the architecture definitions. Then `goml bind-go` updates the declarations
 in [bindings_generated.goml](ir/bindings_generated.goml) before
 `goml export-go` builds the host package. Edit the [binding selection](goml.toml)
-when a pass needs more of the Go API. After editing the native opcode
+when a pass needs more of the Go API. After editing the rules or opcode
 tables in `_gen`, run `go generate cmd/compile/internal/ssa` without a
-filter so that Go refreshes `opGen.go` before the GoML bindings. Production roots in [main.goml](main.goml)
+filter so that Go refreshes `opGen.go` and both rule engines before the GoML bindings.
+Production roots in [main.goml](main.goml)
 use `go_local`. The interpreter and pass coverage probe use
 `go_local_test` so their private dependencies stay in
 `goml_generated_test.go`. Keep both files and the ownership manifest
@@ -457,7 +494,7 @@ together when regenerating.
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
 export PATH="$GOROOT/bin:$HOME/.goml/bin:$PATH"
-go generate -run goml cmd/compile/internal/ssa
+go generate cmd/compile/internal/ssa
 goml bind-go --project src/cmd/compile/internal/ssa/_goml --in-package --check
 (cd src/cmd/compile/internal/ssa/_goml && goml check --verify-go)
 go install cmd/compile

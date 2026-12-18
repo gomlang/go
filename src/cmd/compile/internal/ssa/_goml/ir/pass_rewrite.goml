@@ -173,10 +173,11 @@ fn rw_compact(h: Host) -> () {
 // their own. Start hashing only after the size-dependent iteration limit.
 
 fn apply_rewrite(h: Host, name: string, remove_dead: bool) -> () {
-    let (rules, debug, size) = rw_start(h, name);
+    let rules = rw_rules(h, name);
     if ffi::is_nil(rules) {
         return ()
     }
+    let (debug, size) = rw_start(h);
     let limit = if size < 20 {
         20
     } else {

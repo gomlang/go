@@ -5,12 +5,11 @@
 package ssa
 
 import (
+	"cmd/compile/internal/types"
 	"cmd/internal/src"
 	"fmt"
 )
 
-// The generated matchers work on live nodes. Expose the current slice
-// header for each scan, including nodes created since the last IndexGraph.
 func (h *GoMLHost) RewriteNames() []*LocalSlot         { return h.f.Names }
 func (h *GoMLHost) RewriteNamed(s *LocalSlot) []*Value { return h.f.NamedValues[*s] }
 func (b *Block) RewriteValues() []*Value               { return b.Values }
@@ -25,51 +24,80 @@ func (v *Value) RewritePhiCopy(w *Value) {
 	}
 }
 
-// GoMLRewrite holds the Go matchers selected once per invocation. Iteration,
-// cycle detection, operand rewriting and compaction are owned by GoML.
+type goMLRuleCode uint8
+
+const (
+	rwTry goMLRuleCode = iota
+	rwArg
+	rwControl
+	rwOp
+	rwArity
+	rwAtLeast
+	rwSame
+	rwCommute
+	rwSaveType
+	rwSaveAux
+	rwSaveInt
+	rwTest
+	rwRetag
+	rwReset
+	rwType
+	rwNew
+	rwCopy
+	rwAdd
+	rwMove
+	rwEval
+	rwSetType
+	rwSetAux
+	rwSetInt
+	rwBlock
+	rwSwap
+	rwDone
+)
+
+type goMLRuleStep struct {
+	kind goMLRuleCode
+	a, b uint8
+	arg  uint16
+}
+
+type goMLRuleSet struct {
+	values, blocks []uint32
+	code           []goMLRuleStep
+}
+
 type GoMLRewrite struct {
 	f           *Func
-	block       blockRewriter
-	value       valueRewriter
+	program     *goMLRuleSet
+	block       *Block
+	values      [goMLRuleSlots]*Value
+	nums        [goMLRuleSlots]int64
+	aux         [goMLRuleSlots]Aux
+	types       [goMLRuleSlots]*types.Type
+	choices     [goMLRuleChoices]int
 	beforeBlock *Block
 	beforeValue *Value
 }
 
-func (h *GoMLHost) RewriteStart(name string) (*GoMLRewrite, int, int) {
-	f := h.f
-	r := &GoMLRewrite{f: f}
-	switch name {
-	case "generic":
-		r.block, r.value = rewriteBlockgeneric, rewriteValuegeneric
-	case "divisible":
-		r.block, r.value = rewriteBlockdivisible, rewriteValuedivisible
-	case "divmod":
-		r.block, r.value = rewriteBlockdivmod, rewriteValuedivmod
-	case "lower":
-		r.block, r.value = f.Config.lowerBlock, f.Config.lowerValue
-	case "late lower":
-		r.block, r.value = f.Config.lateLowerBlock, f.Config.lateLowerValue
-		if r.value == nil {
-			return nil, 0, 0
-		}
-	case "dec":
-		r.block, r.value = rewriteBlockdec, rewriteValuedec
-	case "dec64":
-		r.block, r.value = rewriteBlockdec64, rewriteValuedec64
-	default:
-		f.Fatalf("unknown GoML rewrite rules %s", name)
+func (h *GoMLHost) ruleFrame(program *goMLRuleSet) *GoMLRewrite {
+	if h.rewrite == nil {
+		h.rewrite = &GoMLRewrite{f: h.f}
 	}
+	h.rewrite.program = program
+	return h.rewrite
+}
+
+func (h *GoMLHost) RewriteStart() (int, int) {
+	f := h.f
 	f.cachedLineStarts.clear()
 	if f.pass.debug > 1 {
 		fmt.Printf("%s: rewriting for %s\n", f.pass.name, f.Name)
 	}
-	return r, f.pass.debug, f.NumBlocks()
+	return f.pass.debug, f.NumBlocks()
 }
-func (r *GoMLRewrite) RewriteBlock(b *Block) bool { return r.block(b) }
-func (r *GoMLRewrite) RewriteValue(v *Value) bool { return r.value(v) }
-func (r *GoMLRewrite) RewriteHash() string        { return r.f.rewriteHash() }
-func (r *GoMLRewrite) RewriteCycle()              { r.f.Fatalf("rewrite cycle detected") }
-func (r *GoMLRewrite) RewriteIteration(i int)     { fmt.Printf("%s: iter %d\n", r.f.pass.name, i) }
+func (r *GoMLRewrite) RewriteHash() string    { return r.f.rewriteHash() }
+func (r *GoMLRewrite) RewriteCycle()          { r.f.Fatalf("rewrite cycle detected") }
+func (r *GoMLRewrite) RewriteIteration(i int) { fmt.Printf("%s: iter %d\n", r.f.pass.name, i) }
 func (r *GoMLRewrite) RewriteTraceBlock(b *Block, before bool) {
 	if before {
 		fmt.Printf("%s: start block\n", r.f.pass.name)
@@ -141,3 +169,9 @@ func (v *Value) RewriteNotLowered() {
 	}
 	v.Block.Func.Fatalf("%s", s)
 }
+
+func (r *GoMLRewrite) ruleValues() []*Value     { return r.values[:] }
+func (r *GoMLRewrite) ruleNums() []int64        { return r.nums[:] }
+func (r *GoMLRewrite) ruleAuxes() []Aux         { return r.aux[:] }
+func (r *GoMLRewrite) ruleTypes() []*types.Type { return r.types[:] }
+func (r *GoMLRewrite) ruleChoices() []int       { return r.choices[:] }

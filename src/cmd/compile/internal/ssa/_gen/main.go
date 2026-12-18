@@ -176,12 +176,12 @@ func main() {
 		genOp,
 		genAllocators,
 	}
-	for _, a := range archs {
-		a := a // the funcs are ran concurrently at a later time
+	sets := make([][3]*ruleSource, len(archs))
+	for i, a := range archs {
 		tasks = append(tasks, func() {
-			genRules(a)
-			genSplitLoadRules(a)
-			genLateLowerRules(a)
+			for j, suffix := range []string{"", "splitload", "latelower"} {
+				sets[i][j] = genRulesSuffix(a, suffix)
+			}
 		})
 	}
 	var wg sync.WaitGroup
@@ -194,6 +194,7 @@ func main() {
 		}()
 	}
 	wg.Wait()
+	genGoMLRules(sets)
 
 	if *memprofile != "" {
 		f, err := os.Create(*memprofile)

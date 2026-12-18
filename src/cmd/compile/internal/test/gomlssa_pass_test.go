@@ -25,18 +25,19 @@ func TestGoMLSSAPasses(t *testing.T) {
 	testenv.MustHaveGoBuild(t)
 	t.Parallel()
 	if os.Getenv("GOMLSSA_CROSS") == "1" {
+		compiler := goMLCompilerWithoutMatchers(t)
 		for _, target := range goMLSSACrossTargets {
 			t.Run(target, func(t *testing.T) {
 				goos, goarch, _ := strings.Cut(target, "/")
-				testGoMLSSAPasses(t, "GOOS="+goos, "GOARCH="+goarch)
+				testGoMLSSAPasses(t, compiler, "GOOS="+goos, "GOARCH="+goarch)
 			})
 		}
 		return
 	}
-	testGoMLSSAPasses(t)
+	testGoMLSSAPasses(t, "")
 }
 
-func testGoMLSSAPasses(t *testing.T, env ...string) {
+func testGoMLSSAPasses(t *testing.T, isolated string, env ...string) {
 	tool := testenv.GoToolPath(t)
 	const skipCopy = "-d=ssa/early_phielim_and_copyelim/off"
 
@@ -59,16 +60,20 @@ func testGoMLSSAPasses(t *testing.T, env ...string) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			compile := func(mode string) ([]string, []byte) {
+			compile := func(mode, compiler string) ([]string, []byte) {
 				t.Helper()
 				obj := filepath.Join(dir, mode+".o")
 				// One worker keeps functions in the same order on both paths.
-				args := []string{"tool", "compile", "-p=main", "-c=1", "-l", "-d=ssa/check/on,gomlssa=" + mode, "-o", obj}
+				args := []string{"-p=main", "-c=1", "-l", "-d=ssa/check/on,gomlssa=" + mode, "-o", obj}
 				if tc.flag != "" {
 					args = append(args, tc.flag)
 				}
 				args = append(args, filepath.Join("testdata", tc.file))
-				cmd := testenv.Command(t, tool, args...)
+				if compiler == "" {
+					compiler = tool
+					args = append([]string{"tool", "compile"}, args...)
+				}
+				cmd := testenv.Command(t, compiler, args...)
 				cmd.Env = append(cmd.Environ(), env...)
 				out, err := cmd.CombinedOutput()
 				if err != nil {
@@ -90,8 +95,8 @@ func testGoMLSSAPasses(t *testing.T, env ...string) {
 			if tc.optimized {
 				left, right = "33", "119"
 			}
-			want, native := compile(left)
-			got, goml := compile(right)
+			want, native := compile(left, "")
+			got, goml := compile(right, isolated)
 			if len(got) != len(want) {
 				t.Fatalf("pass trace length: GoML %d, native %d", len(got), len(want))
 			}

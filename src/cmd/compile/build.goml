@@ -38,7 +38,7 @@ pub fn configure(b: build::Builder) -> () {
     let ssa = "cmd/compile/internal/ssa";
     let ssagen = "cmd/compile/internal/ssagen";
     let tests = "cmd/compile/internal/test";
-    let check = b.step("check", "Check formatting and both sets of GoML bindings");
+    let check = b.step("check", "Check formatting, generated rules and GoML bindings");
     check.depends_on(b.fmt_check());
     for dir in["internal/ssa/_goml", "internal/ssagen/_typedir"] {
         let fmt = b.command("goml");
@@ -50,9 +50,18 @@ pub fn configure(b: build::Builder) -> () {
     check.depends_on(
         checkout(b, Vec::from_array(["test", "-count=1", "-run", "^TestGoMLBindings$", tests])),
     );
+    check.depends_on(
+        checkout(
+            b,
+            Vec::from_array(["test", "-count=1", "-run", "^TestGeneratedFilesUpToDate$", ssa]),
+        ),
+    );
     b.default_step(check);
-    let generate = b.step("generate", "Regenerate SSA and Typed IR bindings and Go sources");
-    generate.depends_on(checkout(b, Vec::from_array(["generate", "-run", "goml", ssa, ssagen])));
+    let generate = b.step(
+        "generate",
+        "Regenerate SSA rules, bindings and Go sources for SSA and Typed IR",
+    );
+    generate.depends_on(checkout(b, Vec::from_array(["generate", ssa, ssagen])));
     let compiler = checkout(b, Vec::from_array(["install", "cmd/compile"]));
     compiler.depends_on(check);
     let test = b.step("test", "Rebuild the compiler and run GoML and Typed IR tests");

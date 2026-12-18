@@ -151,3 +151,80 @@ func TestGoMLRewriteSoftfloatNarrowRegisters(t *testing.T) {
 	}
 	checkRewritePasses(t, build, "softfloat")
 }
+
+func TestGoMLRewriteNestedChoices(t *testing.T) {
+	c := testConfig(t)
+	i := c.config.Types.Int64
+	for order := range 8 {
+		build := func() fun {
+			pair := func(bit int, x, y string) []string {
+				if order&bit != 0 {
+					return []string{y, x}
+				}
+				return []string{x, y}
+			}
+			return c.Fun("entry", Bloc("entry",
+				Valu("m", OpInitMem, types.TypeMem, 0, nil),
+				Valu("x", OpArg, i, 0, nil), Valu("y", OpArg, i, 0, nil), Valu("z", OpArg, i, 0, nil),
+				Valu("a", OpMul64, i, 0, nil, pair(1, "x", "y")...),
+				Valu("b", OpMul64, i, 0, nil, pair(2, "x", "z")...),
+				Valu("sum", OpAdd64, i, 0, nil, pair(4, "a", "b")...),
+				Valu("ret", OpMakeResult, types.NewResults([]*types.Type{i, types.TypeMem}), 0, nil, "sum", "m"), Ret("ret")))
+		}
+		f := checkRewritePasses(t, build, "opt")
+		sum := f.values["sum"]
+		if sum.Op != OpMul64 || sum.Args[0] != f.values["x"] || sum.Args[1].Op != OpAdd64 {
+			t.Fatalf("order %d did not factor the shared operand: %s", order, sum.LongString())
+		}
+	}
+}
+
+func TestGoMLRewriteNamedResult(t *testing.T) {
+	c := testConfig(t)
+	i := c.config.Types.Int32
+	build := func() fun {
+		return c.Fun("entry", Bloc("entry",
+			Valu("m", OpInitMem, types.TypeMem, 0, nil),
+			Valu("x", OpArg, c.config.Types.Float32, 0, nil),
+			Valu("convert", OpCvt32Fto32, i, 0, nil, "x"),
+			Valu("ret", OpMakeResult, types.NewResults([]*types.Type{i, types.TypeMem}), 0, nil, "convert", "m"), Ret("ret")))
+	}
+	f := checkRewritePasses(t, build, "lower")
+	v := f.values["convert"]
+	if v.Op != OpAMD64XORL || v.Args[0].Op != OpAMD64CVTTSS2SL || v.Args[0].Uses != 2 || v.Args[1].Args[0].Args[0] != v.Args[0] {
+		t.Fatalf("lost shared converted value: %s", f.f)
+	}
+}
+
+func TestGoMLRewriteBlock(t *testing.T) {
+	c := testConfig(t)
+	build := func() fun {
+		return c.Fun("entry", Bloc("entry",
+			Valu("m", OpInitMem, types.TypeMem, 0, nil),
+			Valu("cond", OpArg, c.config.Types.Bool, 0, nil),
+			Valu("not", OpNot, c.config.Types.Bool, 0, nil, "cond"), If("not", "left", "right")),
+			Bloc("left", Exit("m")), Bloc("right", Exit("m")))
+	}
+	f := checkRewritePasses(t, build, "opt")
+	b := f.f.Entry
+	if b.Controls[0] != f.values["cond"] || b.Succs[0].b != f.blocks["right"] || b.Succs[1].b != f.blocks["left"] || b.Succs[0].b.Preds[0].i != 0 || b.Succs[1].b.Preds[0].i != 1 {
+		t.Fatalf("failed to exchange successors: %s", f.f)
+	}
+}
+
+func TestGoMLRewriteMovedLoad(t *testing.T) {
+	c := testConfig(t)
+	str := types.Types[types.TSTRING]
+	i := c.config.Types.Int
+	build := func() fun {
+		return c.Fun("entry", Bloc("entry", Valu("m", OpInitMem, types.TypeMem, 0, nil),
+			Valu("p", OpArg, str.PtrTo(), 0, nil), Valu("s", OpLoad, str, 0, nil, "p", "m"), Goto("end")),
+			Bloc("end", Valu("len", OpStringLen, i, 0, nil, "s"),
+				Valu("ret", OpMakeResult, types.NewResults([]*types.Type{i, types.TypeMem}), 0, nil, "len", "m"), Ret("ret")))
+	}
+	f := checkRewritePasses(t, build, "decompose builtin")
+	v := f.values["ret"].Args[0]
+	if v.Op != OpLoad || v.Block != f.f.Entry || v.Type != i || v.Args[0].Op != OpOffPtr || v.Args[0].AuxInt != c.config.PtrSize {
+		t.Fatalf("misplaced or incorrectly typed length load: %s", f.f)
+	}
+}

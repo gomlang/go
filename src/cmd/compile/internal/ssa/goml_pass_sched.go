@@ -58,7 +58,6 @@ func (s *GoMLSchedule) SchedPop() *Value {
 }
 func (v *Value) SchedFlags() (bool, bool) { return v.hasFlagInput(), v.isFlagOp() }
 func (v *Value) SchedVoid()               { v.Type = types.TypeVoid }
-func (v *Value) SchedSplit() bool         { return v.Block.Func.Config.splitLoad(v) }
 func (b *Block) SchedEmit(v *Value)       { b.Values = append(b.Values, v) }
 func (b *Block) SchedStart()              { b.Values = b.Values[:0] }
 func (b *Block) SchedSet(i int, v *Value) { b.Values[i] = v }
