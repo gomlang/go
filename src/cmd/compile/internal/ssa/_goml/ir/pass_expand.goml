@@ -9,7 +9,7 @@ use std::ffi;
 // Rewriting a call changes its type, so consume the old result ABI first.
 
 fn pass_expand(h: Host) -> () {
-    let s = expansion(h);
+    let s = expansion(h.f);
     let calls: Vec[LiveValue] = Vec::new();
     let args: Vec[LiveValue] = Vec::new();
     let results: Vec[LiveValue] = Vec::new();
@@ -51,10 +51,10 @@ fn pass_expand(h: Host) -> () {
     }
     for v in calls {
         match v.Op {
-            LiveOpStaticLECall => expand_call(s, v, OpStaticCall, 0),
-            LiveOpTailLECall => expand_call(s, v, OpTailCall, 0),
-            LiveOpClosureLECall => expand_call(s, v, OpClosureCall, 2),
-            LiveOpInterLECall => expand_call(s, v, OpInterCall, 1),
+            LiveOpStaticLECall => expand_call(s, v, LiveOpStaticCall, 0),
+            LiveOpTailLECall => expand_call(s, v, LiveOpTailCall, 0),
+            LiveOpClosureLECall => expand_call(s, v, LiveOpClosureCall, 2),
+            LiveOpInterLECall => expand_call(s, v, LiveOpInterCall, 1),
             _ => (),
         };
     }

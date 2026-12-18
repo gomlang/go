@@ -23,7 +23,7 @@ fn flags_exit(h: Host, nb: isize) -> Vec[isize] {
                 }
             }
             if flag < 0 {
-                flag = end[b.ID as isize];
+                flag = end[b.ID];
             }
             let vs = b.Values;
             let mut j = vs.len();
@@ -42,7 +42,7 @@ fn flags_exit(h: Host, nb: isize) -> Vec[isize] {
             if flag >= 0 {
                 for i in 0..b.Preds.len() {
                     let (p, _) = pred_at(b, i);
-                    end[p.ID as isize] = flag;
+                    end[p.ID] = flag;
                 }
             }
         }
@@ -50,12 +50,12 @@ fn flags_exit(h: Host, nb: isize) -> Vec[isize] {
     // A flags branch cannot accommodate a different outgoing generator.
     for b in h.f.Blocks {
         if b.Kind == LiveBlockDefer {
-            end[b.ID as isize] = -1;
+            end[b.ID] = -1;
             continue
         }
         for c in b.ControlValues() {
-            if graph_flags(c.Type) && end[b.ID as isize] != (c.ID as isize) {
-                end[b.ID as isize] = -1;
+            if graph_flags(c.Type) && end[b.ID] != (c.ID as isize) {
+                end[b.ID] = -1;
             }
         }
     }
@@ -67,7 +67,7 @@ fn flags_entry(b: LiveBlock, end: Vec[isize]) -> isize {
         return -1
     }
     let (p, _) = pred_at(b, 0);
-    end[p.ID as isize]
+    end[p.ID]
 }
 
 fn flags_after(v: LiveValue, old: isize) -> isize {
@@ -87,7 +87,7 @@ fn flags_spills(h: Host, end: Vec[isize]) -> Vec[isize] {
         for v in b.Values {
             for a in v.Args {
                 if graph_flags(a.Type) && flag != (a.ID as isize) {
-                    spill[a.ID as isize] = 1;
+                    spill[a.ID] = 1;
                     flag = (a.ID as isize);
                 }
             }
@@ -95,10 +95,10 @@ fn flags_spills(h: Host, end: Vec[isize]) -> Vec[isize] {
         }
         for c in b.ControlValues() {
             if graph_flags(c.Type) && flag != (c.ID as isize) {
-                spill[c.ID as isize] = 1;
+                spill[c.ID] = 1;
             }
         }
-        let out = end[b.ID as isize];
+        let out = end[b.ID];
         if out >= 0 && out != flag {
             spill[out] = 1;
         }
@@ -118,7 +118,7 @@ fn flags_remove(h: Host, candidates: Vec[LiveValue], nb: isize) -> () {
         let v = candidates[i];
         if v.Uses == 0 {
             rw_reset(v, OpInvalid);
-            affected[v.Block.ID as isize] = 1;
+            affected[v.Block.ID] = 1;
             i += 1;
         } else {
             let last = candidates.len() - 1;
@@ -127,7 +127,7 @@ fn flags_remove(h: Host, candidates: Vec[LiveValue], nb: isize) -> () {
         }
     }
     for b in h.f.Blocks {
-        if affected[b.ID as isize] == 0 {
+        if affected[b.ID] == 0 {
             continue
         }
         let mut keep = 0;
@@ -137,7 +137,7 @@ fn flags_remove(h: Host, candidates: Vec[LiveValue], nb: isize) -> () {
                 keep += 1;
             }
         }
-        dead_end_values(h, (b.ID as isize), keep);
+        b.truncateValues(keep);
     }
 }
 
@@ -156,7 +156,7 @@ fn pass_flags(h: Host) -> () {
         let mut flag = flags_entry(b, end);
         for i in 1..b.Preds.len() {
             let (p, _) = pred_at(b, i);
-            if end[p.ID as isize] != flag {
+            if end[p.ID] != flag {
                 reject(h, (b.ID as isize), -1, "inconsistent flags on predecessors");
             }
         }
@@ -164,7 +164,7 @@ fn pass_flags(h: Host) -> () {
             if v.Op == LiveOpPhi && graph_flags(v.Type) {
                 reject(h, (b.ID as isize), (v.ID as isize), "phi of flags not supported");
             }
-            if spill[v.ID as isize] != 0 && !ffi::is_nil(sched_memory(v)) {
+            if spill[v.ID] != 0 && !ffi::is_nil(sched_memory(v)) {
                 remove.push(v);
                 if !sched_split(v) {
                     reject(h, (b.ID as isize), (v.ID as isize), "cannot split flag generator");
@@ -190,9 +190,9 @@ fn pass_flags(h: Host) -> () {
                 flag = (c.ID as isize);
             }
         }
-        let out = end[b.ID as isize];
+        let out = end[b.ID];
         if out >= 0 && out != flag {
-            let v = sched_value(h, out);
+            let v = h.value(out);
             remove.push(v);
             // This late copy feeds the physical register in successors.
             // It has no explicit SSA users, so never queue it for removal.
@@ -200,7 +200,7 @@ fn pass_flags(h: Host) -> () {
         }
     }
     for b in h.f.Blocks {
-        sched_live_out(b, end[b.ID as isize] >= 0);
+        b.FlagsLiveAtEnd = end[b.ID] >= 0;
     }
     flags_remove(h, remove, nb);
 }

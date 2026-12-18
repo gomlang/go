@@ -13,7 +13,7 @@ fn pass_unread(h: Host) -> () {
     let seen: ffi::RawMap[Aux, bool] = ffi::map_new();
     let stores: Vec[isize] = Vec::new();
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         let (_, _, _, n) = block_size(h, b);
         for j in 0..n {
             let id = member_at(h, b, false, j);
@@ -118,7 +118,7 @@ fn dead_auto_visit(h: Host, a: DeadAutos, id: isize) -> bool {
         first = 1;
     }
     if sym && op != OpArg {
-        reject(h, dead_owner(h, id), id, "unhandled op with sym effect");
+        reject(h, (h.value(id).Block.ID as isize), id, "unhandled op with sym effect");
     }
     if (uses == 0 && op != OpNilCheck && !call && !effect) || first == nargs {
         return changed
@@ -184,7 +184,7 @@ fn pass_dead_auto(h: Host) -> () {
     for _ in 0..4 {
         let mut changed = false;
         for i in 0..count {
-            let b = block_at(h, i);
+            let b = h.f.Blocks[i].ID as isize;
             let (_, _, nc, n) = block_size(h, b);
             for j in 0..n {
                 if dead_auto_visit(h, a, member_at(h, b, false, j)) {

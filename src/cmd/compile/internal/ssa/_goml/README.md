@@ -24,19 +24,20 @@ the GoML driver and verification at each typed boundary.
 
 | Bit | Effect |
 | --- | --- |
-| 1 | Run sparse integer propagation on generic SSA when early copy elimination is enabled. |
+| 1 | Enable extra integer, memory and bounds rewrites and the AMD64 vectorizer. |
 | 2 | Import and check the graph after every enabled pass. |
 | 4 | Rebuild the native graph from each checked snapshot. |
 | 8 | Print each checked snapshot with its phase, pass, generation and cumulative edit count. |
 | 16 | Use the GoML implementations of all enabled SSA passes. |
 | 32 | Write one SSA-PASS fingerprint per pass to stderr. |
+| 64 | Check register allocation against the scheduled function using symbolic values. |
 
 Use 16 for GoML passes, 22 to check and replay each graph, or 23 to add
-sparse integer propagation. Compare 32 and 54 to test pass equivalence
+the extra optimizations. Compare 32 and 54 to test pass equivalence
 with identical optimization settings.
 
 Use 6 for a pass-by-pass round trip with no GoML edits, 7 for the same
-checks with propagation, and 15 for a complete trace. The independent
+checks with the extra optimizations, and 15 for a complete trace. The independent
 `-d=ssa/check/on` flag enables Go's own checks and order randomization.
 `-N` and pass-specific disabling still work. Checking every snapshot costs
 time proportional to the total size of the graphs inspected. Use a
@@ -153,14 +154,56 @@ Go type identity. Unsupported projections, including integer addresses,
 unsafe pointers and phis with unresolved inputs, remain opaque to the pass.
 The raw graph retains all native instructions for validation and replay.
 
-`simplify_load` illustrates a memory-dependent rewrite. It calls
-[stored_integer](ir/memory.goml) to follow the load's input memory to its
-defining store and check that both references name the same typed address.
-Distinct NilCheck operations can preserve
-the same pointer. The comparison looks through a type-preserving NilCheck
-on each side and leaves both checks in place. Calls, other stores and
-memory phis between the operations prevent forwarding. The store stays
-in the memory chain.
+### Additional optimizations
+
+With bit 1, [integer rewrites](ir/rewrite_integer.goml) feed the sparse
+worklist before early copy elimination. Cancellation, complement and
+mask rules use matching widths and modular arithmetic. The [range
+analysis](ir/bound_facts.goml) tracks unsigned intervals and bits known
+to be zero or one. The [bounds proof](ir/bound_prove.goml) also uses
+dominating comparisons. It walks up to 32 dominators and limits each
+local query to 128 facts. A proof can replace `IsInBounds` or
+`IsSliceInBounds` with true. Unresolved checks proceed to the normal
+passes. The [bounds cases](../../test/testdata/gomlssa_bounds/main.go)
+cover successful proofs and required panics. Disabling early copy
+elimination skips these generic rewrites.
+
+[Memory forwarding](ir/memory.goml) traces up to 64 input memory
+operations per integer load. It normalizes typed copies, nil checks and
+constant pointer offsets with a separate 32-node address budget.
+Stores to disjoint byte ranges on the same base are transparent. All
+incoming paths of a memory Phi must agree on one available definition.
+At initial memory the pass can reuse a matching load in a strictly
+dominating block among the first 64 value IDs. It retains stores and nil
+checks. Uncertain aliases, partial overlap, calls, atomics, memory
+backedges or budget exhaustion stop the search. [Examples](../../test/testdata/gomlssa_memory/main.go)
+exercise both the long store chain and the branch join.
+
+Before `lower` the [vectorizer](ir/pass_autovec.goml) recognizes
+zero-based unit-stride loops with two integer loads and one store.
+On AMD64, [emission](../goml_pass_autovec.go) processes 16 bytes per
+iteration for integer XOR, OR, AND, addition and subtraction. The baseline
+uses SSE2. At `GOAMD64=v3` or higher, AND, addition and subtraction
+use three-operand VEX encodings. Length, nil and overlap guards keep the
+original scalar loop as a fallback and tail. Unsupported shapes, other
+targets, instrumentation, `-spectre=index` and `-N` keep scalar code.
+
+### Machine instructions and validation
+
+[MachineInstruction](ir/machine.goml) represents physical inputs,
+outputs, moves, spills, reloads, clobbers and Wasm stack operations.
+`allocated_machine` and `final_machine` take a function and a value
+from the matching phase. The importer checks ABI and fixed registers,
+tied results, register masks and temporary conflicts. The existing
+instruction visitors retain their opcode views.
+
+Use `gomlssa=64` for the native allocator or `80` for the GoML allocator.
+The [independent checker](../goml_validate.go) records symbolic operands
+before allocation, tracks register and stack contents through loops, and
+checks each incoming Phi edge after allocation. [Differential tests](../goml_validate_test.go)
+also interpret seeded programs before and after each enabled generic
+pass preceding `lower`. This covers a finite corpus and checks for
+specific corruptions. It does not prove all programs equivalent.
 
 ## Instruction sets by phase
 
@@ -338,7 +381,7 @@ printed by Go.
 `-c=1` and `ssa/check/on`. First it traces the native pass loop (32).
 Then it compares the GoML passes with verification and replay (54),
 reporting the first difference by package, function and pass. The third
-build (23) also enables propagation and can have different intermediate
+build (23) also enables the extra optimizations and can have different intermediate
 graphs. Use `-passes=false` to run the original 0/6/7 replay comparison.
 Release toolchains can reuse cached builds after a local compiler change.
 Use `GOFLAGS=-a` to force a rebuild.
@@ -366,7 +409,12 @@ Compiler flags apply to the main package by default. Use
 Use `-clobber` to overwrite dead registers and stack slots in every build.
 Use `-target linux/arm64` to cross-compile and `-runner` to supply a runner.
 
-The cross-target test needs Linux QEMU user emulators and Node.js on PATH.
+`GOMLSSA_CROSS=1` selects 13 Linux architectures and `js/wasm` for both
+`TestGoMLSSAPasses` and `TestGoMLSSAExecution`. The former compares
+fingerprints and object bytes without executing target code. It checks
+32 against 54 for the baseline and 33 against 119 with optimizations
+enabled on both sides and symbolic validation on the GoML side.
+Only the execution test needs Linux QEMU user emulators and Node.js on PATH.
 The optional [hardware test](../goml_interpreter_hardware_amd64_test.go)
 uses a temporary Go overlay to invoke `archsimd` on AMD64 machines with
 the required AVX-512 extensions and skips unsupported hosts.
@@ -378,12 +426,29 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 ## Regeneration and tests
 
+After bootstrapping this tree, put Go 1.26 and GoML 0.1.69 on PATH.
+The [build script](../../../build.goml) runs the checkout's Go tool.
+From `src/cmd/compile`, run `goml build --list` to discover tasks.
+`goml build` checks formatting and both binding sets. `goml build generate`
+rewrites the checked-in sources. `goml build test` rebuilds the compiler
+and runs the native tests. `goml build cross` runs the compile-only matrix,
+`goml build ci` runs both, and `goml build execute` runs target binaries.
+
+`goml build bench` measures direct single-worker, non-inlined compiler
+invocations on Linux and macOS. It reports elapsed time, peak RSS and
+summed text symbol bytes. Separate single-CPU Go benchmarks compare
+runtime, bytes and allocations for `typedir=0,gomlssa=0` and
+`typedir=1,gomlssa=17` with inlining disabled. Compare the same CPU
+and target feature level. The one-in-100 benchmarks measure batches.
+
 Use the checkout's Go toolchain and a GoML build supporting in-package
 exports and binding generation. The first generator reads opGen.go and
 the architecture definitions. Then `goml bind-go` updates the declarations
 in [bindings_generated.goml](ir/bindings_generated.goml) before
 `goml export-go` builds the host package. Edit the [binding selection](goml.toml)
-when a pass needs more of the Go API. Production roots in [main.goml](main.goml)
+when a pass needs more of the Go API. After editing the native opcode
+tables in `_gen`, run `go generate cmd/compile/internal/ssa` without a
+filter so that Go refreshes `opGen.go` before the GoML bindings. Production roots in [main.goml](main.goml)
 use `go_local`. The interpreter and pass coverage probe use
 `go_local_test` so their private dependencies stay in
 `goml_generated_test.go`. Keep both files and the ownership manifest

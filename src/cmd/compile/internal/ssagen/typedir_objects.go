@@ -5,6 +5,8 @@
 package ssagen
 
 import (
+	"slices"
+
 	"cmd/compile/internal/base"
 	"cmd/compile/internal/ir"
 	"cmd/compile/internal/typecheck"
@@ -80,13 +82,19 @@ type TypedObject struct {
 	uses         []objectUse
 	exits        int // number of explicit returns following the definition
 	invalid      bool
+	jumps        bool
 	slots        []*ir.Name
+	merged       []*ir.Name
+	published    *ir.Nodes
+	local        *ir.Nodes
 	replacements map[ir.Node]ir.Node
 }
 
 type objectUse struct {
 	parent ir.Node
 	top    int
+	order  int
+	inElse bool
 }
 
 func (o *TypedObject) field(f *types.Field) int {
@@ -138,17 +146,20 @@ func collectObjectUses(fn *ir.Func, objects []*TypedObject) {
 		byName[o.name] = o
 	}
 	var parent ir.Node
-	var top, returns int
+	var top, returns, order int
+	var inElse, jumps bool
 	var address bool
 	var visit func(ir.Node) bool
 	visit = func(n ir.Node) bool {
 		switch v := n.(type) {
+		case *ir.BranchStmt:
+			jumps = jumps || v.Op() == ir.OGOTO
 		case *ir.Name:
 			if o := byName[v]; o != nil && parent != o.def && (parent == nil || parent.Op() != ir.ODCL) {
 				if address || top <= o.at || parent == nil {
 					o.invalid = true
 				}
-				o.uses = append(o.uses, objectUse{parent, top})
+				o.uses = append(o.uses, objectUse{parent, top, order, inElse})
 			}
 			return false
 		case *ir.ReturnStmt:
@@ -163,13 +174,30 @@ func collectObjectUses(fn *ir.Func, objects []*TypedObject) {
 		prev, addr := parent, address
 		parent = n
 		address = address || n.Op() == ir.OADDR
-		ir.DoChildrenWithHidden(n, visit)
+		if branch, ok := n.(*ir.IfStmt); ok && prev == nil {
+			for _, init := range branch.Init() {
+				visit(init)
+			}
+			visit(branch.Cond)
+			for i, stmt := range branch.Body {
+				order = i
+				visit(stmt)
+			}
+			inElse = true
+			for i, stmt := range branch.Else {
+				order = i
+				visit(stmt)
+			}
+			order, inElse = -1, false
+		} else {
+			ir.DoChildrenWithHidden(n, visit)
+		}
 		parent, address = prev, addr
 		return false
 	}
 	next := 0
 	for i, n := range fn.Body {
-		top = i
+		top, order = i, -1
 		visit(n)
 		if next < len(objects) && objects[next].at == i {
 			objects[next].exits = returns
@@ -178,16 +206,10 @@ func collectObjectUses(fn *ir.Func, objects []*TypedObject) {
 	}
 	for _, o := range objects {
 		o.exits = returns - o.exits
+		o.jumps = jumps
 	}
 }
 
-func (o *TypedObject) ObjectType() *types.Type     { return o.typ }
-func (o *TypedObject) FieldType(i int) *types.Type { return o.typ.Field(i).Type }
-func (o *TypedObject) Counts() (int, int)          { return len(o.uses), o.exits }
-
-// UseInfo returns a typed field number, a direct return result number,
-// or the enclosing top-level statement of a global store. Unrecognized
-// uses have no valid index.
 func (o *TypedObject) UseInfo(i int) (ir.Op, int, *types.Type) {
 	u := o.uses[i]
 	switch n := u.parent.(type) {
@@ -206,9 +228,30 @@ func (o *TypedObject) UseInfo(i int) (ir.Op, int, *types.Type) {
 			}
 		}
 		return n.Op(), slot, o.typ
-	case *ir.AssignStmt:
-		if dst, ok := n.X.(*ir.Name); ok && n.Y == o.name && dst.Class == ir.PEXTERN && len(n.Init()) == 0 {
-			return n.Op(), u.top, o.typ
+	}
+	if !o.jumps && u.order >= 0 {
+		arm, _ := o.arms(u)
+		stmt := (*arm)[u.order]
+		switch n := u.parent.(type) {
+		case *ir.AssignStmt:
+			if dst, ok := n.X.(*ir.Name); ok && stmt == n && n.Y == o.name && dst.Class == ir.PEXTERN && len(n.Init()) == 0 {
+				return n.Op(), u.top, o.typ
+			}
+		case *ir.CallExpr:
+			if stmt == n && n.Op() == ir.OCALLFUNC && len(n.Args) == 1 && n.Args[0] == o.name {
+				return n.Op(), u.top, o.typ
+			}
+		case *ir.AssignListStmt:
+			if n.Op() != ir.OAS2 || !n.Def || len(n.Lhs) != 1 || len(n.Rhs) != 1 || n.Rhs[0] != o.name {
+				break
+			}
+			arg, ok := n.Lhs[0].(*ir.Name)
+			if !ok || !arg.InlFormal() {
+				break
+			}
+			if stmt == n || stmt.Op() == ir.OINLCALL && slices.Contains(stmt.Init(), u.parent) {
+				return n.Op(), u.top, o.typ
+			}
 		}
 	}
 	return u.parent.Op(), -1, nil
@@ -216,7 +259,13 @@ func (o *TypedObject) UseInfo(i int) (ir.Op, int, *types.Type) {
 
 func (o *TypedObject) Body() ir.Nodes { return o.fn.Body }
 
-func (o *TypedObject) AtUse(site int, n ir.Node) bool { return o.uses[site].parent == n }
+func (o *TypedObject) arms(u objectUse) (*ir.Nodes, *ir.Nodes) {
+	branch := o.fn.Body[u.top].(*ir.IfStmt)
+	if u.inElse {
+		return &branch.Else, &branch.Body
+	}
+	return &branch.Body, &branch.Else
+}
 
 func (o *TypedObject) OwnField(n ir.Node) bool { return n.(*ir.SelectorExpr).X == o.name }
 
@@ -267,8 +316,7 @@ func (o *TypedObject) UseField(site, index int) {
 	o.replacements[o.uses[site].parent] = o.slots[index]
 }
 
-func (o *TypedObject) Materialize(site, index int) {
-	n := o.uses[site].parent
+func (o *TypedObject) allocation(n ir.Node) ir.Node {
 	pos := n.Pos()
 	var entries ir.Nodes
 	for i, t := range o.slots {
@@ -276,13 +324,53 @@ func (o *TypedObject) Materialize(site, index int) {
 	}
 	lit := ir.NewCompLitExpr(pos, ir.OSTRUCTLIT, o.typ, entries)
 	lit.SetTypecheck(1)
-	value := ir.NewAddrExpr(pos, lit)
-	switch n := n.(type) {
-	case *ir.ReturnStmt:
-		n.Results[index] = value
-	case *ir.AssignStmt:
-		n.Y = value
-	default:
-		base.FatalfAt(pos, "invalid typed object materialization")
+	return ir.NewAddrExpr(pos, lit)
+}
+
+func (o *TypedObject) Materialize(site, index int) {
+	ret := o.uses[site].parent.(*ir.ReturnStmt)
+	ret.Results[index] = o.allocation(ret)
+}
+
+func (o *TypedObject) Publish(site int) {
+	u := o.uses[site]
+	o.published, o.local = o.arms(u)
+	o.merged = make([]*ir.Name, len(o.slots))
+	stmt := (*o.published)[u.order]
+	as := ir.NewAssignStmt(stmt.Pos(), o.name, o.allocation(stmt))
+	as.SetTypecheck(1)
+	block := ir.NewBlockStmt(stmt.Pos(), ir.Nodes{as, stmt})
+	block.SetTypecheck(1)
+	(*o.published)[u.order] = block
+}
+
+func (o *TypedObject) MergeField(site, index int, snapshot bool) {
+	sel := o.uses[site].parent
+	pos := sel.Pos()
+	slot := o.slots[index]
+	if o.merged[index] == nil {
+		field := ir.Copy(sel)
+		joined := slot
+		if !snapshot {
+			joined = typecheck.TempAt(pos, o.fn, types.NewPtr(slot.Type()))
+			init := o.replacements[o.def].(*ir.BlockStmt)
+			init.List.Append(ir.NewDecl(pos, ir.ODCL, joined))
+			field = ir.NewAddrExpr(pos, field)
+			as := ir.NewAssignStmt(pos, joined, ir.NewAddrExpr(pos, slot))
+			as.SetTypecheck(1)
+			o.local.Append(as)
+		}
+		as := ir.NewAssignStmt(pos, joined, field)
+		as.SetTypecheck(1)
+		o.published.Append(as)
+		o.merged[index] = joined
+	}
+	if snapshot {
+		o.replacements[sel] = slot
+	} else {
+		x := ir.NewStarExpr(pos, o.merged[index])
+		x.SetType(slot.Type())
+		x.SetTypecheck(1)
+		o.replacements[sel] = x
 	}
 }

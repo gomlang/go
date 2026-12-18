@@ -20,36 +20,36 @@ fn less(unsigned: bool, a: i64, b: i64) -> bool {
     }
 }
 
-fn fold_int(opcode: string, t: Ty, a: i64, b: i64, rhs: Ty) -> Option[Constant] {
+fn fold_int(operator: Op, t: Ty, a: i64, b: i64, rhs: Ty) -> Option[Constant] {
     let unsigned = is_unsigned(t);
-    if (opcode == "DIV" || opcode == "MOD") && b == 0 {
+    if (operator == ODIV || operator == OMOD) && b == 0 {
         return None
     }
-    let value = match opcode {
-        "EQ" => return Some(make_bool(a == b)),
-        "NE" => return Some(make_bool(a != b)),
-        "LT" => return Some(make_bool(less(unsigned, a, b))),
-        "LE" => return Some(make_bool(!less(unsigned, b, a))),
-        "GT" => return Some(make_bool(less(unsigned, b, a))),
-        "GE" => return Some(make_bool(!less(unsigned, a, b))),
-        "ADD" => a + b,
-        "SUB" => a - b,
-        "MUL" => a * b,
-        "DIV" => if unsigned {
+    let value = match operator {
+        OEQ => return Some(make_bool(a == b)),
+        ONE => return Some(make_bool(a != b)),
+        OLT => return Some(make_bool(less(unsigned, a, b))),
+        OLE => return Some(make_bool(!less(unsigned, b, a))),
+        OGT => return Some(make_bool(less(unsigned, b, a))),
+        OGE => return Some(make_bool(!less(unsigned, a, b))),
+        OADD => a + b,
+        OSUB => a - b,
+        OMUL => a * b,
+        ODIV => if unsigned {
             (a.to_u64() / b.to_u64()).to_i64()
         } else {
             a / b
         },
-        "MOD" => if unsigned {
+        OMOD => if unsigned {
             (a.to_u64() % b.to_u64()).to_i64()
         } else {
             a % b
         },
-        "AND" => a & b,
-        "OR" => a | b,
-        "XOR" => a ^ b,
-        "ANDNOT" => a & (-1 ^ b),
-        "LSH" | "RSH" => {
+        OAND => a & b,
+        OOR => a | b,
+        OXOR => a ^ b,
+        OANDNOT => a & (-1 ^ b),
+        OLSH | ORSH => {
             // Preserve negative-shift panics. Clamp oversized shifts before
             // converting to the compiler host's isize.
             if b < 0 && !is_unsigned(rhs) {
@@ -60,7 +60,7 @@ fn fold_int(opcode: string, t: Ty, a: i64, b: i64, rhs: Ty) -> Option[Constant] 
             } else {
                 b.to_isize()
             };
-            if opcode == "LSH" {
+            if operator == OLSH {
                 a << count
             } else if unsigned {
                 (a.to_u64() >> count).to_i64()
@@ -86,25 +86,24 @@ fn fold_unary(e: Expr, operator: Op, x: Expr) -> () {
     if !x.init.is_empty() {
         return ()
     }
-    let opcode = op_name(operator);
     match x.kind.get() {
-        Literal(c) if opcode == "NOT" => e.kind.set(Literal(make_bool(!bool_value(c)))),
+        Literal(c) if operator == ONOT => e.kind.set(Literal(make_bool(!bool_value(c)))),
         Literal(c) if is_integer(e.ty) && is_integer(x.ty) => {
             let a = int_value(x.ty, c);
-            let result = match opcode {
-                "NEG" => 0 - a,
-                "BITNOT" => -1 ^ a,
-                "PLUS" => a,
+            let result = match operator {
+                ONEG => 0 - a,
+                OBITNOT => -1 ^ a,
+                OPLUS => a,
                 _ => return (),
             };
             e.kind.set(Literal(integer(e.ty, result)))
         },
-        Unary(inner, y) if opcode == op_name(inner) => match opcode {
-            "NOT" | "BITNOT" => forward(e, y),
-            "NEG" if is_integer(e.ty) => forward(e, y),
+        Unary(inner, y) if operator == inner => match operator {
+            ONOT | OBITNOT => forward(e, y),
+            ONEG if is_integer(e.ty) => forward(e, y),
             _ => (),
         },
-        _ if opcode == "PLUS" && is_integer(e.ty) => forward(e, x),
+        _ if operator == OPLUS && is_integer(e.ty) => forward(e, x),
         _ => (),
     }
 }
@@ -113,24 +112,23 @@ fn fold_binary(e: Expr, operator: Op, x: Expr, y: Expr) -> () {
     if !x.init.is_empty() || !y.init.is_empty() {
         return ()
     }
-    let opcode = op_name(operator);
     let left = x.kind.get();
     let right = y.kind.get();
-    if is_boolean(x.ty) && is_boolean(y.ty) && (opcode == "EQ" || opcode == "NE") {
+    if is_boolean(x.ty) && is_boolean(y.ty) && (operator == OEQ || operator == ONE) {
         match (left, right) {
             (Literal(a), Literal(b)) => {
                 let equal = bool_value(a) == bool_value(b);
-                e.kind.set(Literal(make_bool(equal == (opcode == "EQ"))))
+                e.kind.set(Literal(make_bool(equal == (operator == OEQ))))
             },
-            (_, Literal(c)) if bool_value(c) == (opcode == "EQ") => forward(e, x),
-            (Literal(c), _) if bool_value(c) == (opcode == "EQ") => forward(e, y),
+            (_, Literal(c)) if bool_value(c) == (operator == OEQ) => forward(e, x),
+            (Literal(c), _) if bool_value(c) == (operator == OEQ) => forward(e, y),
             _ => (),
         }
     } else if is_integer(x.ty) && is_integer(y.ty) {
         match (left, right) {
             (Literal(a), Literal(b)) => {
                 if let Some(c) = fold_int(
-                    opcode,
+                    operator,
                     x.ty,
                     int_value(x.ty, a),
                     int_value(y.ty, b),
@@ -141,9 +139,9 @@ fn fold_binary(e: Expr, operator: Op, x: Expr, y: Expr) -> () {
             },
             (_, Literal(c)) => {
                 let b = int_value(y.ty, c);
-                let neutral = match opcode {
-                    "ADD" | "SUB" | "OR" | "XOR" | "ANDNOT" | "LSH" | "RSH" => b == 0,
-                    "MUL" | "DIV" => b == 1,
+                let neutral = match operator {
+                    OADD | OSUB | OOR | OXOR | OANDNOT | OLSH | ORSH => b == 0,
+                    OMUL | ODIV => b == 1,
                     _ => false,
                 };
                 if neutral {
@@ -152,9 +150,9 @@ fn fold_binary(e: Expr, operator: Op, x: Expr, y: Expr) -> () {
             },
             (Literal(c), _) => {
                 let a = int_value(x.ty, c);
-                match opcode {
-                    "ADD" | "OR" | "XOR" if a == 0 => forward(e, y),
-                    "MUL" if a == 1 => forward(e, y),
+                match operator {
+                    OADD | OOR | OXOR if a == 0 => forward(e, y),
+                    OMUL if a == 1 => forward(e, y),
                     _ => (),
                 }
             },

@@ -67,7 +67,7 @@ fn assigned_length(s: Stmt) -> Option[(Name, Expr)] {
     let Length(_, op, x) = e.kind.get() else {
         return None
     };
-    if !s.init.is_empty() || !auto_temp(n) || !e.init.is_empty() || op_name(op) != "LEN" {
+    if !s.init.is_empty() || !auto_temp(n) || !e.init.is_empty() || op != OLEN {
         return None
     }
     Some((n, x))
@@ -131,7 +131,7 @@ fn stack_slice(xs: Block, result: Name, n: Name) -> bool {
     let Binary(op, a, b) = check.kind.get() else {
         return false
     };
-    if !xs[0].init.is_empty() || !other.is_empty() || !check.init.is_empty() || op_name(op) != "GT"
+    if !xs[0].init.is_empty() || !other.is_empty() || !check.init.is_empty() || op != OGT
         || !wide_length(a, n)
         || !wide_length(b, n) {
         return false
@@ -193,8 +193,7 @@ fn allocation(s: Stmt, dst: Name, n: Name) -> Option[Allocation] {
     let Literal(_) = limit.kind.get() else {
         return None
     };
-    if !guard.init.is_empty() || !test.init.is_empty() || !limit.init.is_empty()
-        || op_name(op) != "LE"
+    if !guard.init.is_empty() || !test.init.is_empty() || !limit.init.is_empty() || op != OLE
         || !wide_length(a, n)
         || !identical(a.ty, limit.ty)
         || no.len() != 1
@@ -242,8 +241,7 @@ fn increment(post: Block, iv: Name) -> bool {
     let Binary(op, a, b) = e.kind.get() else {
         return false
     };
-    step.init.is_empty() && same_name(dest, iv) && e.init.is_empty() && op_name(op) == "ADD"
-        && reads(a, iv)
+    step.init.is_empty() && same_name(dest, iv) && e.init.is_empty() && op == OADD && reads(a, iv)
         && literal_is(b, 1)
 }
 
@@ -272,7 +270,7 @@ fn traversal(xs: Block, start: isize) -> Option[Traversal] {
     };
     let iv = read_local(a)?;
     let bound = read_local(b)?;
-    if !ffi::is_nil(label) || op_name(op) != "LT" || !increment(post, iv) || body.is_empty() {
+    if !ffi::is_nil(label) || op != OLT || !increment(post, iv) || body.is_empty() {
         return None
     }
     if s.init.is_empty() {
@@ -396,8 +394,8 @@ fn name_uses(xs: Block) -> Option[Uses] {
 // of operations *within* both transforms and of the reduction itself.
 
 fn total_op(op: Op) -> bool {
-    match op_name(op) {
-        "ADD" | "SUB" | "MUL" | "AND" | "OR" | "XOR" | "ANDNOT" => true,
+    match op {
+        OADD | OSUB | OMUL | OAND | OOR | OXOR | OANDNOT => true,
         _ => false,
     }
 }

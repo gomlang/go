@@ -11,10 +11,24 @@ type BarrierState = ffi::Ptr[BarrierStateData];
 #[go_type("cmd/compile/internal/ssa", "GoMLBarrier")]
 extern type BarrierStateData;
 
+#[go_const("cmd/compile/internal/ssa", "BranchLikely")]
+extern const BranchLikely: BranchPrediction;
+
+#[go_type("cmd/compile/internal/ssa", "BranchPrediction")]
+extern type BranchPrediction: i8;
+
+#[go_const("cmd/compile/internal/ssa", "BranchUnknown")]
+extern const BranchUnknown: BranchPrediction;
+
+#[go_const("cmd/compile/internal/ssa", "BranchUnlikely")]
+extern const BranchUnlikely: BranchPrediction;
+
 type Classes = ffi::Ptr[ClassesData];
 
-#[go_type("cmd/compile/internal/ssa", "GoMLClasses")]
-extern type ClassesData;
+#[go_local_type("cmd/compile/internal/ssa", "GoMLClasses")]
+extern struct ClassesData {
+    groups: Slice[EquivalenceClass],
+}
 
 type EdgeIndex = ffi::Ptr[EdgeIndexData];
 
@@ -37,6 +51,9 @@ extern impl EdgeIndex {
 
 #[go_local_type("cmd/compile/internal/ssa", "endReg")]
 extern type EndRegister;
+
+#[go_local_type("cmd/compile/internal/ssa", "eqclass")]
+extern type EquivalenceClass: Slice[LiveValue];
 
 pub type Execution = ffi::Ptr[ExecutionHost];
 
@@ -92,12 +109,16 @@ extern type GoAuxCall;
 
 #[go_local_type("cmd/compile/internal/ssa", "GoMLHost")]
 pub extern struct GoHost {
+    blocks: Slice[LiveBlock],
     f: LiveFunc,
     mode: isize,
+    values: Slice[LiveValue],
 }
 
 extern impl Host {
     fn block(self, arg1: isize) -> LiveBlock;
+
+    fn value(self, arg1: isize) -> LiveValue;
 }
 
 #[go_type("cmd/compile/internal/ssa", "GoMLPlaceLCA")]
@@ -126,8 +147,11 @@ type LiveBlock = ffi::Ptr[LiveBlockData];
 
 #[go_type("cmd/compile/internal/ssa", "Block")]
 extern struct LiveBlockData {
+    mut FlagsLiveAtEnd: bool,
+    Func: LiveFunc,
     ID: SSAID,
     Kind: LiveBlockKind,
+    Likely: BranchPrediction,
     Pos: Pos,
     Preds: Slice[LiveEdge],
     Succs: Slice[LiveEdge],
@@ -138,10 +162,22 @@ extern impl LiveBlock {
     fn ControlValues(self) -> Slice[LiveValue];
 
     fn NewValue1(self, arg1: Pos, arg2: LiveOp, arg3: Ty, arg4: LiveValue) -> LiveValue;
+
+    fn ResetControls(self) -> ();
+
+    fn removeEdge(self, arg1: isize) -> ();
+
+    fn truncateValues(self, arg1: isize) -> ();
 }
 
 #[go_const("cmd/compile/internal/ssa", "BlockDefer")]
 extern const LiveBlockDefer: LiveBlockKind;
+
+#[go_const("cmd/compile/internal/ssa", "BlockExit")]
+extern const LiveBlockExit: LiveBlockKind;
+
+#[go_const("cmd/compile/internal/ssa", "BlockFirst")]
+extern const LiveBlockFirst: LiveBlockKind;
 
 #[go_const("cmd/compile/internal/ssa", "BlockIf")]
 extern const LiveBlockIf: LiveBlockKind;
@@ -152,6 +188,15 @@ extern const LiveBlockInvalid: LiveBlockKind;
 #[go_type("cmd/compile/internal/ssa", "BlockKind")]
 extern type LiveBlockKind: u8;
 
+#[go_const("cmd/compile/internal/ssa", "BlockPlain")]
+extern const LiveBlockPlain: LiveBlockKind;
+
+#[go_const("cmd/compile/internal/ssa", "BlockRet")]
+extern const LiveBlockRet: LiveBlockKind;
+
+#[go_const("cmd/compile/internal/ssa", "BlockRetJmp")]
+extern const LiveBlockRetJmp: LiveBlockKind;
+
 type LiveConfig = ffi::Ptr[LiveConfigData];
 
 #[go_local_type("cmd/compile/internal/ssa", "Config")]
@@ -161,6 +206,7 @@ extern struct LiveConfigData {
     arch: string,
     gpRegMask: RegisterMask,
     hasGReg: bool,
+    haveCondSelect: bool,
     unalignedOK: bool,
 }
 
@@ -182,15 +228,93 @@ extern struct LiveFuncData {
 }
 
 extern impl LiveFunc {
+    fn Idom(self) -> Slice[LiveBlock];
+
     fn NumValues(self) -> isize;
+
+    fn SplitArray(self, arg1: RWSlot) -> RWSlot;
+
+    fn SplitStruct(self, arg1: RWSlot, arg2: isize) -> RWSlot;
 
     fn invalidateCFG(self) -> ();
 
+    fn loopnest(self) -> LoopNest;
+
+    fn newSparseSet(self, arg1: isize) -> LiveSet;
+
     fn postorder(self) -> Slice[LiveBlock];
+
+    fn retSparseSet(self, arg1: LiveSet) -> ();
+
+    fn unCache(self, arg1: LiveValue) -> ();
 }
 
 #[go_type("cmd/compile/internal/ssa", "Op")]
 extern type LiveOp: i32;
+
+extern impl LiveOp {
+    fn isLoweredGetClosurePtr(self) -> bool;
+}
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PADDB")]
+extern const LiveOpAMD64PADDB: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PADDL")]
+extern const LiveOpAMD64PADDL: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PADDQ")]
+extern const LiveOpAMD64PADDQ: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PADDW")]
+extern const LiveOpAMD64PADDW: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PAND")]
+extern const LiveOpAMD64PAND: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64POR")]
+extern const LiveOpAMD64POR: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PSUBB")]
+extern const LiveOpAMD64PSUBB: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PSUBL")]
+extern const LiveOpAMD64PSUBL: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PSUBQ")]
+extern const LiveOpAMD64PSUBQ: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PSUBW")]
+extern const LiveOpAMD64PSUBW: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64PXOR")]
+extern const LiveOpAMD64PXOR: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPADDB128")]
+extern const LiveOpAMD64VPADDB128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPADDD128")]
+extern const LiveOpAMD64VPADDD128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPADDQ128")]
+extern const LiveOpAMD64VPADDQ128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPADDW128")]
+extern const LiveOpAMD64VPADDW128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPAND128")]
+extern const LiveOpAMD64VPAND128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPSUBB128")]
+extern const LiveOpAMD64VPSUBB128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPSUBD128")]
+extern const LiveOpAMD64VPSUBD128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPSUBQ128")]
+extern const LiveOpAMD64VPSUBQ128: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAMD64VPSUBW128")]
+extern const LiveOpAMD64VPSUBW128: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpAMD64Zero128")]
 extern const LiveOpAMD64Zero128: LiveOp;
@@ -215,6 +339,9 @@ extern const LiveOpAddPtr: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpAddr")]
 extern const LiveOpAddr: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpAndB")]
+extern const LiveOpAndB: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpArg")]
 extern const LiveOpArg: LiveOp;
@@ -243,6 +370,9 @@ extern const LiveOpAtomicLoadAcq64: LiveOp;
 #[go_const("cmd/compile/internal/ssa", "OpAtomicLoadPtr")]
 extern const LiveOpAtomicLoadPtr: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpClosureCall")]
+extern const LiveOpClosureCall: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpClosureLECall")]
 extern const LiveOpClosureLECall: LiveOp;
 
@@ -255,14 +385,23 @@ extern const LiveOpCopy: LiveOp;
 #[go_const("cmd/compile/internal/ssa", "OpInitMem")]
 extern const LiveOpInitMem: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpInterCall")]
+extern const LiveOpInterCall: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpInterLECall")]
 extern const LiveOpInterLECall: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpInvalid")]
 extern const LiveOpInvalid: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpIsInBounds")]
+extern const LiveOpIsInBounds: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpIsNonNil")]
 extern const LiveOpIsNonNil: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpIsSliceInBounds")]
+extern const LiveOpIsSliceInBounds: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpKeepAlive")]
 extern const LiveOpKeepAlive: LiveOp;
@@ -291,8 +430,14 @@ extern const LiveOpMoveWB: LiveOp;
 #[go_const("cmd/compile/internal/ssa", "OpNilCheck")]
 extern const LiveOpNilCheck: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpNot")]
+extern const LiveOpNot: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpOffPtr")]
 extern const LiveOpOffPtr: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpOrB")]
+extern const LiveOpOrB: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpPhi")]
 extern const LiveOpPhi: LiveOp;
@@ -327,6 +472,9 @@ extern const LiveOpSliceLen: LiveOp;
 #[go_const("cmd/compile/internal/ssa", "OpSlicePtr")]
 extern const LiveOpSlicePtr: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpStaticCall")]
+extern const LiveOpStaticCall: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpStaticLECall")]
 extern const LiveOpStaticLECall: LiveOp;
 
@@ -345,11 +493,20 @@ extern const LiveOpSub32: LiveOp;
 #[go_const("cmd/compile/internal/ssa", "OpSub64")]
 extern const LiveOpSub64: LiveOp;
 
+#[go_const("cmd/compile/internal/ssa", "OpTailCall")]
+extern const LiveOpTailCall: LiveOp;
+
 #[go_const("cmd/compile/internal/ssa", "OpTailLECall")]
 extern const LiveOpTailLECall: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpUnknown")]
 extern const LiveOpUnknown: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpVarDef")]
+extern const LiveOpVarDef: LiveOp;
+
+#[go_const("cmd/compile/internal/ssa", "OpVarLive")]
+extern const LiveOpVarLive: LiveOp;
 
 #[go_const("cmd/compile/internal/ssa", "OpZero")]
 extern const LiveOpZero: LiveOp;
@@ -372,6 +529,8 @@ extern impl LiveSet {
     fn contents(self) -> Slice[SSAID];
 
     fn remove(self, arg1: SSAID) -> ();
+
+    fn size(self) -> isize;
 }
 
 type LiveValue = ffi::Ptr[LiveValueData];
@@ -393,18 +552,16 @@ extern impl LiveValue {
     fn SetArg(self, arg1: isize, arg2: LiveValue) -> ();
 
     fn copyIntoWithXPos(self, arg1: LiveBlock, arg2: Pos) -> LiveValue;
+
+    fn resetArgs(self) -> ();
 }
-
-type LoadSet = ffi::Ptr[LoadSetData];
-
-#[go_type("cmd/compile/internal/ssa", "GoMLLoadSet")]
-extern type LoadSetData;
 
 type LoopNest = ffi::Ptr[LoopNestData];
 
 #[go_local_type("cmd/compile/internal/ssa", "loopnest")]
 extern struct LoopNestData {
     b2l: Slice[FlowLoop],
+    hasIrreducible: bool,
     loops: Slice[FlowLoop],
 }
 
@@ -555,7 +712,9 @@ extern type ReschedData;
 extern type RewriteRules;
 
 #[go_type("cmd/compile/internal/ssa", "LocalSlot")]
-extern type RewriteSlot;
+extern struct RewriteSlot {
+    Type: Ty,
+}
 
 type Rules = ffi::Ptr[RewriteRules];
 
@@ -625,9 +784,6 @@ extern fn add_carry(arg0: u64, arg1: u64, arg2: u64) -> (u64, u64);
 #[go_method("PairCombinedOp")]
 extern fn address_combined_op(receiver: LiveValue, arg1: LiveValue) -> (isize, bool, bool);
 
-#[go_method("Size")]
-extern fn address_count(receiver: LoadSet) -> isize;
-
 #[go_method("PairPointerIndex")]
 extern fn address_pointer_index(receiver: LiveValue) -> isize;
 
@@ -677,9 +833,6 @@ extern fn bind_induction(receiver: Proof, arg1: isize) -> ();
 #[go_ffi("math/bits", "Len64")]
 extern fn bit_length(arg0: u64) -> isize;
 
-#[go_method("BlockAt")]
-extern fn block_at(receiver: Host, arg1: isize) -> isize;
-
 #[go_ffi("cmd/compile/internal/ssa", "GoMLBlockAuxDataOK")]
 extern fn block_aux_data_ok(arg0: isize, arg1: Aux) -> bool;
 
@@ -708,8 +861,8 @@ extern fn call_info(arg0: Aux) -> ffi::Ptr[GoAuxCall];
 #[go_method("CanForwardInteger")]
 extern fn can_forward_integer(receiver: Host, arg1: isize, arg2: isize) -> bool;
 
-#[go_method("PassCandidate")]
-extern fn candidate(receiver: LiveValue) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "possibleConst")]
+extern fn candidate(arg0: LiveValue) -> bool;
 
 #[go_ffi("math", "Ceil")]
 extern fn ceil_f64(arg0: f64) -> f64;
@@ -730,16 +883,13 @@ extern fn check_generation(receiver: Host, arg1: isize) -> ();
 extern fn check_value_owner(receiver: Host, arg1: Host, arg2: isize, arg3: isize) -> ();
 
 #[go_method("Append")]
-extern fn class_append(receiver: Classes, arg1: Slice[LiveValue], arg2: isize, arg3: isize) -> ();
+extern fn class_append(receiver: Classes, arg1: EquivalenceClass, arg2: isize, arg3: isize) -> ();
 
 #[go_method("DomOrder")]
 extern fn class_dom_order(receiver: Classes, arg1: isize) -> ();
 
 #[go_method("Finish")]
 extern fn class_finish(receiver: Classes, arg1: i64) -> ();
-
-#[go_method("Group")]
-extern fn class_group(receiver: Classes, arg1: isize) -> Slice[LiveValue];
 
 #[go_method("Include")]
 extern fn class_include(receiver: Classes, arg1: LiveValue) -> ();
@@ -756,20 +906,17 @@ extern fn class_reorder(receiver: Classes, arg1: isize, arg2: Slice[isize]) -> (
 #[go_method("PassClasses")]
 extern fn classes_new(receiver: Host) -> Classes;
 
-#[go_method("ClobbersFlags")]
-extern fn clobbers_flags(receiver: Host, arg1: isize) -> bool;
-
 #[go_method("Commit")]
 extern fn commit(receiver: Host, arg1: isize) -> bool;
 
-#[go_method("Find")]
+#[go_local_method("find")]
 extern fn common_dom(receiver: PhiLCA, arg1: LiveBlock, arg2: LiveBlock) -> LiveBlock;
 
 #[go_method("Compute")]
 extern fn compute_zeroes(receiver: BarrierState) -> ();
 
-#[go_method("PassConvert")]
-extern fn convert_phi(receiver: LiveValue, arg1: LiveBlock, arg2: isize) -> ();
+#[go_local_ffi("cmd/compile/internal/ssa", "convertPhi")]
+extern fn convert_phi(arg0: LiveBlock, arg1: LiveValue, arg2: isize) -> ();
 
 #[go_ffi("math", "Copysign")]
 extern fn copy_sign(arg0: f64, arg1: f64) -> f64;
@@ -810,9 +957,6 @@ extern fn dead_end_name(receiver: Host, arg1: isize, arg2: isize, arg3: isize) -
 #[go_method("DeadEndNames")]
 extern fn dead_end_names(receiver: Host, arg1: isize) -> ();
 
-#[go_method("DeadEndValues")]
-extern fn dead_end_values(receiver: Host, arg1: isize, arg2: isize) -> ();
-
 #[go_method("DeadFacts")]
 extern fn dead_facts(receiver: Host, arg1: isize) -> (
     isize,
@@ -824,9 +968,6 @@ extern fn dead_facts(receiver: Host, arg1: isize) -> (
     bool,
     bool,
 );
-
-#[go_method("DeadKind")]
-extern fn dead_kind(receiver: Host, arg1: isize) -> isize;
 
 #[go_method("DeadLineBlock")]
 extern fn dead_line_block(receiver: Host, arg1: isize, arg2: bool) -> isize;
@@ -840,15 +981,6 @@ extern fn dead_name_at(receiver: Host, arg1: isize, arg2: isize) -> isize;
 #[go_method("DeadNameSize")]
 extern fn dead_name_size(receiver: Host, arg1: isize) -> isize;
 
-#[go_method("DeadNames")]
-extern fn dead_names(receiver: Host) -> isize;
-
-#[go_method("DeadOwner")]
-extern fn dead_owner(receiver: Host, arg1: isize) -> isize;
-
-#[go_method("DeadPhiPred")]
-extern fn dead_phi_pred(receiver: Host, arg1: isize, arg2: isize) -> isize;
-
 #[go_method("DeadPlaceBlock")]
 extern fn dead_place_block(receiver: Host, arg1: isize, arg2: isize) -> ();
 
@@ -860,15 +992,6 @@ extern fn dead_plain(receiver: Host, arg1: isize) -> ();
 
 #[go_method("DeadPosition")]
 extern fn dead_position(receiver: Host, arg1: isize, arg2: bool) -> (isize, bool, bool);
-
-#[go_method("DeadRemoveEdge")]
-extern fn dead_remove_edge(receiver: Host, arg1: isize, arg2: isize) -> ();
-
-#[go_method("DeadResetArgs")]
-extern fn dead_reset_args(receiver: Host, arg1: isize) -> ();
-
-#[go_method("DeadResetControls")]
-extern fn dead_reset_controls(receiver: Host, arg1: isize) -> ();
 
 #[go_method("DeadSaveLine")]
 extern fn dead_save_line(receiver: Host, arg1: isize, arg2: isize) -> ();
@@ -1001,8 +1124,19 @@ extern fn edge_use_copy(receiver: EdgeIndex, arg1: LiveValue) -> ();
 #[go_method("Elem")]
 extern fn element_type(receiver: Ty) -> Ty;
 
-#[go_method("Emit")]
-extern fn emit_barrier(receiver: BarrierState, arg1: LiveBlock, arg2: isize, arg3: isize) -> ();
+#[go_local_method("expand")]
+extern fn emit_barrier(receiver: BarrierState, arg1: LiveBlock, arg2: isize, arg3: isize) -> isize;
+
+#[go_local_ffi("cmd/compile/internal/ssa", "goMLEmitVectorLoop")]
+extern fn emit_vector_loop(
+    arg0: LiveValue,
+    arg1: LiveValue,
+    arg2: LiveValue,
+    arg3: isize,
+    arg4: i64,
+    arg5: LiveOp,
+    arg6: bool,
+) -> ();
 
 #[go_method("End")]
 extern fn end_line(receiver: LineTable, arg1: LiveBlock) -> Pos;
@@ -1025,23 +1159,23 @@ extern fn executed(receiver: Execution, arg1: isize) -> ();
 #[go_method("Inputs")]
 extern fn execution_inputs(receiver: Execution, arg1: isize) -> ffi::RawSlice[i64];
 
-#[go_method("ResultAddress")]
+#[go_local_method("resultAddress")]
 extern fn expand_address(receiver: Expansion, arg1: LiveValue) -> ();
 
-#[go_method("Argument")]
+#[go_local_method("expandArgument")]
 extern fn expand_argument(receiver: Expansion, arg1: LiveValue, arg2: LiveValue) -> ();
 
-#[go_method("Call")]
-extern fn expand_call(receiver: Expansion, arg1: LiveValue, arg2: isize, arg3: isize) -> ();
+#[go_local_method("expandCall")]
+extern fn expand_call(receiver: Expansion, arg1: LiveValue, arg2: LiveOp, arg3: isize) -> ();
 
 #[go_method("Exit")]
 extern fn expand_exit(receiver: Expansion, arg1: LiveBlock) -> ();
 
-#[go_method("Result")]
+#[go_local_method("expandResult")]
 extern fn expand_result(receiver: Expansion, arg1: LiveValue) -> ();
 
-#[go_method("PassExpansion")]
-extern fn expansion(receiver: Host) -> Expansion;
+#[go_local_ffi("cmd/compile/internal/ssa", "newExpandState")]
+extern fn expansion(arg0: LiveFunc) -> Expansion;
 
 #[go_ffi("cmd/compile/internal/ssa", "GoMLOpArity")]
 extern fn expected_arity(arg0: isize) -> isize;
@@ -1124,20 +1258,20 @@ extern fn fma_f64(arg0: f64, arg1: f64, arg2: f64) -> f64;
 #[go_method("Fold")]
 extern fn fold_arguments(receiver: Proof, arg1: LiveValue) -> ();
 
-#[go_method("PassFuseBit")]
-extern fn fuse_bit(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseSingleBitDifference")]
+extern fn fuse_bit(arg0: LiveBlock) -> bool;
 
-#[go_method("PassFuseIf")]
-extern fn fuse_if(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseBlockIf")]
+extern fn fuse_if(arg0: LiveBlock) -> bool;
 
-#[go_method("PassFuseNan")]
-extern fn fuse_nan(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseNanCheck")]
+extern fn fuse_nan(arg0: LiveBlock) -> bool;
 
-#[go_method("PassFusePlain")]
-extern fn fuse_plain(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseBlockPlain")]
+extern fn fuse_plain(arg0: LiveBlock) -> bool;
 
-#[go_method("PassFuseRange")]
-extern fn fuse_range(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseIntInRange")]
+extern fn fuse_range(arg0: LiveBlock) -> bool;
 
 #[go_ffi("cmd/compile/internal/ssa", "IsGlobalAddr")]
 extern fn global_address(arg0: LiveValue) -> bool;
@@ -1232,8 +1366,8 @@ extern fn is_generic_op(arg0: isize) -> bool;
 #[go_method("IsInterface")]
 extern fn is_interface(receiver: Ty) -> bool;
 
-#[go_method("PassLiteral")]
-extern fn is_literal(receiver: LiveValue) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "isConst")]
+extern fn is_literal(arg0: LiveValue) -> bool;
 
 #[go_method("PassParent")]
 extern fn is_parent(receiver: LiveBlock, arg1: LiveBlock) -> bool;
@@ -1259,23 +1393,17 @@ extern fn live_ptr(receiver: Ty) -> bool;
 #[go_method("IsUnsafePtr")]
 extern fn live_unsafe_ptr(receiver: Ty) -> bool;
 
-#[go_method("PassLoadSet")]
-extern fn load_set(receiver: Host) -> LoadSet;
-
-#[go_method("Put")]
-extern fn mark_address(receiver: LoadSet, arg1: LiveValue) -> ();
+#[go_local_method("machineRules")]
+extern fn machine_rules(receiver: Host, arg1: isize) -> (RegSpec, isize, bool, bool, bool, bool);
 
 #[go_method("Mark")]
-extern fn mark_barrier(receiver: BarrierState, arg1: LiveValue, arg2: isize) -> ();
+extern fn mark_barrier(receiver: BarrierState, arg1: LiveValue, arg2: LiveOp) -> ();
 
 #[go_method("MarkBlock")]
 extern fn mark_block(receiver: LineTable, arg1: LiveBlock, arg2: Pos, arg3: bool) -> Pos;
 
 #[go_method("MarkValue")]
 extern fn mark_value(receiver: LineTable, arg1: LiveValue, arg2: Pos, arg3: LiveBlock, arg4: bool) -> ();
-
-#[go_method("Contains")]
-extern fn marked_address(receiver: LoadSet, arg1: LiveValue) -> bool;
 
 #[go_ffi("cmd/compile/internal/ssa", "GoMLFloat32Max")]
 extern fn max_f32(arg0: f32, arg1: f32) -> f32;
@@ -1298,7 +1426,7 @@ extern fn mem_struct(receiver: Ty) -> bool;
 #[go_method("MemberAt")]
 extern fn member_at(receiver: Host, arg1: isize, arg2: bool, arg3: isize) -> isize;
 
-#[go_method("MemResult")]
+#[go_local_method("noteMemoryResult")]
 extern fn memory_result(receiver: Expansion, arg1: LiveValue) -> ();
 
 #[go_method("MemorySize")]
@@ -1319,8 +1447,8 @@ extern fn move_to_entry(receiver: LiveBlock, arg1: isize) -> ();
 #[go_ffi("math/bits", "Mul64")]
 extern fn mul_wide(arg0: u64, arg1: u64) -> (u64, u64);
 
-#[go_method("PassMultiExit")]
-extern fn multi_exit(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "isBlockMultiValueExit")]
+extern fn multi_exit(arg0: LiveBlock) -> bool;
 
 #[go_method("PassLines")]
 extern fn new_lines(receiver: Host) -> LineTable;
@@ -1337,8 +1465,8 @@ extern fn next_edge(receiver: Propagation) -> (LiveBlock, bool);
 #[go_method("NextPass")]
 extern fn next_pass(receiver: Host) -> string;
 
-#[go_method("PassNext")]
-extern fn next_statement(receiver: LiveBlock, arg1: isize) -> isize;
+#[go_local_ffi("cmd/compile/internal/ssa", "nextGoodStatementIndex")]
+extern fn next_statement(arg0: LiveValue, arg1: isize, arg2: LiveBlock) -> isize;
 
 #[go_method("NextUse")]
 extern fn next_use(receiver: Propagation) -> LiveValue;
@@ -1403,7 +1531,7 @@ extern fn op_effects(arg0: isize) -> (bool, bool, bool, bool);
 #[go_ffi("cmd/compile/internal/ssa", "GoMLOpName")]
 extern fn opcode_name(arg0: isize) -> string;
 
-#[go_method("Order")]
+#[go_local_method("order")]
 extern fn order_stores(receiver: BarrierState, arg1: LiveBlock) -> ();
 
 #[go_method("OutputRegister")]
@@ -1441,40 +1569,25 @@ extern fn pair_store(
 extern fn pair_store_width(receiver: LiveValue) -> i64;
 
 #[go_method("PassPhiBool")]
-extern fn phi_boolean(receiver: LiveValue, arg1: isize, arg2: LiveValue, arg3: LiveValue) -> ();
+extern fn phi_boolean(receiver: LiveValue, arg1: LiveOp, arg2: LiveValue, arg3: LiveValue) -> ();
 
-#[go_method("PassPhiInt")]
-extern fn phi_integer(receiver: LiveValue, arg1: LiveBlock, arg2: isize) -> ();
+#[go_local_ffi("cmd/compile/internal/ssa", "phioptint")]
+extern fn phi_integer(arg0: LiveValue, arg1: LiveBlock, arg2: isize) -> ();
 
-#[go_method("PassLCA")]
-extern fn phi_lca(receiver: Host) -> PhiLCA;
+#[go_local_ffi("cmd/compile/internal/ssa", "makeLCArange")]
+extern fn phi_lca(arg0: LiveFunc) -> PhiLCA;
 
 #[go_local_ffi("cmd/compile/internal/ssa", "pickReg")]
 extern fn pick_reg(arg0: RegisterMask) -> Register;
 
-#[go_method("PlaceAddArg")]
-extern fn place_add_arg(receiver: Host, arg1: isize, arg2: isize) -> ();
-
-#[go_method("PlaceBounds")]
-extern fn place_bounds(receiver: Host) -> (isize, isize, isize, isize);
-
-#[go_method("PlaceCall")]
-extern fn place_call(receiver: Host, arg1: isize) -> bool;
-
 #[go_method("PlaceChecksNil")]
 extern fn place_checks_nil(receiver: LiveValue) -> bool;
-
-#[go_method("PlaceClosurePtr")]
-extern fn place_closure_ptr(receiver: LiveValue) -> bool;
 
 #[go_local_method("copyInto")]
 extern fn place_copy_into(receiver: LiveValue, arg1: LiveBlock) -> LiveValue;
 
 #[go_local_method("copyOf")]
 extern fn place_copy_of(receiver: LiveValue, arg1: LiveValue) -> ();
-
-#[go_method("PlaceDominatingBlock")]
-extern fn place_dominating_block(receiver: Host, arg1: isize) -> isize;
 
 #[go_method("PlaceDropPred")]
 extern fn place_drop_pred(receiver: Host, arg1: isize, arg2: isize, arg3: isize) -> ();
@@ -1485,14 +1598,8 @@ extern fn place_find(receiver: PlaceLCA, arg1: isize, arg2: isize) -> isize;
 #[go_method("PlaceHot")]
 extern fn place_hot(receiver: Host, arg1: isize, arg2: bool) -> ();
 
-#[go_method("PlaceKind")]
-extern fn place_kind(receiver: Host, arg1: isize) -> isize;
-
 #[go_method("PlaceLCA")]
 extern fn place_lca(receiver: Host) -> PlaceLCA;
-
-#[go_method("PlaceLikelihood")]
-extern fn place_likelihood(receiver: Host, arg1: isize) -> isize;
 
 #[go_method("PlaceLink")]
 extern fn place_link(receiver: Host, arg1: isize, arg2: isize, arg3: isize, arg4: isize) -> ();
@@ -1518,14 +1625,11 @@ extern fn place_no_opt(receiver: Host) -> bool;
 #[go_method("PlaceOrder")]
 extern fn place_order(receiver: Host, arg1: Slice[isize], arg2: bool) -> ();
 
-#[go_method("PlacePostorder")]
-extern fn place_postorder(receiver: Host) -> ffi::RawSlice[isize];
-
 #[go_method("PlacePredict")]
 extern fn place_predict(
     receiver: Host,
-    arg1: isize,
-    arg2: isize,
+    arg1: LiveBlock,
+    arg2: BranchPrediction,
     arg3: bool,
     arg4: isize,
     arg5: isize,
@@ -1534,26 +1638,14 @@ extern fn place_predict(
 #[go_method("PlacePrepend")]
 extern fn place_prepend(receiver: Host, arg1: isize, arg2: isize, arg3: Slice[isize]) -> ();
 
-#[go_method("PlaceReducible")]
-extern fn place_reducible(receiver: Host) -> bool;
-
 #[go_local_method("rematerializeable")]
 extern fn place_rematerializable(receiver: LiveValue) -> bool;
-
-#[go_method("PlaceResetArgs")]
-extern fn place_reset_args(receiver: Host, arg1: isize) -> ();
-
-#[go_method("PlaceSetArg")]
-extern fn place_set_arg(receiver: Host, arg1: isize, arg2: isize, arg3: isize) -> ();
 
 #[go_method("PlaceStatement")]
 extern fn place_statement(receiver: Host, arg1: isize, arg2: isize) -> ();
 
 #[go_method("PlaceTrace")]
-extern fn place_trace(receiver: Host, arg1: isize, arg2: isize, arg3: isize) -> ();
-
-#[go_method("PlaceValue")]
-extern fn place_value(receiver: Host, arg1: isize) -> (isize, isize, isize, isize, Ty, isize);
+extern fn place_trace(receiver: Host, arg1: LiveBlock, arg2: isize, arg3: isize) -> ();
 
 #[go_method("PointerWrite")]
 extern fn pointer_write(receiver: BarrierState, arg1: LiveValue) -> (bool, i64, i64);
@@ -1600,8 +1692,8 @@ extern fn record_slice(receiver: Proof, arg1: LiveValue, arg2: bool) -> ();
 #[go_method("Recovered")]
 extern fn recovered(receiver: Execution, arg1: isize) -> bool;
 
-#[go_method("PassRedirect")]
-extern fn redirect_edges(receiver: Host) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "fuseBranchRedirect")]
+extern fn redirect_edges(arg0: LiveFunc) -> bool;
 
 #[go_method("Arguments")]
 extern fn reg_arguments(receiver: RegAllocator, arg1: isize) -> MutSlice[LiveValue];
@@ -1792,20 +1884,17 @@ extern fn register_count(receiver: Host) -> isize;
 #[go_method("Reject")]
 extern fn reject(receiver: Host, arg1: isize, arg2: isize, arg3: string) -> ();
 
-#[go_method("Release")]
-extern fn release_load_set(receiver: LoadSet) -> ();
-
 #[go_method("PassRelink")]
 extern fn relink(receiver: LiveValue, arg1: isize, arg2: LiveValue) -> ();
 
-#[go_method("Wide")]
+#[go_local_method("noteWideSelect")]
 extern fn remember_wide(receiver: Expansion, arg1: LiveValue) -> ();
 
-#[go_method("ElimIf")]
-extern fn remove_if(receiver: LoadSet, arg1: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "elimIf")]
+extern fn remove_if(arg0: LiveFunc, arg1: LiveSet, arg2: LiveBlock) -> bool;
 
-#[go_method("ElimIfElse")]
-extern fn remove_if_else(receiver: LoadSet, arg1: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "elimIfElse")]
+extern fn remove_if_else(arg0: LiveFunc, arg1: LiveSet, arg2: LiveBlock) -> bool;
 
 #[go_method("Finish")]
 extern fn replace_constants(receiver: Propagation) -> ();
@@ -1933,9 +2022,6 @@ extern fn rw_add_arg(receiver: LiveValue, arg1: LiveValue) -> ();
 #[go_method("RewriteAppendNamed")]
 extern fn rw_append_named(receiver: Host, arg1: RWSlot, arg2: LiveValue) -> ();
 
-#[go_method("RewriteSplitArray")]
-extern fn rw_array_slot(receiver: Host, arg1: RWSlot) -> RWSlot;
-
 #[go_method("RewriteAuxType")]
 extern fn rw_aux_type(receiver: LiveValue) -> Ty;
 
@@ -1962,9 +2048,6 @@ extern fn rw_drop_name(receiver: Host, arg1: RWSlot) -> ();
 
 #[go_method("RewriteEnsureSlot")]
 extern fn rw_ensure_slot(receiver: Host, arg1: RWSlot) -> bool;
-
-#[go_method("RewriteSplitField")]
-extern fn rw_field_slot(receiver: Host, arg1: RWSlot, arg2: isize) -> RWSlot;
 
 #[go_method("RewriteFinishNames")]
 extern fn rw_finish_names(receiver: Host, arg1: isize, arg2: Slice[RWSlot]) -> ();
@@ -2044,9 +2127,6 @@ extern fn rw_signed(receiver: Ty) -> bool;
 #[go_method("IsSIMD")]
 extern fn rw_simd(receiver: Ty) -> bool;
 
-#[go_method("RewriteSlotType")]
-extern fn rw_slot_type(receiver: RWSlot) -> Ty;
-
 #[go_method("RewriteStart")]
 extern fn rw_start(receiver: Host, arg1: string) -> (Rules, isize, isize);
 
@@ -2068,9 +2148,6 @@ extern fn rw_truncate(receiver: LiveBlock, arg1: isize) -> ();
 #[go_method("RewriteTypes")]
 extern fn rw_types(receiver: Host) -> (Ty, Ty, Ty, Ty, Ty, Ty, Ty, Ty);
 
-#[go_method("RewriteUncache")]
-extern fn rw_uncache(receiver: LiveValue) -> ();
-
 #[go_method("RewriteValues")]
 extern fn rw_values(receiver: LiveBlock) -> MutSlice[LiveValue];
 
@@ -2086,8 +2163,8 @@ extern fn sched_clear(receiver: Schedule) -> ();
 #[go_local_method("clobbersFlags")]
 extern fn sched_clobber(receiver: LiveValue) -> bool;
 
-#[go_method("SchedCopyFlags")]
-extern fn sched_copy_flags(receiver: LiveValue, arg1: LiveBlock) -> LiveValue;
+#[go_local_ffi("cmd/compile/internal/ssa", "copyFlags")]
+extern fn sched_copy_flags(arg0: LiveValue, arg1: LiveBlock) -> LiveValue;
 
 #[go_method("SchedEdge")]
 extern fn sched_edge(receiver: Schedule, arg1: isize, arg2: isize) -> ();
@@ -2100,9 +2177,6 @@ extern fn sched_finish(receiver: Host, arg1: Schedule) -> ();
 
 #[go_method("SchedFlags")]
 extern fn sched_flags(receiver: LiveValue) -> (bool, bool);
-
-#[go_method("SchedLiveOut")]
-extern fn sched_live_out(receiver: LiveBlock, arg1: bool) -> ();
 
 #[go_method("SchedLocal")]
 extern fn sched_local(receiver: Schedule, arg1: isize) -> ();
@@ -2143,14 +2217,11 @@ extern fn sched_start(receiver: LiveBlock) -> ();
 #[go_method("SchedTarget")]
 extern fn sched_target(receiver: Schedule, arg1: isize) -> isize;
 
-#[go_method("SchedValue")]
-extern fn sched_value(receiver: Host, arg1: isize) -> LiveValue;
-
 #[go_method("SchedVoid")]
 extern fn sched_void(receiver: LiveValue) -> ();
 
-#[go_method("PassShort")]
-extern fn short_block(receiver: LiveBlock) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "shortcircuitBlock")]
+extern fn short_block(arg0: LiveBlock) -> bool;
 
 #[go_method("FinishBlock")]
 extern fn simplify_block(receiver: Proof, arg1: LiveBlock) -> ();
@@ -2302,12 +2373,6 @@ extern fn store_type(arg0: Aux) -> Ty;
 #[go_ffi("math/bits", "Sub64")]
 extern fn sub_borrow(arg0: u64, arg1: u64, arg2: u64) -> (u64, u64);
 
-#[go_method("PassSucc")]
-extern fn succ_at(receiver: LiveBlock, arg1: isize) -> LiveBlock;
-
-#[go_method("PassSuccessors")]
-extern fn successors_count(receiver: LiveBlock) -> isize;
-
 #[go_method("PassSwap")]
 extern fn swap_binary(receiver: LiveValue) -> ();
 
@@ -2325,9 +2390,6 @@ extern fn tern_classify(receiver: LiveValue) -> isize;
 
 #[go_method("RewriteTernConfig")]
 extern fn tern_config(receiver: Host) -> (bool, bool, isize, isize, isize, isize, isize, isize);
-
-#[go_method("RewriteTernNode")]
-extern fn tern_node(receiver: Host, arg1: isize) -> LiveValue;
 
 #[go_method("RewriteTruthTable")]
 extern fn tern_replace(receiver: LiveValue, arg1: Slice[LiveValue], arg2: u8) -> ();
@@ -2385,11 +2447,11 @@ extern fn vector_eval(receiver: Execution, arg1: isize, arg2: Slice[i64]) -> ffi
 #[go_ffi("cmd/compile/internal/ssa", "GoMLVectorType")]
 extern fn vector_type(arg0: Ty) -> bool;
 
-#[go_method("PassWidenLoads")]
-extern fn widen_loads(receiver: LiveValue, arg1: i64) -> bool;
+#[go_local_ffi("cmd/compile/internal/ssa", "combineLoads")]
+extern fn widen_loads(arg0: LiveValue, arg1: i64) -> bool;
 
-#[go_method("PassWidenStores")]
-extern fn widen_stores(receiver: LiveValue) -> ();
+#[go_local_ffi("cmd/compile/internal/ssa", "combineStores")]
+extern fn widen_stores(arg0: LiveValue) -> ();
 
 #[go_method("ZeroMask")]
 extern fn zero_mask(receiver: BarrierState, arg1: LiveValue, arg2: LiveValue) -> u64;

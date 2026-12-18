@@ -34,7 +34,7 @@ fn pass_fuse(h: Host, kind: Fusion) -> () {
             }
         }
         if let LateFusion = kind {
-            changed = redirect_edges(h) || changed;
+            changed = redirect_edges(h.f) || changed;
         }
         if !changed {
             break
@@ -75,18 +75,17 @@ fn pass_short(h: Host) -> () {
 }
 
 fn pass_branches(h: Host) -> () {
-    let s = load_set(h);
-    if ffi::is_nil(s) {
+    if !h.f.Config.haveCondSelect {
         return ()
     }
+    let s = h.f.newSparseSet(h.f.NumValues());
     for b in h.f.Blocks {
         for v in b.Values {
             match v.Op {
-                LiveOpLoad | LiveOpAtomicLoad8 | LiveOpAtomicLoad32 | LiveOpAtomicLoad64 | LiveOpAtomicLoadPtr | LiveOpAtomicLoadAcq32 | LiveOpAtomicLoadAcq64 => mark_address(
-                    s,
-                    v.Args[0],
+                LiveOpLoad | LiveOpAtomicLoad8 | LiveOpAtomicLoad32 | LiveOpAtomicLoad64 | LiveOpAtomicLoadPtr | LiveOpAtomicLoadAcq32 | LiveOpAtomicLoadAcq64 => s.add(
+                    v.Args[0].ID,
                 ),
-                LiveOpMove => mark_address(s, v.Args[1]),
+                LiveOpMove => s.add(v.Args[1].ID),
                 _ => (),
             };
         }
@@ -94,36 +93,36 @@ fn pass_branches(h: Host) -> () {
     // Propagate address dependencies before introducing conditional moves.
     let order = h.f.postorder();
     loop {
-        let n = address_count(s);
+        let n = s.size();
         for b in order {
             let vs = b.Values;
             for i in 0..vs.len() {
                 let v = vs[vs.len() - 1 - i];
-                if !marked_address(s, v) {
+                if !s.contains(v.ID) {
                     continue
                 }
                 for a in v.Args {
                     let t = a.Type;
                     if int_result(t) || live_ptr(t) || live_unsafe_ptr(t) {
-                        mark_address(s, a);
+                        s.add(a.ID);
                     }
                 }
             }
         }
-        if n == address_count(s) {
+        if n == s.size() {
             break
         }
     }
     loop {
         let mut changed = false;
         for b in h.f.Blocks {
-            changed = remove_if(s, b) || remove_if_else(s, b) || changed;
+            changed = remove_if(h.f, s, b) || remove_if_else(h.f, s, b) || changed;
         }
         if !changed {
             break
         }
     }
-    release_load_set(s);
+    h.f.retSparseSet(s);
 }
 
 fn pass_bce(h: Host) -> () {
@@ -135,9 +134,9 @@ fn pass_bce(h: Host) -> () {
             continue
         }
         for v in b.Values {
-            let op = (v.Op as isize);
-            if op == OpIsInBounds || op == OpIsSliceInBounds {
-                report_bounds(v, op == OpIsSliceInBounds);
+            let op = v.Op;
+            if op == LiveOpIsInBounds || op == LiveOpIsSliceInBounds {
+                report_bounds(v, op == LiveOpIsSliceInBounds);
             }
         }
     }

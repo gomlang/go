@@ -53,8 +53,3 @@ type AppendInfo struct {
 	typ                      *types.Type
 	escapes, useBuf, noAlias bool
 }
-
-// Number is used for comparing and printing function-local temporaries.
-func (v ValueID) Number() int { return int(v) }
-
-func TypedEmptyStorage() Storage { return Storage{} }

@@ -37,9 +37,7 @@ func (s *GoMLBarrier) ZeroMask(mem, base *Value) uint64 {
 	}
 	return z.mask
 }
-func (s *GoMLBarrier) Mark(v *Value, op int)         { v.Op = Op(op) }
-func (s *GoMLBarrier) Order(b *Block)                { s.order(b) }
-func (s *GoMLBarrier) Emit(b *Block, start, end int) { s.expand(b, start, end) }
+func (s *GoMLBarrier) Mark(v *Value, op Op) { v.Op = op }
 func (s *GoMLBarrier) Close() {
 	s.release()
 	s.f.Cache.freeValueSlice(s.selectors)

@@ -4,7 +4,36 @@
 
 package main
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
+
+func TestObjectAllocations(t *testing.T) {
+	if os.Getenv("GO_TEST_TYPEDIR") != "1" {
+		t.Skip("requires -d=typedir=1")
+	}
+	global = &point{}
+	for _, tc := range []struct {
+		name string
+		fn   func(int, bool) int
+	}{
+		{"process", process},
+		{"merged", merged},
+		{"nested", nested},
+		{"mutateTail", mutateTail},
+	} {
+		for _, save := range []bool{false, true} {
+			want := 0.0
+			if save {
+				want = 1
+			}
+			if got := testing.AllocsPerRun(100, func() { tc.fn(7, save) }); got != want {
+				t.Errorf("%s(save=%t): got %g allocations, want %g", tc.name, save, got, want)
+			}
+		}
+	}
+}
 
 func BenchmarkObjects(b *testing.B) {
 	b.Run("Local", func(b *testing.B) {
@@ -32,6 +61,21 @@ func BenchmarkObjects(b *testing.B) {
 		for b.Loop() {
 			for i := 0; i < 100; i++ {
 				build(i, i == 0)
+			}
+		}
+	})
+}
+
+func BenchmarkProcess(b *testing.B) {
+	b.Run("Local", func(b *testing.B) {
+		for b.Loop() {
+			process(7, false)
+		}
+	})
+	b.Run("PublishOneIn100", func(b *testing.B) {
+		for b.Loop() {
+			for i := 0; i < 100; i++ {
+				process(i, i == 0)
 			}
 		}
 	})

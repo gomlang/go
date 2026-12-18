@@ -33,15 +33,16 @@ example=src/cmd/compile/internal/test/testdata/typedir_opt.go
 
 | 数值 | 功能 |
 | --- | --- |
-| `1` | 在通用 SSA 上执行稀疏整数传播。只有启用早期拷贝消除时才执行。 |
+| `1` | 启用额外的整数、内存、边界检查优化和 AMD64 自动向量化。 |
 | `2` | 每个已启用的 pass 结束后，都导入并校验 SSA 图。 |
 | `4` | 将每份通过校验的快照写回原生函数，重建 SSA 图。 |
 | `8` | 打印每份通过校验的快照及其阶段、pass、图版本号和累计改写次数。 |
 | `16` | 用 GoML 实现执行所有已启用的 SSA pass。 |
 | `32` | 每个 pass 后向标准错误输出一行 `SSA-PASS` 指纹，供跨编译比较。 |
+| `64` | 以调度后的函数为基准，用符号值校验寄存器分配。 |
 
-用 `16` 运行 GoML pass，用 `22` 额外逐 pass 校验和回写。用 `23` 再启用通用 SSA 上的稀疏整数传播。
-用 `32` 与 `54` 比较原生和 GoML 的逐 pass 结果，双方都关闭额外整数传播。
+用 `16` 运行 GoML pass，用 `22` 额外逐 pass 校验和回写。用 `23` 再启用额外优化。
+用 `32` 与 `54` 比较原生和 GoML 的逐 pass 结果，双方都关闭额外优化。
 
 常用组合有 `6`、`7` 和 `15`。用 `6` 逐 pass 验证往返转换，期间不执行 GoML 优化。
 用 `7` 在相同的校验和回写流程中启用优化。用 `15` 还可以查看完整的图快照。
@@ -155,13 +156,39 @@ func readBack(p *int32, x int32) int32 {
 }
 ```
 
-[simplify_load](optimize.goml) 调用 [stored_integer](ir/memory.goml)，沿 `Load` 的输入内存边找到产生该内存状态的 `Store`。
-如果两条指令访问同一个带类型的地址，就可以直接使用写入的值。Go 编译器可能为两次访问分别生成
-`NilCheck`。比较地址时，优化器会查看这两个检查的原始指针，前提是检查保持了指针类型。
-原有的空指针检查和写入操作都会保留。
+[simplify_load](optimize.goml) 调用 [stored_integer](ir/memory.goml) 检查地址和内存链。
+这里可以直接返回 `x`，写入和空指针检查仍然执行。
 
-如果中间插入了调用、另一次写入或内存 Phi，`Load` 就不再直接依赖原来的 `Store`，
-这条规则不会跨过这些操作转发写入值。
+### 额外优化
+
+启用位 `1` 时，[整数重写](ir/rewrite_integer.goml)在早期拷贝消除之前把结果交给稀疏传播工作队列。
+抵消、取反和掩码规则保持位宽及模运算语义。[范围分析](ir/bound_facts.goml)跟踪无符号区间和已知为零或一的位。
+[边界证明](ir/bound_prove.goml)还利用支配当前块的比较条件，最多检查 32 个支配块，
+每次局部查询最多推导 128 条事实。证明成功时把 `IsInBounds` 或 `IsSliceInBounds` 替换为真，
+其余检查交给后续 pass。[边界用例](../../test/testdata/gomlssa_bounds/main.go)同时验证可消除的检查和必须保留的越界 panic。禁用早期拷贝消除也会跳过这些通用重写。
+
+[内存转发](ir/memory.goml)对每个整数读取最多回溯 64 个内存操作。
+每个地址另有 32 个节点的预算，用于追踪类型相符的拷贝、空指针检查和常量指针偏移。
+可跨过同一基址上字节范围互不相交的写入。内存 Phi 的所有输入路径必须找到同一个可用定义。
+到达初始内存时，还能复用前 64 个值 ID 中来自严格支配块的同地址读取。原有写入和空指针检查保留。
+别名不明、部分重叠、调用、原子操作、内存回边或预算耗尽都会停止搜索。
+[示例](../../test/testdata/gomlssa_memory/main.go)覆盖连续写入和分支合流。
+
+[自动向量化](ir/pass_autovec.goml)在 `lower` 之前识别从零开始、步长为一、两次整数读取和一次写入的循环。
+[AMD64 后端](../goml_pass_autovec.go)每轮处理 16 字节，使用 SSE2 执行整数异或、按位或、按位与、加法和减法。
+`GOAMD64=v3` 及以上的按位与、加法和减法使用三操作数的 VEX 编码。长度、空指针或重叠检查不通过时执行原标量循环，
+尾部不足一个向量的元素也由它处理。其他循环形态、目标平台、插桩、`-spectre=index` 和 `-N` 保留标量代码。
+
+### 机器指令与验证
+
+[MachineInstruction](ir/machine.goml)表示物理输入输出、寄存器搬移、溢出、重载、覆盖和 Wasm 栈操作。
+`allocated_machine` 和 `final_machine` 要求函数和值属于相同阶段。导入时校验 ABI、固定寄存器、
+结果与输入的约束、寄存器掩码和临时寄存器冲突。原有指令访问器仍提供操作码视图。
+
+用 `gomlssa=64` 校验原生分配器，用 `80` 校验 GoML 分配器。
+[独立校验器](../goml_validate.go)在分配前记录符号操作数，沿控制流和循环跟踪寄存器、栈槽的内容，
+分配后逐条检查 Phi 的入边。[差分测试](../goml_validate_test.go)还在 `lower` 前每个启用的通用 pass
+执行前后解释固定种子的测试程序。它覆盖有限输入和特定错误，不能证明任意程序的语义等价。
 
 ## 各阶段能看到哪些指令
 
@@ -300,7 +327,7 @@ Go 编译器持有可变的 SSA 图。每执行一个 pass 或成功提交一批
 
 1. `gomlssa=32` 记录原生基准。
 2. `gomlssa=54` 运行 GoML pass，逐次校验、回写，并与基准比较每个函数的每个 pass。首个不同的记录包含包名、函数名、pass 和两侧的摘要。
-3. `gomlssa=23` 额外开启稀疏整数传播，允许中间图发生变化，比较程序行为。
+3. `gomlssa=23` 开启额外优化，允许中间图发生变化，比较程序行为。
 
 [指纹](../goml_trace.go) 保留块和值的顺序、边槽号、操作码、类型、辅助信息、使用计数、源码位置、
 命名值及物理位置。[集成测试](../../test/gomlssa_pass_test.go) 使用 `go tool compile` 直接对比指纹和目标文件字节，
@@ -322,7 +349,9 @@ Go 编译器持有可变的 SSA 图。每执行一个 pass 或成功提交一批
 用 `-clobber` 在三次构建中覆写死寄存器与已失效的栈槽。
 用 `-target linux/arm64` 选择其他平台，`-runner` 可以指定运行器路径。
 
-以下两项测试需要额外的运行环境。跨平台测试需要 PATH 中的 Linux QEMU 用户态运行器及 Node.js。
+`GOMLSSA_CROSS=1` 为 `TestGoMLSSAPasses` 和 `TestGoMLSSAExecution` 选择 13 个 Linux 架构和 `js/wasm`。
+前者比较指纹和目标文件字节，无需运行目标程序。基线比较 32 与 54，额外优化用例比较 33 与 119，
+双方启用相同优化，GoML 一侧额外校验寄存器分配。只有执行测试需要 PATH 中的 Linux QEMU 用户态运行器及 Node.js。
 [硬件对照](../goml_interpreter_hardware_amd64_test.go) 在具备所需 AVX-512 等扩展的 AMD64 机器上，
 通过临时 Go overlay 调用 `archsimd`，不支持的主机会跳过此项。
 
@@ -333,10 +362,23 @@ GOMLSSA_SIMD=1 ./bin/go test -count=1 -v -run '^TestGoMLVectorHardware$' cmd/com
 
 ## 重新生成与测试
 
+先构建当前 Go 源码树，并确保 PATH 中有 Go 1.26 和 GoML 0.1.69。
+[构建脚本](../../../build.goml)调用当前源码树的 Go 工具。在 `src/cmd/compile` 中运行 `goml build --list` 查看任务。
+`goml build` 默认检查格式和两组绑定。`goml build generate` 重新生成源码。
+`goml build test` 重建编译器并运行本机测试。`goml build cross` 运行交叉编译对照，
+`goml build ci` 合并上述两组测试，`goml build execute` 运行目标程序。
+
+`goml build bench` 在 Linux 和 macOS 上直接调用单工作线程编译器，关闭内联，
+统计耗时、峰值常驻内存和代码段符号总字节数。单独的 Go 基准关闭内联，使用一个 CPU，
+比较 `typedir=0,gomlssa=0` 与 `typedir=1,gomlssa=17` 的运行时间、分配字节和次数。
+应在相同 CPU 和目标指令级别下比较。每百次发布一次的基准以一整批为单位。
+
 使用当前源码树中的 Go 工具链和支持同包导出与生成绑定的 GoML 工具链。[genops.go](genops.go)
 读取 [opGen.go](../opGen.go) 和各架构的定义，生成 GoML 所需的操作码和块元数据。
 随后，`goml bind-go` 更新 [bindings_generated.goml](ir/bindings_generated.goml) 中的声明，
 `goml export-go` 生成宿主包代码。需要更多 Go API 时，修改[绑定清单](goml.toml)。
+修改 `_gen` 下的原生操作码表后，运行不带筛选条件的 `go generate cmd/compile/internal/ssa`，
+确保 Go 在生成 GoML 绑定之前更新 `opGen.go`。
 [main.goml](main.goml) 中的生产入口使用 `go_local`。解释器和 pass 覆盖率检查使用
 `go_local_test`，仅将其私有依赖写入 `goml_generated_test.go`。
 重新生成时应保留两个输出文件及其归属清单。

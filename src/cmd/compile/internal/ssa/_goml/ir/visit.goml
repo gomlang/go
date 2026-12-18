@@ -121,13 +121,13 @@ fn walk_lowered(
 
 fn walk_allocated(
     g: Graph,
-    ops: Vec[Option[AllocatedInstruction]],
+    ops: Vec[Option[MachineInstruction]],
     visit: (InstructionSite, AllocatedInstruction) -> (),
 ) -> () {
     visit_sites(
         g,
         |site| match ops[site.index] {
-            Some(op) => visit(site, op),
+            Some(op) => visit(site, machine_kind(op)),
             None => reject(g.owner, site.block, site.index, "missing phase instruction"),
         },
     )

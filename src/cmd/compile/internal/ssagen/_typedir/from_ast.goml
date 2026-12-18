@@ -34,38 +34,38 @@ fn lower_stmt(ids: Frontend, n: Node) -> Stmt {
 }
 
 fn lower_stmt_kind(ids: Frontend, n: Node) -> Statement {
-    match op_name(op(n)) {
-        "BLOCK" => Block(lower_block(ids, list(n))),
-        "FALL" => Nop,
-        "RETURN" => Return(lower_block(ids, list(n))),
-        "CALLFUNC" | "CALLINTER" => Invoke(lower_call(ids, n)),
-        "TAILCALL" => TailCall(lower_call(ids, operand(n))),
-        "GO" => {
+    match op(n) {
+        OBLOCK => Block(lower_block(ids, list(n))),
+        OFALL => Nop,
+        ORETURN => Return(lower_block(ids, list(n))),
+        OCALLFUNC | OCALLINTER => Invoke(lower_call(ids, n)),
+        OTAILCALL => TailCall(lower_call(ids, operand(n))),
+        OGO => {
             let (site, _, _) = async_parts(n);
             Spawn(lower_call(ids, site))
         },
-        "DEFER" => {
+        ODEFER => {
             let (site, stack, token) = async_parts(n);
             Defer(lower_call(ids, site), stack, optional(ids, token))
         },
-        "DCL" => Declare(declaration(n)),
-        "LABEL" => Mark(label_of(n)),
-        "GOTO" | "BREAK" | "CONTINUE" => Jump(op(n), label_of(n)),
-        "SWITCH" | "SELECT" => {
+        ODCL => Declare(declaration(n)),
+        OLABEL => Mark(label_of(n)),
+        OGOTO | OBREAK | OCONTINUE => Jump(op(n), label_of(n)),
+        OSWITCH | OSELECT => {
             let (label, body) = cases(n);
             Breakable(label, lower_block(ids, body))
         },
-        "JUMPTABLE" => {
+        OJUMPTABLE => {
             let (index, values, targets) = jump_table(n);
             JumpTable(lower_expr(ids, index), values, targets)
         },
-        "INTERFACESWITCH" => {
+        OINTERFACESWITCH => {
             let (rtype, hash, index, itab, descriptor) = interface_switch(n);
             InterfaceSwitch(lower_expr(ids, rtype), lower_expr(ids, hash), index, itab, descriptor)
         },
-        "INLMARK" => InlineMark(number(n)),
-        "CHECKNIL" => CheckNil(lower_expr(ids, operand(n))),
-        "AS" => {
+        OINLMARK => InlineMark(number(n)),
+        OCHECKNIL => CheckNil(lower_expr(ids, operand(n))),
+        OAS => {
             let (lhs, rhs, flags) = assignment(n);
             if missing(lhs) {
                 if missing(rhs) {
@@ -77,20 +77,20 @@ fn lower_stmt_kind(ids: Frontend, n: Node) -> Statement {
                 Store(lower_place(ids, lhs), optional(ids, rhs), flags)
             }
         },
-        "AS2DOTTYPE" | "AS2FUNC" => {
+        OAS2DOTTYPE | OAS2FUNC => {
             let (lhs, ok, rhs) = pair(n);
-            let source: PairSource = if op_name(op(n)) == "AS2FUNC" {
+            let source: PairSource = if op(n) == OAS2FUNC {
                 IntrinsicPair(lower_call(ids, rhs))
             } else {
                 AssertPair(lower_assertion(ids, rhs))
             };
             Pair(lower_place(ids, lhs), lower_place(ids, ok), source)
         },
-        "IF" => {
+        OIF => {
             let (cond, yes, no, likely) = if_parts(n);
             If(lower_expr(ids, cond), lower_block(ids, yes), lower_block(ids, no), likely)
         },
-        "FOR" => {
+        OFOR => {
             let (label, test, body, post) = loop_parts(n);
             let step: Block = Vec::new();
             if !missing(post) {
@@ -127,7 +127,7 @@ fn lower_call(ids: Frontend, n: Node) -> Call {
         Intrinsic(as_name(fun))
     } else if direct {
         Direct(as_name(fun))
-    } else if op_name(op(n)) == "CALLINTER" {
+    } else if op(n) == OCALLINTER {
         Interface(lower_expr(ids, fun), offset, method)
     } else {
         Closure(lower_expr(ids, fun))
@@ -138,31 +138,32 @@ fn lower_call(ids: Frontend, n: Node) -> Call {
         signature,
         result: type_of(n),
         keep_alive: keep_alive(n),
+        specializable: direct && !intrinsic && specializable_call(n),
     };
     Call { info, callee, args: lower_list(ids, args) }
 }
 
 fn lower_place(ids: Frontend, n: Node) -> Place {
-    let kind: Location = match op_name(op(n)) {
-        "NAME" => Local(as_name(n)),
-        "LINKSYMOFFSET" => {
+    let kind: Location = match op(n) {
+        ONAME => Local(as_name(n)),
+        OLINKSYMOFFSET => {
             let (sym, offset) = global_parts(n);
             Global(sym, offset)
         },
-        "DEREF" => Indirect(lower_expr(ids, operand(n)), bounded(n)),
-        "DOT" => {
+        ODEREF => Indirect(lower_expr(ids, operand(n)), bounded(n)),
+        ODOT => {
             let (base, index, offset) = field_parts(n);
             Field(lower_expr(ids, base), index, offset)
         },
-        "DOTPTR" => {
+        ODOTPTR => {
             let (base, _, offset) = field_parts(n);
             PointerField(lower_expr(ids, base), bounded(n), offset)
         },
-        "INDEX" => {
+        OINDEX => {
             let (base, index) = operands(n);
             Index(lower_expr(ids, base), lower_expr(ids, index), bounded(n))
         },
-        "RESULT" => ResultSlot(number(n)),
+        ORESULT => ResultSlot(number(n)),
         _ => {
             unsupported(n, "place");
             ResultSlot(-1)
@@ -174,8 +175,8 @@ fn lower_place(ids: Frontend, n: Node) -> Place {
 fn lower_assertion(ids: Frontend, n: Node) -> Assertion {
     let pos = position(n);
     let target = type_of(n);
-    match op_name(op(n)) {
-        "DOTTYPE" | "DOTTYPE2" => {
+    match op(n) {
+        ODOTTYPE | ODOTTYPE2 => {
             let (x, itab, descriptor, nil_panic) = assertion(n);
             Assertion {
                 pos,
@@ -208,56 +209,51 @@ fn lower_expr(ids: Frontend, n: Node) -> Expr {
 
 fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
     let operator = op(n);
-    match op_name(operator) {
-        "NAME" | "DOT" | "DOTPTR" | "DEREF" | "INDEX" | "RESULT" | "LINKSYMOFFSET" => Load(
+    match operator {
+        ONAME | ODOT | ODOTPTR | ODEREF | OINDEX | ORESULT | OLINKSYMOFFSET => Load(
             lower_place(ids, n),
         ),
-        "ADDR" => Address(lower_expr(ids, operand(n))),
-        "LITERAL" => Literal(literal(n)),
-        "NIL" => Nil,
-        "STRUCTLIT" | "ARRAYLIT" | "SLICELIT" => {
+        OADDR => Address(lower_expr(ids, operand(n))),
+        OLITERAL => Literal(literal(n)),
+        ONIL => Nil,
+        OSTRUCTLIT | OARRAYLIT | OSLICELIT => {
             check_zero(n);
             Zero
         },
-        "CALLFUNC" | "CALLINTER" => Apply(lower_call(ids, n)),
-        "PLUS" | "NEG" | "NOT" | "BITNOT" | "REAL" | "IMAG" => Unary(
+        OCALLFUNC | OCALLINTER => Apply(lower_call(ids, n)),
+        OPLUS | ONEG | ONOT | OBITNOT | OREAL | OIMAG => Unary(
             operator,
             lower_expr(ids, operand(n)),
         ),
-        "LEN" | "CAP" => Length(fresh_value(ids), operator, lower_expr(ids, operand(n))),
-        "CONV" | "CONVNOP" => {
+        OLEN | OCAP => Length(fresh_value(ids), operator, lower_expr(ids, operand(n))),
+        OCONV | OCONVNOP => {
             let (value, elem, array_elem) = conversion(n);
             Convert(
                 Conversion {
                     key: fresh_value(ids),
                     value: lower_expr(ids, value),
-                    nop: op_name(operator) == "CONVNOP",
+                    nop: operator == OCONVNOP,
                     elem_type: optional(ids, elem),
                     array_elem_type: optional(ids, array_elem),
                 },
             )
         },
-        "ANDAND" | "OROR" => {
+        OANDAND | OOROR => {
             let (x, y) = operands(n);
-            Logical(
-                fresh_value(ids),
-                op_name(operator) == "ANDAND",
-                lower_expr(ids, x),
-                lower_expr(ids, y),
-            )
+            Logical(fresh_value(ids), operator == OANDAND, lower_expr(ids, x), lower_expr(ids, y))
         },
-        "ADD" | "SUB" | "MUL" | "DIV" | "MOD" | "AND" | "OR" | "XOR" | "ANDNOT" | "LSH" | "RSH" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "COMPLEX" => {
+        OADD | OSUB | OMUL | ODIV | OMOD | OAND | OOR | OXOR | OANDNOT | OLSH | ORSH | OEQ | ONE | OLT | OLE | OGT | OGE | OCOMPLEX => {
             let (x, y) = operands(n);
             Binary(operator, lower_expr(ids, x), lower_expr(ids, y))
         },
-        "DOTTYPE" | "DYNAMICDOTTYPE" => Assert(lower_assertion(ids, n)),
-        "MAKEFACE" => {
+        ODOTTYPE | ODYNAMICDOTTYPE => Assert(lower_assertion(ids, n)),
+        OMAKEFACE => {
             let (tab, data) = operands(n);
             MakeInterface(lower_expr(ids, tab), lower_expr(ids, data))
         },
-        "ITAB" => Itab(lower_expr(ids, operand(n))),
-        "IDATA" => InterfaceData(lower_expr(ids, operand(n))),
-        "SLICE" | "SLICEARR" | "SLICE3" | "SLICE3ARR" | "SLICESTR" => {
+        OITAB => Itab(lower_expr(ids, operand(n))),
+        OIDATA => InterfaceData(lower_expr(ids, operand(n))),
+        OSLICE | OSLICEARR | OSLICE3 | OSLICE3ARR | OSLICESTR => {
             let (base, low, high, max, check) = slicing(n);
             SliceOf(
                 lower_expr(ids, base),
@@ -268,19 +264,19 @@ fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
                 check,
             )
         },
-        "SLICEHEADER" => {
+        OSLICEHEADER => {
             let (p, len, cap) = header(n);
             SliceHeader(lower_expr(ids, p), lower_expr(ids, len), lower_expr(ids, cap))
         },
-        "STRINGHEADER" => {
+        OSTRINGHEADER => {
             let (p, len, _) = header(n);
             StringHeader(lower_expr(ids, p), lower_expr(ids, len))
         },
-        "SPTR" => SlicePointer(lower_expr(ids, operand(n)), bounded(n)),
-        "SLICE2ARRPTR" => SliceToArrayPointer(lower_expr(ids, operand(n))),
-        "BYTES2STRTMP" => TempString(lower_expr(ids, operand(n))),
-        "STR2BYTESTMP" => TempBytes(lower_expr(ids, operand(n)), non_nil(n)),
-        "APPEND" => {
+        OSPTR => SlicePointer(lower_expr(ids, operand(n)), bounded(n)),
+        OSLICE2ARRPTR => SliceToArrayPointer(lower_expr(ids, operand(n))),
+        OBYTES2STRTMP => TempString(lower_expr(ids, operand(n))),
+        OSTR2BYTESTMP => TempBytes(lower_expr(ids, operand(n)), non_nil(n)),
+        OAPPEND => {
             let (site, slice, elem_type, args) = append_parts(ids, n);
             Append(
                 AppendArgs {
@@ -291,19 +287,19 @@ fn lower_expr_kind(ids: Frontend, n: Node) -> Expression {
                 },
             )
         },
-        "MOVE2HEAP" => {
+        OMOVE2HEAP => {
             let (preserve, slice, rtype) = move_parts(n);
             MoveToHeap(storage_info(ids, n), preserve, lower_expr(ids, slice), optional(ids, rtype))
         },
-        "MIN" | "MAX" => MinMax(operator, lower_list(ids, list(n))),
-        "NEW" => New(optional(ids, operand(n))),
-        "UNSAFEADD" => {
+        OMIN | OMAX => MinMax(operator, lower_list(ids, list(n))),
+        ONEW => New(optional(ids, operand(n))),
+        OUNSAFEADD => {
             let (p, len) = operands(n);
             UnsafeAdd(lower_expr(ids, p), lower_expr(ids, len))
         },
-        "CFUNC" => CodePointer(as_name(operand(n))),
-        "GETG" => GetG,
-        "GETCALLERSP" => CallerSP,
+        OCFUNC => CodePointer(as_name(operand(n))),
+        OGETG => GetG,
+        OGETCALLERSP => CallerSP,
         _ => {
             unsupported(n, "expression");
             Zero
@@ -319,7 +315,7 @@ fn virtual_local(ids: Frontend, n: Name) -> Place {
     Place {
         pos: name_position(n),
         ty: name_type(n),
-        storage: empty_storage(),
+        storage: Storage { addressable: false },
         kind: Virtual(fresh_value(ids)),
     }
 }

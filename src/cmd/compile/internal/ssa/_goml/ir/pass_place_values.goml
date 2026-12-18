@@ -26,7 +26,7 @@ fn pass_phi_tighten(h: Host) -> () {
 }
 
 struct PlaceSelector {
-    producer: isize,
+    producer: SSAID,
     index: isize,
 }
 
@@ -38,12 +38,12 @@ fn pass_tuple(h: Host) -> () {
     let selectors: ffi::RawMap[PlaceSelector, LiveValue] = ffi::map_new();
     for b in h.f.Blocks {
         for v in b.Values {
-            let op = (v.Op as isize);
-            if op != OpSelect0 && op != OpSelect1 && op != OpSelectN {
+            let op = v.Op;
+            if op != LiveOpSelect0 && op != LiveOpSelect1 && op != LiveOpSelectN {
                 continue
             }
             let tuple = v.Args[0];
-            let index = if op == OpSelectN {
+            let index = if op == LiveOpSelectN {
                 if !is_results(tuple.Type) {
                     reject(
                         h,
@@ -62,13 +62,13 @@ fn pass_tuple(h: Host) -> () {
                         "arg of tuple selector is not a tuple",
                     );
                 }
-                if op == OpSelect0 {
+                if op == LiveOpSelect0 {
                     0
                 } else {
                     1
                 }
             };
-            let key = PlaceSelector { producer: (tuple.ID as isize), index };
+            let key = PlaceSelector { producer: tuple.ID, index };
             if let Some(prev) = ffi::map_get(selectors, key) {
                 if prev.ID != v.ID {
                     place_copy_of(v, prev);
@@ -94,13 +94,13 @@ fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
     for b in h.f.Blocks {
         let id = (b.ID as isize);
         for v in b.Values {
-            let op = (v.Op as isize);
+            let op = v.Op;
             let mut mem = -1;
-            if op == OpPhi {
+            if op == LiveOpPhi {
                 if graph_memory(v.Type) {
                     mem = (v.ID as isize);
                 }
-            } else if op == OpInitMem {
+            } else if op == LiveOpInitMem {
                 mem = (v.ID as isize);
             } else {
                 let m = sched_memory(v);
@@ -123,14 +123,14 @@ fn place_start_memory(h: Host, nb: isize) -> Vec[isize] {
         let b = queue[head];
         head += 1;
         let m = start[b];
-        let (owner, op, _, _, _, _) = place_value(h, m);
+        let memory = h.value(m);
         let (np, _, _, _) = block_size(h, b);
         for i in 0..np {
             let p = place_neighbor(h, b, true, i);
             if finish[p] >= 0 {
                 continue
             }
-            finish[p] = if op == OpPhi && owner == b {
+            finish[p] = if memory.Op == LiveOpPhi && (memory.Block.ID as isize) == b {
                 arg_at(h, m, i)
             } else {
                 m
@@ -151,7 +151,7 @@ fn place_can_move(v: LiveValue) -> bool {
         },
         _ => (),
     }
-    if place_closure_ptr(v) || place_checks_nil(v) {
+    if v.Op.isLoweredGetClosurePtr() || place_checks_nil(v) {
         return false
     }
     // Moving a non-flags result with two distinct register arguments
@@ -200,7 +200,7 @@ fn place_targets(h: Host, lca: PlaceLCA, movable: Vec[isize], targets: Vec[isize
             }
         }
         for c in b.ControlValues() {
-            if movable[c.ID as isize] != 0 {
+            if movable[c.ID] != 0 {
                 place_use(lca, targets, (c.ID as isize), (b.ID as isize));
             }
         }
@@ -217,14 +217,16 @@ fn place_avoid_loops(h: Host, targets: Vec[isize]) -> () {
                 if header < 0 || d <= depth {
                     break
                 }
-                targets[id] = place_dominating_block(h, header);
+                targets[id] = h.f.Idom()[header].ID as isize;
             }
         }
     }
 }
 
 fn pass_tighten(h: Host) -> () {
-    let (_, n, nb, nv) = place_bounds(h);
+    let n = h.f.Blocks.len();
+    let nb = h.blocks.len();
+    let nv = h.values.len();
     if place_no_opt(h) && n < 10000 {
         return ()
     }
@@ -233,13 +235,13 @@ fn pass_tighten(h: Host) -> () {
     for b in h.f.Blocks {
         for v in b.Values {
             if place_can_move(v) {
-                movable[v.ID as isize] = 1;
+                movable[v.ID] = 1;
             }
         }
     }
     let lca = place_lca(h);
     let targets = graph_indices(nv, -1);
-    let reducible = place_reducible(h);
+    let reducible = !h.f.loopnest().hasIrreducible;
     // Moving one value may allow its dependencies to move on the next
     // iteration. Swapping out a value leaves its replacement at index i.
     loop {
@@ -252,7 +254,7 @@ fn pass_tighten(h: Host) -> () {
             let mut i = 0;
             while i < b.Values.len() {
                 let v = b.Values[i];
-                let t = targets[v.ID as isize];
+                let t = targets[v.ID];
                 if t >= 0 && t != (b.ID as isize) {
                     let mem = sched_memory(v);
                     if ffi::is_nil(mem) || start[t] == (mem.ID as isize) {

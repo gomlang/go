@@ -43,7 +43,7 @@ fn stmt_text(s: Stmt) -> string {
         Declare(n) => "declare " + name(n) + typed(name_type(n)),
         Eval(_) => "eval",
         Store(_, None, _) => "zero store",
-        Store(_, _, flags) if by_address(flags) => "copy",
+        Store(_, _, flags) if flags.deref => "copy",
         Store(_, _, _) => "store",
         Pair(_, _, _) => "pair",
         Mark(l) => "label" + suffix(l),
@@ -118,7 +118,7 @@ fn expr_text(e: Expr) -> string {
 fn place_text(p: Place) -> string {
     match p.kind {
         Local(n) => "name " + name(n),
-        Virtual(id) => "temp %" + id_number(id).to_string(),
+        Virtual(id) => "temp %" + (id as isize).to_string(),
         Global(_, off) => "symbol + " + off.to_string(),
         Indirect(_, _) => "deref",
         Field(_, idx, _) => "field " + idx.to_string(),

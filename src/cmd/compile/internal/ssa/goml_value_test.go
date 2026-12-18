@@ -157,6 +157,18 @@ fn main() {}
     let _ = ir::Read::Read32(y,p,m);
     ir::replace(f,args)
 }`, ""},
+		{"valid integer rewrite", `pub fn ok(f:GenericFunction, x:I32) -> ir::IntExpr {
+    ir::rewrite_integer(f,IntValue::Int32(x))
+}`, ""},
+		{"rewrite after lowering", `pub fn bad(f:ir::LoweredFunction, x:I32) -> ir::IntExpr {
+    ir::rewrite_integer(f,IntValue::Int32(x))
+}`, "Type mismatch"},
+		{"rewrite memory", `pub fn bad(f:GenericFunction, m:Mem) -> ir::IntExpr {
+    ir::rewrite_integer(f,m)
+}`, "Type mismatch"},
+		{"rewrite floating point", `pub fn bad(f:GenericFunction, x:F32) -> ir::IntExpr {
+    ir::rewrite_integer(f,IntValue::Int32(x))
+}`, "Type mismatch"},
 		{"valid phi", `pub fn ok(e:ir::EdgeId,x:I32) -> ir::IntPhi {
     let args:Vec[(ir::EdgeId,I32)] = Vec::new();
     args.push((e,x));
@@ -166,10 +178,15 @@ fn main() {}
     let allocated = ir::reg_alloc(ir::flag_alloc(f));
     if let Some(x) = ir::allocated_value(allocated,i) {
         let _ = ir::location(allocated,x);
+        let _:ir::MachineInstruction = ir::allocated_machine(allocated,x);
     }
     let final_graph = ir::finish(allocated);
     if let Some(x) = ir::final_value(final_graph,i) {
         let _ = ir::final_location(final_graph,x);
+        if let ir::MachineInstruction::NativeOperation(_,effects) = ir::final_machine(final_graph,x) {
+            let _:u64 = effects.clobbers;
+            let _:Slice[ir::MachineOperand] = effects.inputs;
+        }
     }
 }`, ""},
 		{"instruction sets", `pub fn inspect(
@@ -259,6 +276,15 @@ pub fn bad(f:ir::ScheduledFunction) -> () {
 }`, "Type mismatch"},
 		{"final value before trim", `pub fn bad(f:ir::AllocatedFunction,x:ir::FinalValue) -> () {
     let _ = ir::location(f,x);
+}`, "Type mismatch"},
+		{"machine before allocation", `pub fn bad(f:ir::FlaggedFunction,x:ir::AllocatedValue) -> () {
+    let _ = ir::allocated_machine(f,x);
+}`, "Type mismatch"},
+		{"machine after trim", `pub fn bad(f:ir::FinalFunction,x:ir::AllocatedValue) -> () {
+    let _ = ir::final_machine(f,x);
+}`, "Type mismatch"},
+		{"machine reversed spill", `pub fn bad(slot:ir::StackSlot,r:ir::RegisterId) -> ir::MachineInstruction {
+    ir::MachineInstruction::SpillRegister(slot,r)
 }`, "Type mismatch"},
 		{"skip flags", `pub fn bad(f:ir::ScheduledFunction) -> () {
     let _ = ir::reg_alloc(f);

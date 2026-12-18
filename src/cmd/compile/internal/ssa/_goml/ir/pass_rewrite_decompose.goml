@@ -158,7 +158,7 @@ fn rw_split_phis(h: Host, user: bool) -> () {
 // fields. Arrays have exactly one live element when representable in SSA.
 
 fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
-    let t = rw_slot_type(slot);
+    let t = slot.Type;
     let children: Vec[RWSlot] = Vec::new();
     if kind == OpArrayMake1 {
         if int_byte_size(t) == 0 {
@@ -167,12 +167,12 @@ fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
         if mem_length(t) != 1 {
             rw_bad_slot(h, slot, true);
         }
-        children.push(rw_array_slot(h, slot));
+        children.push(h.f.SplitArray(slot));
     } else {
         for i in 0..result_count(t) {
-            let field = rw_field_slot(h, slot, i);
+            let field = h.f.SplitStruct(slot, i);
             children.push(field);
-            if rw_user_kind(rw_slot_type(field)) == OpInvalid && rw_ensure_slot(h, field) {
+            if rw_user_kind(field.Type) == OpInvalid && rw_ensure_slot(h, field) {
                 extra.push(field);
             }
         }
@@ -194,7 +194,7 @@ fn rw_user_slot(h: Host, slot: RWSlot, kind: isize, extra: Vec[RWSlot]) -> () {
         rw_set_named(h, slot, keep.as_slice());
     }
     for child in children {
-        let next = rw_user_kind(rw_slot_type(child));
+        let next = rw_user_kind(child.Type);
         if next != OpInvalid {
             rw_user_slot(h, child, next, extra);
             if kind == OpStructMake {
@@ -212,7 +212,7 @@ fn rw_decompose_user(h: Host) -> () {
     let extra: Vec[RWSlot] = Vec::new();
     let mut n = 0;
     for slot in names {
-        let kind = rw_user_kind(rw_slot_type(slot));
+        let kind = rw_user_kind(slot.Type);
         if kind == OpInvalid {
             names[n] = slot;
             n += 1;
@@ -284,7 +284,7 @@ fn rw_decompose_builtin(h: Host) -> () {
     let names = rw_names(h);
     for i in 0..names.len() {
         let slot = names[i];
-        let ty = rw_slot_type(slot);
+        let ty = slot.Type;
         let kind = rw_builtin_kind(h, ty);
         if kind == OpInvalid {
             if rw_oversized(h, ty) {

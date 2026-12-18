@@ -42,7 +42,7 @@ type DebugFlags struct {
 	GCCheck               int    `help:"check heap/gc use by compiler" concurrent:"ok"`
 	GCProg                int    `help:"print dump of GC programs"`
 	GCStart               int    `help:"specify \"starting\" compiler's heap size in MiB" concurrent:"ok"`
-	GoMLSSA               int    `help:"GoML SSA bit mask (1 optimize, 2 verify every pass, 4 round trip, 8 dump, 16 GoML passes, 32 pass fingerprints)" concurrent:"ok"`
+	GoMLSSA               int    `help:"GoML SSA bit mask (1 optimize, 2 verify every pass, 4 round trip, 8 dump, 16 GoML passes, 32 pass fingerprints, 64 validate register allocation)" concurrent:"ok"`
 	Gossahash             string `help:"hash value for use in debugging the compiler"`
 	InlFuncsWithClosures  int    `help:"allow functions with closures to be inlined" concurrent:"ok"`
 	InlStaticInit         int    `help:"allow static initialization of inlined calls" concurrent:"ok"`

@@ -1,0 +1,206 @@
+package ir;
+
+struct IntRange {
+    low: u64,
+    high: u64,
+    ones: u64,
+    possible: u64,
+}
+
+fn bound_mask(v: RawValue) -> u64 {
+    if !int_result(v.ty) {
+        return 0
+    }
+    match int_byte_size(v.ty) {
+        1 => 255,
+        2 => 65535,
+        4 => 4294967295,
+        8 => ~0,
+        _ => 0,
+    }
+}
+
+fn bound_min(x: u64, y: u64) -> u64 {
+    if x < y {
+        x
+    } else {
+        y
+    }
+}
+
+fn bound_max(x: u64, y: u64) -> u64 {
+    if x > y {
+        x
+    } else {
+        y
+    }
+}
+
+fn unknown_range(mask: u64) -> IntRange {
+    IntRange { low: 0, high: mask, ones: 0, possible: mask }
+}
+
+fn known_range(low: u64, high: u64, ones: u64, possible: u64, mask: u64) -> IntRange {
+    let low = bound_max(low, ones);
+    let high = bound_min(high, possible);
+    if low > high || ones & ~possible != 0 || possible > mask {
+        return unknown_range(mask)
+    }
+    let mut varying = low ^ high;
+    varying |= varying >> 1;
+    varying |= varying >> 2;
+    varying |= varying >> 4;
+    varying |= varying >> 8;
+    varying |= varying >> 16;
+    varying |= varying >> 32;
+    let ones = ones | (low & ~varying);
+    let possible = possible & (high | varying);
+    IntRange { low: bound_max(low, ones), high: bound_min(high, possible), ones, possible }
+}
+
+fn bounded_interval(low: u64, high: u64, mask: u64) -> IntRange {
+    known_range(low, high, 0, mask, mask)
+}
+
+fn bounded_bits(ones: u64, possible: u64, mask: u64) -> IntRange {
+    known_range(0, mask, ones & mask, possible & mask, mask)
+}
+
+fn bound_union(a: IntRange, b: IntRange, mask: u64) -> IntRange {
+    known_range(
+        bound_min(a.low, b.low),
+        bound_max(a.high, b.high),
+        a.ones & b.ones,
+        a.possible | b.possible,
+        mask,
+    )
+}
+
+fn bound_complement(a: IntRange, mask: u64) -> IntRange {
+    IntRange {
+        low: mask ^ a.high,
+        high: mask ^ a.low,
+        ones: mask ^ a.possible,
+        possible: mask ^ a.ones,
+    }
+}
+
+fn bound_add(a: IntRange, b: IntRange, carry: u64, mask: u64) -> IntRange {
+    let min_sum = a.ones + b.ones + carry;
+    let max_sum = a.possible + b.possible + carry;
+    let min_carries = min_sum ^ a.ones ^ b.ones;
+    let max_carries = max_sum ^ a.possible ^ b.possible;
+    let varying = (a.ones ^ a.possible) | (b.ones ^ b.possible) | (min_carries ^ max_carries);
+    let ones = min_sum & ~varying & mask;
+    let possible = (max_sum | varying) & mask;
+    let low = (a.low + b.low + carry) & mask;
+    let high = (a.high + b.high + carry) & mask;
+    let wraps_low = a.low > mask - b.low || (carry != 0 && a.low == mask - b.low);
+    let wraps_high = a.high > mask - b.high || (carry != 0 && a.high == mask - b.high);
+    if wraps_low == wraps_high {
+        known_range(low, high, ones, possible, mask)
+    } else {
+        bounded_bits(ones, possible, mask)
+    }
+}
+
+fn bound_mul(a: IntRange, b: IntRange, mask: u64) -> IntRange {
+    let alignment = (a.possible & (0 - a.possible)) * (b.possible & (0 - b.possible));
+    let possible = (0 - alignment) & mask;
+    if b.high == 0 || a.high <= mask / b.high {
+        known_range(a.low * b.low, a.high * b.high, 0, possible, mask)
+    } else {
+        bounded_bits(0, possible, mask)
+    }
+}
+
+fn bound_shift(op: isize, x: IntRange, count: IntRange, mask: u64) -> IntRange {
+    if op >= OpLsh8x8 && op <= OpLsh64x64 {
+        if count.low != count.high {
+            return bounded_bits(0, mask << count.low, mask)
+        }
+        let n = count.low;
+        if x.high <= (mask >> n) {
+            return known_range(x.low << n, x.high << n, x.ones << n, x.possible << n, mask)
+        }
+        return bounded_bits(x.ones << n, x.possible << n, mask)
+    }
+    if op >= OpRsh8x8 && op <= OpRsh64x64 && x.high > mask >> 1 {
+        return unknown_range(mask)
+    }
+    if count.low != count.high {
+        return bounded_interval(x.low >> count.high, x.high >> count.low, mask)
+    }
+    let n = count.low;
+    known_range(x.low >> n, x.high >> n, x.ones >> n, x.possible >> n, mask)
+}
+
+fn bound_binary(op: isize, a: IntRange, b: IntRange, mask: u64) -> IntRange {
+    match op {
+        OpAdd8 | OpAdd16 | OpAdd32 | OpAdd64 => bound_add(a, b, 0, mask),
+        OpSub8 | OpSub16 | OpSub32 | OpSub64 => bound_add(a, bound_complement(b, mask), 1, mask),
+        OpMul8 | OpMul16 | OpMul32 | OpMul64 => bound_mul(a, b, mask),
+        OpAnd8 | OpAnd16 | OpAnd32 | OpAnd64 => known_range(
+            0,
+            bound_min(a.high, b.high),
+            a.ones & b.ones,
+            a.possible & b.possible,
+            mask,
+        ),
+        OpOr8 | OpOr16 | OpOr32 | OpOr64 => known_range(
+            bound_max(a.low, b.low),
+            mask,
+            a.ones | b.ones,
+            a.possible | b.possible,
+            mask,
+        ),
+        OpXor8 | OpXor16 | OpXor32 | OpXor64 => bounded_bits(
+            (a.ones & ~b.possible) | (b.ones & ~a.possible),
+            (a.possible & ~b.ones) | (b.possible & ~a.ones),
+            mask,
+        ),
+        OpMod8u | OpMod16u | OpMod32u | OpMod64u if b.low > 0 => bounded_interval(
+            0,
+            bound_min(a.high, b.high - 1),
+            mask,
+        ),
+        OpDiv8u | OpDiv16u | OpDiv32u | OpDiv64u if b.low > 0 => bounded_interval(
+            a.low / b.high,
+            a.high / b.low,
+            mask,
+        ),
+        OpMin64u => bounded_interval(bound_min(a.low, b.low), bound_min(a.high, b.high), mask),
+        OpMax64u => bounded_interval(bound_max(a.low, b.low), bound_max(a.high, b.high), mask),
+        _ => unknown_range(mask),
+    }
+}
+
+fn bound_convert(op: isize, a: IntRange, from: u64, mask: u64) -> IntRange {
+    match op {
+        OpZeroExt8to16 | OpZeroExt8to32 | OpZeroExt8to64 | OpZeroExt16to32 | OpZeroExt16to64 | OpZeroExt32to64 => a,
+        OpSignExt8to16 | OpSignExt8to32 | OpSignExt8to64 | OpSignExt16to32 | OpSignExt16to64 | OpSignExt32to64 => {
+            if a.high <= from >> 1 {
+                return a
+            }
+            let extend = mask ^ from;
+            if a.low > from >> 1 {
+                return known_range(
+                    a.low | extend,
+                    a.high | extend,
+                    a.ones | extend,
+                    a.possible | extend,
+                    mask,
+                )
+            }
+            bounded_bits(a.ones, a.possible | extend, mask)
+        },
+        OpTrunc16to8 | OpTrunc32to8 | OpTrunc32to16 | OpTrunc64to8 | OpTrunc64to16 | OpTrunc64to32 => {
+            if a.high <= mask {
+                a
+            } else {
+                bounded_bits(a.ones, a.possible, mask)
+            }
+        },
+        _ => unknown_range(mask),
+    }
+}

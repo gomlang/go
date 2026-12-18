@@ -31,7 +31,7 @@ fn byte_source(e: Expr) -> Option[Expr] {
     let n = read_local(x)?;
     if !c.args[0].init.is_empty() || !auto_temp(read_local(buf)?) || !c.args[1].init.is_empty()
         || !c.args[2].init.is_empty()
-        || op_name(op) != "LEN"
+        || op != OLEN
         || !reads(y, n)
         || !slice_input(n) {
         return None
@@ -153,7 +153,7 @@ fn borrow_strings(xs: Block) -> () {
             _ => safe.set(false),
         },
         expression: |e, _| match e.kind.get() {
-            Length(_, op, x) if op_name(op) == "LEN" => string_read(allowed, x),
+            Length(_, op, x) if op == OLEN => string_read(allowed, x),
             Literal(_) | Zero | Nil | Load(_) | Address(_) | Convert(_) | Unary(_, _) | Binary(_, _, _) | Logical(_, _, _, _) | Length(_, _, _) | Apply(_) | SlicePointer(_, _) | SliceOf(_, _, _, _, _, _) => (),
             _ => safe.set(false),
         },

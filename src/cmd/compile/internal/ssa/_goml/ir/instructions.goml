@@ -333,19 +333,31 @@ fn lowered_instructions(g: Graph) -> Vec[Option[LoweredInstruction]] {
     ops
 }
 
-fn allocated_instructions(g: Graph) -> Vec[Option[AllocatedInstruction]] {
-    let ops: Vec[Option[AllocatedInstruction]] = Vec::with_capacity(g.values.len());
+fn allocated_instructions(g: Graph) -> Vec[Option[MachineInstruction]] {
+    let a = allocation(g.owner, g);
+    check_generation(g.owner, a.generation);
+    let homes: Vec[PhysicalHome] = Vec::with_capacity(g.values.len());
+    for v in g.values {
+        homes.push(
+            if v.live {
+                physical_home(g.owner, a, v)
+            } else {
+                NoLocation
+            },
+        );
+    }
+    let ops: Vec[Option[MachineInstruction]] = Vec::with_capacity(g.values.len());
     for v in g.values {
         ops.push(
             if v.live {
-                Some(allocated_instruction_of(g, v))
+                Some(machine_instruction_of(g, v, homes, a.registers))
             } else {
                 None
             },
         );
     }
-    verify_allocation(g.owner, g, allocation(g.owner, g), ops);
-    finish_snapshot(g, |i| ops[i].map(allocated_code).unwrap_or(-1));
+    verify_allocation(g.owner, g, a, ops, homes);
+    finish_snapshot(g, |i| ops[i].map(machine_kind).map(allocated_code).unwrap_or(-1));
     ops
 }
 
@@ -433,12 +445,20 @@ pub fn allocated_instruction(f: AllocatedFunction, index: isize) -> Option[Alloc
     if !instruction_exists(f.graph, index) {
         return None
     }
-    f.instructions[index]
+    f.instructions[index].map(machine_kind)
 }
 
 pub fn final_instruction(f: FinalFunction, index: isize) -> Option[AllocatedInstruction] {
     if !instruction_exists(f.graph, index) {
         return None
     }
-    f.instructions[index]
+    f.instructions[index].map(machine_kind)
+}
+
+pub fn allocated_opcode(h: Host, index: isize) -> isize {
+    let g = import_graph(h, empty_graph());
+    if !graph_value_exists(g, index) {
+        reject(h, -1, index, "missing instruction in allocation opcode probe");
+    }
+    allocated_code(allocated_instruction_of(g, g.values[index]))
 }

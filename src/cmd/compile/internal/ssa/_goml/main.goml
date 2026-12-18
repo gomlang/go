@@ -48,3 +48,8 @@ fn audit_only(h: ir::Host, stage: string) -> () {
 fn interpret(h: ir::Host, run: ir::Execution, budget: isize) -> () {
     ir::interpret_generic(h, run, budget)
 }
+
+#[go_local_test("goMLAllocatedOpcode")]
+fn allocated_opcode(h: ir::Host, index: isize) -> isize {
+    ir::allocated_opcode(h, index)
+}

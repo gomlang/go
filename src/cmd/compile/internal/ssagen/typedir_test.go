@@ -9,7 +9,6 @@ import (
 	"go/constant"
 	"go/parser"
 	"go/token"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -22,48 +21,90 @@ import (
 // opcode to ssagen without updating GoML is caught even on builders without
 // a GoML installation.
 func TestTypedIROpcodes(t *testing.T) {
-	cases := func(path, name string) map[string]bool {
+	parse := func(path string) *ast.File {
 		t.Helper()
 		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}
+		return file
+	}
+	body := func(file *ast.File, name string) *ast.BlockStmt {
+		t.Helper()
 		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Name.Name != name {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == name {
+				return fn.Body
+			}
+		}
+		t.Fatalf("missing function %s", name)
+		return nil
+	}
+	backend := parse("ssa.go")
+	generated := parse("typedir_generated.go")
+	cases := func(name string) map[string]bool {
+		t.Helper()
+		for _, stmt := range body(backend, name).List {
+			sw, ok := stmt.(*ast.SwitchStmt)
+			if !ok {
 				continue
 			}
-			for _, stmt := range fn.Body.List {
-				sw, ok := stmt.(*ast.SwitchStmt)
-				if !ok {
-					continue
-				}
-				ops := make(map[string]bool)
-				for _, clause := range sw.Body.List {
-					for _, expr := range clause.(*ast.CaseClause).List {
-						switch e := expr.(type) {
-						case *ast.SelectorExpr:
-							ops[strings.TrimPrefix(e.Sel.Name, "O")] = true
-						case *ast.BasicLit:
-							v, err := strconv.Unquote(e.Value)
-							if err != nil {
-								t.Fatal(err)
-							}
-							ops[v] = true
-						default:
-							t.Fatalf("unexpected case in %s: %T", name, e)
-						}
+			ops := make(map[string]bool)
+			for _, clause := range sw.Body.List {
+				for _, expr := range clause.(*ast.CaseClause).List {
+					sel, ok := expr.(*ast.SelectorExpr)
+					if !ok {
+						t.Fatalf("unexpected case in %s: %T", name, expr)
 					}
+					ops[strings.TrimPrefix(sel.Sel.Name, "O")] = true
 				}
-				return ops
 			}
+			return ops
 		}
 		t.Fatalf("missing opcode switch in %s", name)
 		return nil
 	}
+	bindings := make(map[string]string)
+	for _, decl := range generated.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range group.Specs {
+			v := spec.(*ast.ValueSpec)
+			if len(v.Names) != 1 || len(v.Values) != 1 {
+				continue
+			}
+			if sel, ok := v.Values[0].(*ast.SelectorExpr); ok && strings.HasPrefix(sel.Sel.Name, "O") {
+				bindings[v.Names[0].Name] = sel.Sel.Name[1:]
+			}
+		}
+	}
+	matches := func(name string) map[string]bool {
+		t.Helper()
+		ops := make(map[string]bool)
+		var subject string
+		for node := range ast.Preorder(body(generated, name)) {
+			switch n := node.(type) {
+			case *ast.ValueSpec:
+				if typ, ok := n.Type.(*ast.SelectorExpr); ok && typ.Sel.Name == "Op" && subject == "" {
+					subject = n.Names[0].Name
+				}
+			case *ast.BinaryExpr:
+				x, lhs := n.X.(*ast.Ident)
+				y, rhs := n.Y.(*ast.Ident)
+				if n.Op == token.EQL && lhs && rhs && x.Name == subject && bindings[y.Name] != "" {
+					ops[bindings[y.Name]] = true
+				}
+			}
+		}
+		if len(ops) == 0 {
+			t.Fatalf("missing typed opcode dispatch in %s", name)
+		}
+		return ops
+	}
 	for _, pair := range [][2]string{{"stmt", "tir_lower__stmt__kind"}, {"exprCheckPtr", "tir_lower__expr__kind"}, {"addr", "tir_lower__place"}} {
-		want := cases("ssa.go", pair[0])
-		got := cases("typedir_generated.go", pair[1])
+		want := cases(pair[0])
+		got := matches(pair[1])
 		for op := range want {
 			if pair[0] == "addr" {
 				// These produce addresses directly in emit_address.

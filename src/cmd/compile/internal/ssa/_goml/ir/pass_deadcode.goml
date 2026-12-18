@@ -12,7 +12,7 @@ fn dead_reachable(h: Host, entry: isize, nb: isize) -> Vec[isize] {
     work.push(entry);
     while let Some(b) = work.pop() {
         let (_, ns, _, _) = block_size(h, b);
-        let n = if dead_kind(h, b) == BlockFirst {
+        let n = if h.block(b).Kind == LiveBlockFirst {
             1
         } else {
             ns
@@ -30,7 +30,7 @@ fn dead_reachable(h: Host, entry: isize, nb: isize) -> Vec[isize] {
 
 fn dead_cut_edges(h: Host, reach: Vec[isize], count: isize) -> () {
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         if reach[b] != 0 {
             continue
         }
@@ -42,7 +42,7 @@ fn dead_cut_edges(h: Host, reach: Vec[isize], count: isize) -> () {
             if reach[to] != 0 {
                 // removeEdge fills the hole with the last successor and
                 // removes the matching input from every destination phi.
-                dead_remove_edge(h, b, j);
+                h.block(b).removeEdge(j);
                 n -= 1;
             } else {
                 j += 1;
@@ -50,9 +50,9 @@ fn dead_cut_edges(h: Host, reach: Vec[isize], count: isize) -> () {
         }
     }
     for i in 0..count {
-        let b = block_at(h, i);
-        if reach[b] != 0 && dead_kind(h, b) == BlockFirst {
-            dead_remove_edge(h, b, 1);
+        let b = h.f.Blocks[i].ID as isize;
+        if reach[b] != 0 && h.block(b).Kind == LiveBlockFirst {
+            h.block(b).removeEdge(1);
             dead_plain(h, b);
         }
     }
@@ -79,7 +79,7 @@ fn dead_mark(state: DeadLiveness, id: isize) -> () {
 fn dead_liveness(h: Host, reach: Vec[isize], count: isize, nv: isize) -> DeadLiveness {
     let inlined: ffi::RawMap[isize, bool] = ffi::map_new();
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         let (_, _, _, n) = block_size(h, b);
         for j in 0..n {
             let (idx, _, _) = dead_position(h, member_at(h, b, false, j), false);
@@ -98,7 +98,7 @@ fn dead_liveness(h: Host, reach: Vec[isize], count: isize, nv: isize) -> DeadLiv
         stack: Vec::with_capacity(nv),
     };
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         if reach[b] == 0 {
             continue
         }
@@ -122,7 +122,7 @@ fn dead_liveness(h: Host, reach: Vec[isize], count: isize, nv: isize) -> DeadLiv
     while let Some(id) = state.stack.pop() {
         let (op, n, _, _, _, _, _, _) = dead_facts(h, id);
         for i in 0..n {
-            if op != OpPhi || reach[dead_phi_pred(h, id, i)] != 0 {
+            if op != OpPhi || reach[h.value(id).Block.Preds[i].b.ID] != 0 {
                 dead_mark(state, arg_at(h, id, i));
             }
         }
@@ -131,7 +131,7 @@ fn dead_liveness(h: Host, reach: Vec[isize], count: isize, nv: isize) -> DeadLiv
 }
 
 fn dead_compact_names(h: Host, marked: Vec[isize]) -> () {
-    let names = dead_names(h);
+    let names = h.f.Names.len();
     if names == 0 {
         return ()
     }
@@ -164,9 +164,9 @@ fn dead_unlink(h: Host, reach: Vec[isize], state: DeadLiveness, count: isize) ->
     dead_clear_lines(h);
     let mut pending = false;
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         if reach[b] == 0 {
-            dead_reset_controls(h, b);
+            h.block(b).ResetControls();
         }
         let (_, _, _, n) = block_size(h, b);
         for j in 0..n {
@@ -174,7 +174,7 @@ fn dead_unlink(h: Host, reach: Vec[isize], state: DeadLiveness, count: isize) ->
             if state.marked[id] != 0 {
                 continue
             }
-            dead_reset_args(h, id);
+            h.value(id).resetArgs();
             let (_, stmt, _) = dead_position(h, id, false);
             if stmt && reach[b] != 0 {
                 dead_save_line(h, id, i);
@@ -190,12 +190,12 @@ fn dead_unlink(h: Host, reach: Vec[isize], state: DeadLiveness, count: isize) ->
         i -= 1;
         let id = state.order[i];
         let (_, _, candidate) = dead_position(h, id, false);
-        if candidate && dead_line_block(h, id, false) == dead_owner(h, id) {
+        if candidate && dead_line_block(h, id, false) == (h.value(id).Block.ID as isize) {
             dead_statement(h, id, false);
         }
     }
     for j in 0..count {
-        let b = block_at(h, j);
+        let b = h.f.Blocks[j].ID as isize;
         if dead_line_block(h, b, true) == b {
             dead_statement(h, b, true);
         }
@@ -204,7 +204,7 @@ fn dead_unlink(h: Host, reach: Vec[isize], state: DeadLiveness, count: isize) ->
 
 fn dead_release(h: Host, reach: Vec[isize], marked: Vec[isize], count: isize) -> () {
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         let (_, _, _, n) = block_size(h, b);
         let mut keep = 0;
         for j in 0..n {
@@ -218,11 +218,11 @@ fn dead_release(h: Host, reach: Vec[isize], marked: Vec[isize], count: isize) ->
                 keep += 1;
             }
         }
-        dead_end_values(h, b, keep);
+        h.block(b).truncateValues(keep);
     }
     let mut keep = 0;
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         if reach[b] == 0 {
             dead_place_block(h, -1, b);
         } else {

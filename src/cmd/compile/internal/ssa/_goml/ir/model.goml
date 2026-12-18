@@ -129,12 +129,12 @@ pub struct FlaggedFunction {
 
 pub struct AllocatedFunction {
     graph: Graph,
-    instructions: Vec[Option[AllocatedInstruction]],
+    instructions: Vec[Option[MachineInstruction]],
     allocation: Allocation,
 }
 
 pub struct FinalFunction {
     graph: Graph,
-    instructions: Vec[Option[AllocatedInstruction]],
+    instructions: Vec[Option[MachineInstruction]],
     allocation: Allocation,
 }

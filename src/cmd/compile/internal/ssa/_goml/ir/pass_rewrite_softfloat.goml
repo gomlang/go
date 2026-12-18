@@ -14,7 +14,7 @@ fn rw_softfloat(h: Host) -> () {
             let op = (v.Op as isize);
             let t = v.Type;
             if graph_float(t) {
-                rw_uncache(v);
+                v.Block.Func.unCache(v);
                 match op {
                     OpPhi | OpLoad | OpArg => rw_retag(
                         v,

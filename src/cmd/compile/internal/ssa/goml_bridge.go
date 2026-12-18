@@ -78,12 +78,25 @@ func (h *GoMLHost) Step(generation int, name string) int {
 	p := passes[h.cursor]
 	h.cursor++
 	h.step = name
+	if name == "lower" && h.mode&1 != 0 {
+		h.vectorizeLoops()
+	}
 	if h.mode&goMLPasses != 0 {
 		// Compile may randomize the value order immediately before p.fn.
 		// Build the live index inside that callback, never before it.
 		p.fn = func(f *Func) {
 			h.IndexGraph()
 			goMLRunPass(h, name)
+		}
+	}
+	if h.mode&goMLValidate != 0 && name == "regalloc" {
+		allocate := p.fn
+		p.fn = func(f *Func) {
+			before := goMLBeforeAllocation(f)
+			allocate(f)
+			if err := before.check(f); err != nil {
+				panic(fmt.Sprintf("GoML SSA %s after regalloc: %v", f.Name, err))
+			}
 		}
 	}
 	h.run(p)
@@ -152,7 +165,6 @@ func (h *GoMLHost) valueID(v *Value) int {
 	return int(v.ID)
 }
 
-func (h *GoMLHost) BlockAt(i int) int { return int(h.f.Blocks[i].ID) }
 func (h *GoMLHost) BlockInfo(id int) (live bool, kind int, pos src.XPos, aux Aux, auxInt int64, likely int, flags bool, hotness int, features uint32) {
 	b := h.block(id)
 	if b == nil {
@@ -215,8 +227,6 @@ func (h *GoMLHost) CheckDeadInvalid() {
 	}
 	h.checkedDead = true
 }
-
-func (h *GoMLHost) ClobbersFlags(id int) bool { return h.value(id).clobbersFlags() }
 
 func (h *GoMLHost) RegisterCount() int { return len(h.f.Config.registers) }
 

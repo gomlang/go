@@ -16,7 +16,7 @@ fn resched_edges(h: Host, entry: isize, nb: isize) -> Vec[EdgeId] {
     marks[entry] = 1;
     while let Some(node) = stack.pop() {
         let (b, i) = node;
-        if i == successors_count(h.block(b)) {
+        if i == h.block(b).Succs.len() {
             marks[b] = 2;
             continue
         }
@@ -46,13 +46,13 @@ fn resched_last_mem(h: Host, nb: isize) -> Vec[LiveValue] {
                 continue
             }
             if v.Op == LiveOpPhi {
-                last[b.ID as isize] = v;
+                last[b.ID] = v;
                 continue
             }
             stores.push(v);
             for a in v.Args {
                 if a.Block.ID == b.ID && graph_memory(a.Type) {
-                    used[a.ID as isize] = (b.ID as isize);
+                    used[a.ID] = (b.ID as isize);
                 }
             }
         }
@@ -61,7 +61,7 @@ fn resched_last_mem(h: Host, nb: isize) -> Vec[LiveValue] {
         }
         let mut mem: LiveValue = ffi::null();
         for v in stores {
-            if used[v.ID as isize] == (b.ID as isize) {
+            if used[v.ID] == (b.ID as isize) {
                 continue
             }
             if !ffi::is_nil(mem) {
@@ -76,15 +76,15 @@ fn resched_last_mem(h: Host, nb: isize) -> Vec[LiveValue] {
         if tuple || is_results(mem.Type) {
             mem = resched_select(b, mem, tuple);
         }
-        last[b.ID as isize] = mem;
+        last[b.ID] = mem;
     }
     last
 }
 
 fn resched_propagate(h: Host, p: Resched, local: Vec[LiveValue]) -> Vec[LiveValue] {
     let entry = h.f.Entry;
-    if ffi::is_nil(local[entry.ID as isize]) {
-        local[entry.ID as isize] = resched_init(entry);
+    if ffi::is_nil(local[entry.ID]) {
+        local[entry.ID] = resched_init(entry);
     }
     let last: Vec[LiveValue] = Vec::with_capacity(local.len());
     for _ in 0..local.len() {
@@ -95,19 +95,19 @@ fn resched_propagate(h: Host, p: Resched, local: Vec[LiveValue]) -> Vec[LiveValu
     while i > 0 {
         i -= 1;
         let b = po[i];
-        last[b.ID as isize] = local[b.ID as isize];
-        if ffi::is_nil(last[b.ID as isize]) {
+        last[b.ID] = local[b.ID];
+        if ffi::is_nil(last[b.ID]) {
             // With no local definition or phi, all predecessors agree.
             // At least one non-backedge predecessor has already been seen.
             for j in 0..b.Preds.len() {
                 let (pred, _) = pred_at(b, j);
-                if !ffi::is_nil(last[pred.ID as isize]) {
-                    last[b.ID as isize] = last[pred.ID as isize];
+                if !ffi::is_nil(last[pred.ID]) {
+                    last[b.ID] = last[pred.ID];
                     break
                 }
             }
         }
-        resched_trace(p, b, last[b.ID as isize]);
+        resched_trace(p, b, last[b.ID]);
     }
     last
 }
@@ -123,10 +123,10 @@ fn resched_frontier(
     header: LiveBlock,
     b: LiveBlock,
 ) -> () {
-    if !rw_same(last[b.ID as isize], x) {
+    if !rw_same(last[b.ID], x) {
         return ()
     }
-    for i in 0..successors_count(b) {
+    for i in 0..b.Succs.len() {
         let (target, slot) = edge_at(h, (b.ID as isize), false, i);
         let succ = h.block(target);
         if resched_dominates(p, header, succ) || !ffi::is_nil(resched_change(p, succ).1) {
@@ -175,9 +175,9 @@ fn resched_collect(h: Host, p: Resched, last: Vec[LiveValue], parent: LiveBlock,
                 }
             }
         }
-        let def = last[b.ID as isize];
+        let def = last[b.ID];
         if !ffi::is_nil(def) && def.Block.ID != b.ID {
-            for i in 0..successors_count(b) {
+            for i in 0..b.Succs.len() {
                 let (target, slot) = edge_at(h, (b.ID as isize), false, i);
                 for v in h.block(target).Values {
                     if v.Op == LiveOpPhi && rw_same(v.Args[slot], x) {

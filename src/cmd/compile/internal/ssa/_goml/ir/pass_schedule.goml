@@ -32,7 +32,7 @@ const SCHED_CONTROL: isize = 10;
 
 fn sched_score(h: Host, b: LiveBlock, v: LiveValue) -> isize {
     let op = (v.Op as isize);
-    if place_closure_ptr(v) || op == OpArgIntReg || op == OpArgFloatReg {
+    if v.Op.isLoweredGetClosurePtr() || op == OpArgIntReg || op == OpArgFloatReg {
         if b.ID != h.f.Entry.ID {
             reject(
                 h,
@@ -138,14 +138,14 @@ fn sched_block(h: Host, q: Schedule, b: LiveBlock, degree: Vec[isize], next_mem:
         if ffi::is_nil(mem) {
             continue
         }
-        let next = next_mem[mem.ID as isize];
-        if next >= 0 && dead_owner(h, next) == (b.ID as isize) {
+        let next = next_mem[mem.ID];
+        if next >= 0 && h.value(next).Block.ID == b.ID {
             sched_before(q, degree, (v.ID as isize), next);
         }
     }
     sched_sort(q);
     for v in b.Values {
-        if degree[v.ID as isize] == 0 {
+        if degree[v.ID] == 0 {
             sched_push(q, v);
         }
     }
@@ -162,7 +162,7 @@ fn sched_block(h: Host, q: Schedule, b: LiveBlock, degree: Vec[isize], next_mem:
             let next = sched_target(q, i);
             degree[next] = degree[next] - 1;
             if degree[next] == 0 {
-                sched_push(q, sched_value(h, next));
+                sched_push(q, h.value(next));
             }
         }
     }
@@ -204,7 +204,7 @@ fn sched_unlink(h: Host) -> () {
                 reject(h, (b.ID as isize), (v.ID as isize), "anchor or nil check still has uses");
             }
             if anchor {
-                dead_reset_args(h, (v.ID as isize));
+                v.resetArgs();
                 dead_place_value(h, (b.ID as isize), -1, (v.ID as isize));
                 continue
             }
@@ -214,7 +214,7 @@ fn sched_unlink(h: Host) -> () {
             sched_set(b, keep, v);
             keep += 1;
         }
-        dead_end_values(h, (b.ID as isize), keep);
+        b.truncateValues(keep);
     }
 }
 

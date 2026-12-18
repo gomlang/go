@@ -40,8 +40,6 @@ func (t *worklist) NextUse() *Value {
 	t.uses = t.uses[1:]
 	return v
 }
-func (v *Value) PassCandidate() bool             { return possibleConst(v) }
-func (v *Value) PassLiteral() bool               { return isConst(v) }
 func (t *worklist) Visited(v *Value, i int) bool { return t.visited[Edge{v.Block, i}] }
 func (t *worklist) Get(v *Value) (int, *Value)   { l := t.getLatticeCell(v); return int(l.tag), l.val }
 func (t *worklist) Set(v *Value, tag int, c *Value) {
@@ -71,6 +69,4 @@ func (t *worklist) Finish() {
 	f.Cache.freeBoolSlice(t.visitedBlock)
 }
 
-func (v *Value) PassWidenLoads(width int64) bool { return combineLoads(v, width) }
-func (v *Value) PassWidenStores()                { combineStores(v) }
-func (v *Value) PassStoreSize() int64            { return GoMLStoreType(v.Aux).Size() }
+func (v *Value) PassStoreSize() int64 { return GoMLStoreType(v.Aux).Size() }

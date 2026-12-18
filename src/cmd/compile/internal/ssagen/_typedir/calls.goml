@@ -25,7 +25,7 @@ fn emit_optional(b: Backend, x: Option[Expr]) -> Value {
 
 fn emit_target(b: Backend, callee: Callee) -> Value {
     match callee {
-        Direct(n) | Intrinsic(n) => read(b, n, name_type(n)),
+        Direct(n) | Intrinsic(n) => b.readName(n, name_type(n)),
         Closure(x) | Interface(x, _, _) => emit_expr(b, x),
     }
 }
@@ -62,8 +62,8 @@ fn prepare_call(b: Backend, c: Call, token: Option[Expr]) -> Operands {
 fn emit_call(b: Backend, c: Call, addr: bool) -> Value {
     let args = prepare_call(b, c, None);
     match c.callee {
-        Intrinsic(_) if !addr => intrinsic(b, args),
-        _ => call(b, args, addr),
+        Intrinsic(_) if !addr => b.emitIntrinsic(args),
+        _ => b.Call(args, addr),
     }
 }
 
@@ -71,9 +71,9 @@ fn emit_invoke(b: Backend, c: Call) -> () {
     let args = prepare_call(b, c, None);
     match c.callee {
         Intrinsic(_) => {
-            let _ = intrinsic(b, args);
+            let _ = b.emitIntrinsic(args);
         },
-        _ => invoke(b, args),
+        _ => b.callStmt(args),
     }
 }
 
@@ -82,9 +82,8 @@ fn emit_assert(b: Backend, a: Assertion, ok: bool) -> (Value, Value) {
     let src = a.value.ty;
     match a.kind {
         Static(itab, d, nil_panic) => {
-            let target = reflect_type(b, a.target);
-            static_assert(
-                b,
+            let target = b.reflectType(a.target);
+            b.staticAssertion(
                 a.pos,
                 src,
                 a.target,
@@ -99,8 +98,7 @@ fn emit_assert(b: Backend, a: Assertion, ok: bool) -> (Value, Value) {
         Dynamic(source, t, itab) => {
             let r = emit_optional(b, source);
             if !empty_interface(src) && !is_interface(a.target) {
-                dynamic_assert(
-                    b,
+                b.DynamicAssertion(
                     a.pos,
                     src,
                     a.target,
@@ -111,7 +109,7 @@ fn emit_assert(b: Backend, a: Assertion, ok: bool) -> (Value, Value) {
                     ok,
                 )
             } else {
-                dynamic_assert(b, a.pos, src, a.target, x, r, emit_optional(b, t), ffi::null(), ok)
+                b.DynamicAssertion(a.pos, src, a.target, x, r, emit_optional(b, t), ffi::null(), ok)
             }
         },
     }

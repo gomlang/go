@@ -12,16 +12,15 @@ fn emit_slice(
     safe: bool,
     delayed: bool,
 ) -> Value {
-    let check = delayed && check_ptr_enabled(b);
+    let check = delayed && b.checkPtrEnabled;
     let v = emit_checked(b, x, !check);
     let i = emit_optional(b, low);
     let j = emit_optional(b, high);
     let k = emit_optional(b, max);
-    let (p, l, c) = slice_parts(b, v, i, j, k, safe);
+    let (p, l, c) = b.slice(v, i, j, k, safe);
     if check {
         match x.kind.get() {
-            Convert(conv) => check_alignment(
-                b,
+            Convert(conv) => b.CheckAlignment(
                 x.ty,
                 v,
                 k,
@@ -31,9 +30,9 @@ fn emit_slice(
         }
     }
     if is_string(t) {
-        string_header(b, t, p, l)
+        b.StringHeader(t, p, l)
     } else {
-        slice_header(b, t, p, l, c)
+        b.SliceHeader(t, p, l, c)
     }
 }
 
@@ -45,8 +44,7 @@ fn emit_append(b: Backend, a: AppendArgs, inplace: bool) -> Value {
             emit_expr(b, a.slice)
         },
     );
-    append_values(
-        b,
+    b.appendValues(
         a.site,
         a.elements.len(),
         inplace,

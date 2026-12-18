@@ -12,7 +12,7 @@ fn nil_known(h: Host) -> Vec[isize] {
         for v in b.Values {
             match v.Op {
                 LiveOpAddr | LiveOpLocalAddr | LiveOpAddPtr | LiveOpOffPtr | LiveOpAdd32 | LiveOpAdd64 | LiveOpSub32 | LiveOpSub64 | LiveOpSlicePtr => {
-                    known[v.ID as isize] = (v.ID as isize);
+                    known[v.ID] = (v.ID as isize);
                 },
                 LiveOpPhi => phis.push(v),
                 _ => (),
@@ -22,18 +22,18 @@ fn nil_known(h: Host) -> Vec[isize] {
     loop {
         let mut change = false;
         for v in phis {
-            if known[v.ID as isize] >= 0 {
+            if known[v.ID] >= 0 {
                 continue
             }
             let mut all = true;
             for a in v.Args {
-                if known[a.ID as isize] < 0 {
+                if known[a.ID] < 0 {
                     all = false;
                     break
                 }
             }
             if all {
-                known[v.ID as isize] = (v.ID as isize);
+                known[v.ID] = (v.ID as isize);
                 change = true;
             }
         }
@@ -91,7 +91,7 @@ fn pass_nil(h: Host) -> () {
                 if known[ptr] >= 0 {
                     nil_warn(v);
                     nil_save(v, false);
-                    nil_copy(v, sched_value(h, known[ptr]));
+                    nil_copy(v, h.value(known[ptr]));
                     continue
                 }
                 known[ptr] = (v.ID as isize);
@@ -196,6 +196,6 @@ fn pass_late_nil(h: Host) -> () {
             }
         }
         nil_end_line(b, false);
-        dead_end_values(h, (b.ID as isize), keep);
+        b.truncateValues(keep);
     }
 }

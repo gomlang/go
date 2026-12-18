@@ -9,7 +9,7 @@ fn phi_arm(b: LiveBlock, i: isize) -> (LiveBlock, LiveBlock) {
     let (start, _) = pred_at(b, i);
     let mut p = start;
     let mut child = b;
-    while successors_count(p) == 1 && p.Preds.len() == 1 {
+    while p.Succs.len() == 1 && p.Preds.len() == 1 {
         child = p;
         let (prev, _) = pred_at(p, 0);
         p = prev;
@@ -26,11 +26,11 @@ fn phi_diamond(h: Host, b: LiveBlock) -> () {
     if p.ID != q.ID {
         return ()
     }
-    let l = (succ_at(p, 0).ID as isize);
-    let r = (succ_at(p, 1).ID as isize);
-    let rev = if l == (left.ID as isize) && r == (right.ID as isize) {
+    let l = p.Succs[0].b.ID;
+    let r = p.Succs[1].b.ID;
+    let rev = if l == left.ID && r == right.ID {
         0
-    } else if l == (right.ID as isize) && r == (left.ID as isize) {
+    } else if l == right.ID && r == left.ID {
         1
     } else {
         reject(h, (b.ID as isize), -1, "invalid phi predecessors");
@@ -53,20 +53,20 @@ fn phi_diamond(h: Host, b: LiveBlock) -> () {
             phi_boolean(
                 v,
                 if x.AuxInt == 1 {
-                    OpCopy
+                    LiveOpCopy
                 } else {
-                    OpNot
+                    LiveOpNot
                 },
                 c,
                 ffi::null(),
             );
         } else if x.Op == LiveOpConstBool && x.AuxInt == 1 && ancestor(y.Block, b) {
-            phi_boolean(v, OpOrB, c, y);
+            phi_boolean(v, LiveOpOrB, c, y);
         } else if ((y.Op == LiveOpConstBool && y.AuxInt == 0) || y.ID == c.ID)
             && ancestor(x.Block, b) {
-            phi_boolean(v, OpAndB, c, x);
+            phi_boolean(v, LiveOpAndB, c, x);
         } else if x.ID == c.ID && ancestor(y.Block, b) {
-            phi_boolean(v, OpOrB, c, y);
+            phi_boolean(v, LiveOpOrB, c, y);
         }
     }
 }
@@ -94,32 +94,32 @@ fn pass_phi(h: Host) -> () {
             let (p, i) = pred_at(b, 0);
             let (q, j) = pred_at(b, 1);
             if p.Kind == LiveBlockIf && is_parent(b, p) {
-                if ancestor(succ_at(p, 1 - i), q) {
-                    convert_phi(v, p, i);
+                if ancestor(p.Succs[1 - i].b, q) {
+                    convert_phi(p, v, i);
                     break
                 }
             } else if q.Kind == LiveBlockIf && is_parent(b, q) {
-                if ancestor(succ_at(q, 1 - j), p) {
-                    convert_phi(v, q, 1 - j);
+                if ancestor(q.Succs[1 - j].b, p) {
+                    convert_phi(q, v, 1 - j);
                     break
                 }
             } else {
                 if ffi::is_nil(tree) {
-                    tree = phi_lca(h);
+                    tree = phi_lca(h.f);
                 }
                 let d = common_dom(tree, p, q);
                 if d.Kind != LiveBlockIf {
                     break
                 }
-                let a = succ_at(d, 0);
-                let z = succ_at(d, 1);
+                let a = d.Succs[0].b;
+                let z = d.Succs[1].b;
                 if a.Preds.len() != 1 || z.Preds.len() != 1 {
                     break
                 }
                 if ancestor(a, p) && ancestor(z, q) {
-                    convert_phi(v, d, 0);
+                    convert_phi(d, v, 0);
                 } else if ancestor(z, p) && ancestor(a, q) {
-                    convert_phi(v, d, 1);
+                    convert_phi(d, v, 1);
                 } else {
                     break
                 }

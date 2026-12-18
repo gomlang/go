@@ -142,3 +142,49 @@ func TestGoMLConstantCache(t *testing.T) {
 		t.Fatal("folding replaced an existing cached constant")
 	}
 }
+
+func TestGoMLMemorySpans(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		offset  int64
+		op      Op
+		forward bool
+	}{
+		{"adjacent", 8, OpStore, true},
+		{"partial", 6, OpStore, false},
+		{"contained", 2, OpStore, false},
+		{"negative", -4, OpStore, false},
+		{"overflow", 1<<63 - 2, OpStore, false},
+		{"atomic", 8, OpAtomicStore32, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := testConfig(t)
+			i, u := c.config.Types.Int64, c.config.Types.UInt32
+			var aux Aux
+			if tc.op == OpStore {
+				aux = u
+			}
+			f := c.Fun("entry", Bloc("entry",
+				Valu("m", OpInitMem, types.TypeMem, 0, nil),
+				Valu("p", OpArg, i.PtrTo(), 0, nil),
+				Valu("x", OpArg, i, 0, nil),
+				Valu("first", OpStore, types.TypeMem, 0, i, "p", "x", "m"),
+				Valu("q", OpOffPtr, u.PtrTo(), tc.offset, nil, "p"),
+				Valu("y", OpConst32, u, 7, nil),
+				Valu("next", tc.op, types.TypeMem, 0, aux, "q", "y", "first"),
+				Valu("load", OpLoad, i, 0, nil, "p", "next"),
+				Exit("next")))
+			CheckFunc(f.f)
+			gomlOptimize(f.f)
+			CheckFunc(f.f)
+			load := f.values["load"]
+			if tc.forward {
+				if load.Op != OpCopy || load.Args[0] != f.values["x"] {
+					t.Fatalf("lost forwarding: %s", load.LongString())
+				}
+			} else if load.Op != OpLoad {
+				t.Fatalf("unsafe forwarding: %s", load.LongString())
+			}
+		})
+	}
+}

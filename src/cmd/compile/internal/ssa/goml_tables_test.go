@@ -134,6 +134,13 @@ func TestGoMLPhaseInstructionSets(t *testing.T) {
 		facts := gssa_ir_p_stage__facts(h, phase)
 		check := func() (failure any) {
 			defer func() { failure = recover() }()
+			if phase == "allocated" {
+				f.values["mem"].Op = Op(v.opcode)
+				if got := goMLAllocatedOpcode(h, int(f.values["mem"].ID)); got != v.opcode {
+					t.Fatalf("allocated opcode %d decoded as %d", v.opcode, got)
+				}
+				return nil
+			}
 			gssa_ir_p_inspect(g, facts)
 			return nil
 		}

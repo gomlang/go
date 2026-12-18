@@ -42,7 +42,7 @@ fn pass_lines(h: Host) -> () {
             record_end(s, b, line, !block_stmt);
             continue
         }
-        i = next_statement(b, i);
+        i = next_statement(b.Values[i], i, b);
         line = vs[i].Pos;
         default_stmt(vs[i]);
         if b.Preds.len() == 0 {
@@ -59,7 +59,7 @@ fn pass_lines(h: Host) -> () {
         i = i + 1;
         while i < vs.len() {
             if note_position(s, vs[i].Pos) {
-                i = next_statement(b, i);
+                i = next_statement(b.Values[i], i, b);
                 let pos = vs[i].Pos;
                 if !same_line(pos, line) {
                     mark_value(s, vs[i], line, ffi::null(), false);

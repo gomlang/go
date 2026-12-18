@@ -39,7 +39,7 @@ fn import_graph(h: Host, arena: Graph) -> Graph {
     let order = arena.order;
     order.truncate(0);
     for i in 0..count {
-        order.push(BlockId { index: block_at(h, i) });
+        order.push(BlockId { index: h.f.Blocks[i].ID as isize });
     }
     let blocks = arena.blocks;
     for i in 0..nb {

@@ -1,0 +1,145 @@
+package main;
+
+use std::build;
+use std::panic;
+use std::path;
+
+fn checkout(b: build::Builder, args: Vec[string]) -> build::Step {
+    go_command(b, false, args)
+}
+
+fn go_command(b: build::Builder, cross: bool, args: Vec[string]) -> build::Step {
+    let root = match path::absolute_structured("../../..") {
+        Ok(dir) => dir,
+        Err(e) => panic::raise(e.to_string()),
+    };
+    let cmd = b.command("env");
+    cmd.add_arg("GOROOT=" + root);
+    cmd.add_arg("GOTOOLCHAIN=local");
+    cmd.add_arg("GOOS=" + b.host_os());
+    cmd.add_arg("GOARCH=" + b.host_arch());
+    cmd.add_arg("GOWORK=off");
+    cmd.add_arg("GOML_WORKSPACE=off");
+    cmd.add_arg(
+        if cross {
+            "GOMLSSA_CROSS=1"
+        } else {
+            "GOMLSSA_CROSS=0"
+        },
+    );
+    cmd.add_arg(path::join(root, "bin/go"));
+    for arg in args {
+        cmd.add_arg(arg)
+    }
+    cmd
+}
+
+pub fn configure(b: build::Builder) -> () {
+    let ssa = "cmd/compile/internal/ssa";
+    let ssagen = "cmd/compile/internal/ssagen";
+    let tests = "cmd/compile/internal/test";
+    let check = b.step("check", "Check formatting and both sets of GoML bindings");
+    check.depends_on(b.fmt_check());
+    for dir in["internal/ssa/_goml", "internal/ssagen/_typedir"] {
+        let fmt = b.command("goml");
+        fmt.cwd(dir);
+        fmt.add_arg("fmt");
+        fmt.add_arg("--check");
+        check.depends_on(fmt)
+    }
+    check.depends_on(
+        checkout(b, Vec::from_array(["test", "-count=1", "-run", "^TestGoMLBindings$", tests])),
+    );
+    b.default_step(check);
+    let generate = b.step("generate", "Regenerate SSA and Typed IR bindings and Go sources");
+    generate.depends_on(checkout(b, Vec::from_array(["generate", "-run", "goml", ssa, ssagen])));
+    let compiler = checkout(b, Vec::from_array(["install", "cmd/compile"]));
+    compiler.depends_on(check);
+    let test = b.step("test", "Rebuild the compiler and run GoML and Typed IR tests");
+    let native = checkout(
+        b,
+        Vec::from_array(
+            [
+                "test",
+                "-count=1",
+                "-run",
+                "^(TestGoML|TestTypedIR)",
+                "-skip",
+                "^TestGoMLBindings$",
+                ssa,
+                ssagen,
+                tests,
+            ],
+        ),
+    );
+    native.depends_on(compiler);
+    test.depends_on(native);
+    let diff = checkout(b, Vec::from_array(["test", "-count=1", ssa + "/_goml/ssadiff"]));
+    diff.depends_on(compiler);
+    test.depends_on(diff);
+    let ci = b.step("ci", "Run native tests and the cross-compilation matrix");
+    ci.depends_on(test);
+    for (name, description, filter) in[
+        ("cross", "Compare SSA pass traces and object files for all targets", "^TestGoMLSSAPasses$"),
+        ("execute", "Run cross-target binaries with QEMU and Node.js", "^TestGoMLSSAExecution$"),
+    ] {
+        let step = b.step(name, description);
+        let compare = go_command(
+            b,
+            true,
+            Vec::from_array(["test", "-count=1", "-v", "-run", filter, tests]),
+        );
+        compare.depends_on(compiler);
+        step.depends_on(compare);
+        if name == "cross" {
+            ci.depends_on(step)
+        }
+    }
+    let bench = b.step("bench", "Measure compiler cost, code size and runtime allocations");
+    let compile = checkout(
+        b,
+        Vec::from_array(
+            [
+                "test",
+                "-run",
+                "^$",
+                "-bench",
+                "^BenchmarkGoMLCompile$",
+                "-benchtime=5x",
+                "-count=1",
+                tests,
+            ],
+        ),
+    );
+    compile.depends_on(compiler);
+    let mut previous = compile;
+    for mode in["typedir=0,gomlssa=0", "typedir=1,gomlssa=17"] {
+        let runtime = checkout(
+            b,
+            Vec::from_array(
+                [
+                    "test",
+                    "-a",
+                    "-run",
+                    "^$",
+                    "-bench",
+                    ".",
+                    "-benchmem",
+                    "-cpu=1",
+                    "-p=1",
+                    "-benchtime=250ms",
+                    "-count=3",
+                    "-gcflags=-l -d=" + mode,
+                    tests + "/testdata/gomlssa_memory",
+                    tests + "/testdata/gomlssa_bounds",
+                    tests + "/testdata/typedir_objects",
+                    tests + "/testdata/typedir_specialize",
+                    tests + "/testdata/gomlssa_vector",
+                ],
+            ),
+        );
+        runtime.depends_on(previous);
+        previous = runtime;
+    }
+    bench.depends_on(previous)
+}

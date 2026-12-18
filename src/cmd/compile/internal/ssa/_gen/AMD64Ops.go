@@ -893,6 +893,15 @@ func init() {
 
 		{name: "PXOR", argLength: 2, reg: fp21, asm: "PXOR", commutative: true, resultInArg0: true}, // exclusive or, applied to X regs (for float negation).
 		{name: "POR", argLength: 2, reg: fp21, asm: "POR", commutative: true, resultInArg0: true},   // inclusive or, applied to X regs (for float min/max).
+		{name: "PAND", argLength: 2, reg: fp21, asm: "PAND", commutative: true, resultInArg0: true},
+		{name: "PADDB", argLength: 2, reg: fp21, asm: "PADDB", commutative: true, resultInArg0: true},
+		{name: "PADDW", argLength: 2, reg: fp21, asm: "PADDW", commutative: true, resultInArg0: true},
+		{name: "PADDL", argLength: 2, reg: fp21, asm: "PADDL", commutative: true, resultInArg0: true},
+		{name: "PADDQ", argLength: 2, reg: fp21, asm: "PADDQ", commutative: true, resultInArg0: true},
+		{name: "PSUBB", argLength: 2, reg: fp21, asm: "PSUBB", resultInArg0: true},
+		{name: "PSUBW", argLength: 2, reg: fp21, asm: "PSUBW", resultInArg0: true},
+		{name: "PSUBL", argLength: 2, reg: fp21, asm: "PSUBL", resultInArg0: true},
+		{name: "PSUBQ", argLength: 2, reg: fp21, asm: "PSUBQ", resultInArg0: true},
 
 		{name: "LEAQ", argLength: 1, reg: gp11sb, asm: "LEAQ", aux: "SymOff", rematerializeable: true, symEffect: "Addr"}, // arg0 + auxint + offset encoded in aux
 		{name: "LEAL", argLength: 1, reg: gp11sb, asm: "LEAL", aux: "SymOff", rematerializeable: true, symEffect: "Addr"}, // arg0 + auxint + offset encoded in aux

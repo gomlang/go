@@ -424,41 +424,36 @@ type gssa__goml_m_Option____std_p_ffi_p__h2790da8e5b046b07d75ae3e936e9cdaa_es_r_
 	_tag uint8
 }
 
-type gssa_Option__i64 struct {
-	_p0  int64
-	_tag uint8
-}
-
 const (
-	gssa_ir_p_OpEqPtr int = 5468
+	gssa_ir_p_OpEqPtr int = 5477
 )
 
 const (
-	gssa_ir_p_OpEqInter int = 5469
+	gssa_ir_p_OpEqInter int = 5478
 )
 
 const (
-	gssa_ir_p_OpEqSlice int = 5470
+	gssa_ir_p_OpEqSlice int = 5479
 )
 
 const (
-	gssa_ir_p_OpPanicExtend int = 5607
+	gssa_ir_p_OpPanicExtend int = 5616
 )
 
 const (
-	gssa_ir_p_OpSpectreIndex int = 5696
+	gssa_ir_p_OpSpectreIndex int = 5705
 )
 
 const (
-	gssa_ir_p_OpSpectreSliceIndex int = 5697
+	gssa_ir_p_OpSpectreSliceIndex int = 5706
 )
 
 const (
-	gssa_ir_p_OpMemEq int = 5763
+	gssa_ir_p_OpMemEq int = 5772
 )
 
 const (
-	gssa_ir_p_OpZeroSIMD int = 5765
+	gssa_ir_p_OpZeroSIMD int = 5774
 )
 
 func gssa_has__pass(name__0 string) bool {
@@ -476,6 +471,22 @@ func gssa_has__pass(name__0 string) bool {
 func gssa_interpret(h__0 *GoMLHost, run__0 *GoMLExecution, budget__0 int) struct{} {
 	gssa_ir_p_interpret__generic(h__0, run__0, budget__0)
 	return struct{}{}
+}
+
+func gssa_allocated__opcode(h__0 *GoMLHost, index__0 int) int {
+	var inline0 gssa_ir_p_Graph = gssa_ir_p_empty__graph()
+	var inline1 gssa_ir_p_Graph = gssa_ir_p_import__graph(h__0, inline0)
+	var inline2 bool = gssa_ir_p_graph__value__exists(inline1, index__0)
+	var inline3 bool = !inline2
+	if inline3 {
+		gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(h__0, -1, index__0, "missing instruction in allocation opcode probe")
+	} else {
+	}
+	var inline4 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = inline1.values
+	var inline5 gssa_ir_p_RawValue = gssa_vec_get___goml_m_Vec__18gssa_p_ir_p_RawValue(inline4, index__0)
+	var inline6 gssa_ir_p_AllocatedInstruction = gssa_ir_p_allocated__instruction__of(inline1, inline5)
+	var inline7 int = gssa_ir_p_allocated__code(inline6)
+	return inline7
 }
 
 func gssa_ir_p_interpret__generic(h__0 *GoMLHost, run__0 *GoMLExecution, budget__0 int) struct{} {
@@ -1175,6 +1186,65 @@ func gssa_ir_p_as__memory(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) int {
 	return t5
 }
 
+func gssa_ir_p_graph__value__exists(g__0 gssa_ir_p_Graph, i__0 int) bool {
+	var t0 bool = i__0 >= 0
+	var jp0 bool
+	if t0 {
+		var t4 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = g__0.values
+		var t5 int
+		var inline0 int = gssa_vec_len___goml_m_Vec__18gssa_p_ir_p_RawValue(t4)
+		t5 = inline0
+		var t6 bool = i__0 < t5
+		jp0 = t6
+	} else {
+		jp0 = false
+	}
+	if jp0 {
+		var t1 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = g__0.values
+		var t2 gssa_ir_p_RawValue = gssa_vec_get___goml_m_Vec__18gssa_p_ir_p_RawValue(t1, i__0)
+		var t3 bool = t2.live
+		return t3
+	} else {
+		return false
+	}
+}
+
+func gssa_ir_p_allocated__instruction__of(g__0 gssa_ir_p_Graph, v__0 gssa_ir_p_RawValue) gssa_ir_p_AllocatedInstruction {
+	var mtmp0 int = v__0.opcode
+	switch mtmp0 {
+	case 5574:
+		return gssa_RegisterCopy{}
+	case 5685:
+		return gssa_Reload{}
+	case 5684:
+		return gssa_Spill{}
+	case 5769:
+		return gssa_RegisterClobber{}
+	default:
+		var t0 gssa_ir_p_LoweredInstruction
+		var inline0 gssa__goml_m_Option____gssa_p_ir_p_LoweredInstruction = gssa_ir_p_selected__instruction(g__0, v__0)
+		switch inline0._tag {
+		case 0:
+			var inline1 *GoMLHost = g__0.owner
+			var inline3 int = v__0.block.index
+			var inline5 int = v__0.id.index
+			gssa__goml_ffi_method_Reject_x00__o_ffi____z__o__q__hba1512beaff1ee3404e3119461b09ce9(inline1, inline3, inline5, "unlowered operation")
+			t0 = gssa_ir_p_LoweredInstruction{
+				_tag: 2,
+			}
+		case 1:
+			var inline7 gssa_ir_p_LoweredInstruction = inline0._p0
+			t0 = inline7
+		default:
+			panic("non-exhaustive match")
+		}
+		var t1 gssa_ir_p_AllocatedInstruction = gssa_Assigned{
+			_0: t0,
+		}
+		return t1
+	}
+}
+
 func gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_push____T__Vec_l_i64_r_(self__0 *gssa__goml_vec_Vec_5int64, elem__0 *gssa__goml_vec_int64) struct{} {
 	gssa_vec_push__Vec_10Vec_5int64(self__0, elem__0)
 	return struct{}{}
@@ -1453,21 +1523,21 @@ func gssa_ir_p_slot__type(t__0 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h
 func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_ir_p_Evaluation {
 	var a__0 *gssa__goml_vec__goml_m_gssa_p_ir_p_ValueId = v__0.args
 	var op__0 int = v__0.opcode
-	var t0 bool = op__0 == 5578
+	var t0 bool = op__0 == 5587
 	if t0 {
 		var t1 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: 0,
 		}
 		return t1
 	} else {
-		var t2 bool = op__0 == 5569
+		var t2 bool = op__0 == 5578
 		if t2 {
 			var t3 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: 0,
 			}
 			return t3
 		} else {
-			var t4 bool = op__0 == 5579
+			var t4 bool = op__0 == 5588
 			if t4 {
 				var t5 *GoMLExecution = s__0.run
 				var t7 int = v__0.id.index
@@ -1485,7 +1555,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 				var t10 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t9)
 				return t10
 			} else {
-				var t11 bool = op__0 == 5580
+				var t11 bool = op__0 == 5589
 				if t11 {
 					var t12 *GoMLExecution = s__0.run
 					var t14 int = v__0.id.index
@@ -1503,7 +1573,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 					var t17 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t16)
 					return t17
 				} else {
-					var t18 bool = op__0 == 5581
+					var t18 bool = op__0 == 5590
 					if t18 {
 						var t19 *GoMLExecution = s__0.run
 						var t21 int = v__0.id.index
@@ -1521,7 +1591,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 						var t24 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t23)
 						return t24
 					} else {
-						var t25 bool = op__0 == 5582
+						var t25 bool = op__0 == 5591
 						if t25 {
 							var t26 *GoMLExecution = s__0.run
 							var t28 int = v__0.id.index
@@ -1539,7 +1609,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 							var t31 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t30)
 							return t31
 						} else {
-							var t32 bool = op__0 == 5583
+							var t32 bool = op__0 == 5592
 							if t32 {
 								var t33 *GoMLExecution = s__0.run
 								var t35 int = v__0.id.index
@@ -1557,7 +1627,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 								var t38 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t37)
 								return t38
 							} else {
-								var t39 bool = op__0 == 5584
+								var t39 bool = op__0 == 5593
 								if t39 {
 									var t40 *GoMLExecution = s__0.run
 									var t42 int = v__0.id.index
@@ -1575,7 +1645,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 									var t45 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t44)
 									return t45
 								} else {
-									var t46 bool = op__0 == 5585
+									var t46 bool = op__0 == 5594
 									if t46 {
 										var t47 *GoMLExecution = s__0.run
 										var t49 int = v__0.id.index
@@ -1593,7 +1663,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 										var t52 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t51)
 										return t52
 									} else {
-										var t53 bool = op__0 == 5651
+										var t53 bool = op__0 == 5660
 										if t53 {
 											var t54 *GoMLExecution = s__0.run
 											var t56 int = v__0.id.index
@@ -1611,7 +1681,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 											var t59 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t58)
 											return t59
 										} else {
-											var t60 bool = op__0 == 5652
+											var t60 bool = op__0 == 5661
 											if t60 {
 												var t61 *GoMLExecution = s__0.run
 												var t63 int = v__0.id.index
@@ -1629,7 +1699,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 												var t66 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t65)
 												return t66
 											} else {
-												var t67 bool = op__0 == 5653
+												var t67 bool = op__0 == 5662
 												if t67 {
 													var t68 *GoMLExecution = s__0.run
 													var t70 int = v__0.id.index
@@ -1647,7 +1717,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 													var t73 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t72)
 													return t73
 												} else {
-													var t74 bool = op__0 == 5654
+													var t74 bool = op__0 == 5663
 													if t74 {
 														var t75 *GoMLExecution = s__0.run
 														var t77 int = v__0.id.index
@@ -1665,7 +1735,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 														var t80 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t79)
 														return t80
 													} else {
-														var t81 bool = op__0 == 5605
+														var t81 bool = op__0 == 5614
 														if t81 {
 															var t82 *GoMLExecution = s__0.run
 															var t84 int = v__0.id.index
@@ -1683,7 +1753,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 															var t87 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t86)
 															return t87
 														} else {
-															var t88 bool = op__0 == 5568
+															var t88 bool = op__0 == 5577
 															if t88 {
 																var t89 *GoMLExecution = s__0.run
 																var t91 int = v__0.id.index
@@ -1701,7 +1771,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																var t94 gssa_ir_p_Evaluation = gssa_ir_p_import__bits(g__0, s__0, v__0, t93)
 																return t94
 															} else {
-																var t95 bool = op__0 == 5354
+																var t95 bool = op__0 == 5363
 																var jp0 bool
 																if t95 {
 																	var t554 bool
@@ -1727,7 +1797,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																	}
 																	return t102
 																} else {
-																	var t103 bool = op__0 == 5576
+																	var t103 bool = op__0 == 5585
 																	if t103 {
 																		var fields__0 *gssa__goml_vec_int64
 																		var inline21 *gssa__goml_vec_int64 = gssa_vec_new__Vec_5int64()
@@ -1760,7 +1830,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																		}
 																		return t106
 																	} else {
-																		var t109 bool = op__0 == 5577
+																		var t109 bool = op__0 == 5586
 																		if t109 {
 																			var fields__0 *gssa__goml_vec_int64
 																			var inline24 *gssa__goml_vec_int64 = gssa_vec_new__Vec_5int64()
@@ -1787,7 +1857,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																			}
 																			return t112
 																		} else {
-																			var t115 bool = op__0 == 5586
+																			var t115 bool = op__0 == 5595
 																			if t115 {
 																				var t116 *gssa__goml_vec_int64 = s__0.values
 																				var t117 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1798,7 +1868,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																				}
 																				return t120
 																			} else {
-																				var t121 bool = op__0 == 5566
+																				var t121 bool = op__0 == 5575
 																				if t121 {
 																					var t122 *gssa__goml_vec_int64 = s__0.values
 																					var t123 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1809,7 +1879,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																					}
 																					return t126
 																				} else {
-																					var t127 bool = op__0 == 5679
+																					var t127 bool = op__0 == 5688
 																					if t127 {
 																						var t128 *gssa__goml_vec_int64 = s__0.values
 																						var t129 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1820,7 +1890,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																						}
 																						return t132
 																					} else {
-																						var t133 bool = op__0 == 5680
+																						var t133 bool = op__0 == 5689
 																						if t133 {
 																							var t134 *gssa__goml_vec_int64 = s__0.values
 																							var t135 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1831,7 +1901,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																							}
 																							return t138
 																						} else {
-																							var t139 bool = op__0 == 5603
+																							var t139 bool = op__0 == 5612
 																							if t139 {
 																								var t140 *gssa__goml_vec_int64 = s__0.values
 																								var t141 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1842,7 +1912,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																								}
 																								return t144
 																							} else {
-																								var t145 bool = op__0 == 882
+																								var t145 bool = op__0 == 891
 																								if t145 {
 																									var t146 *gssa__goml_vec_int64 = s__0.values
 																									var t147 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1853,7 +1923,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																									}
 																									return t150
 																								} else {
-																									var t151 bool = op__0 == 5681
+																									var t151 bool = op__0 == 5690
 																									if t151 {
 																										var t152 *gssa__goml_vec_int64 = s__0.values
 																										var t153 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 1)
@@ -1864,7 +1934,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																										}
 																										return t156
 																									} else {
-																										var t157 bool = op__0 == 5604
+																										var t157 bool = op__0 == 5613
 																										if t157 {
 																											var t158 *GoMLExecution = s__0.run
 																											var t160 int = v__0.id.index
@@ -1886,14 +1956,14 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																											}
 																											return t167
 																										} else {
-																											var t168 bool = op__0 == 5682
+																											var t168 bool = op__0 == 5691
 																											if t168 {
 																												var t169 gssa_ir_p_Evaluation = gssa_Computed{
 																													_0: 0,
 																												}
 																												return t169
 																											} else {
-																												var t170 bool = op__0 == 5359
+																												var t170 bool = op__0 == 5368
 																												if t170 {
 																													var t171 *gssa__goml_vec_int64 = s__0.values
 																													var t172 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1909,7 +1979,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																													}
 																													return t180
 																												} else {
-																													var t181 bool = op__0 == 5366
+																													var t181 bool = op__0 == 5375
 																													if t181 {
 																														var t182 *gssa__goml_vec_int64 = s__0.values
 																														var t183 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1925,7 +1995,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																														}
 																														return t191
 																													} else {
-																														var t192 bool = op__0 == 5656
+																														var t192 bool = op__0 == 5665
 																														if t192 {
 																															var t193 *gssa__goml_vec_int64 = s__0.values
 																															var t194 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1938,7 +2008,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																															}
 																															return t199
 																														} else {
-																															var t200 bool = op__0 == 5655
+																															var t200 bool = op__0 == 5664
 																															if t200 {
 																																var t201 *gssa__goml_vec_int64 = s__0.values
 																																var t202 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1958,7 +2028,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																}
 																																return t214
 																															} else {
-																																var t215 bool = op__0 == 5647
+																																var t215 bool = op__0 == 5656
 																																if t215 {
 																																	var t216 *gssa__goml_vec_int64 = s__0.values
 																																	var t217 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1971,7 +2041,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																	}
 																																	return t222
 																																} else {
-																																	var t223 bool = op__0 == 5468
+																																	var t223 bool = op__0 == 5477
 																																	if t223 {
 																																		var t224 *gssa__goml_vec_int64 = s__0.values
 																																		var t225 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -1990,7 +2060,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																		}
 																																		return t236
 																																	} else {
-																																		var t237 bool = op__0 == 5477
+																																		var t237 bool = op__0 == 5486
 																																		if t237 {
 																																			var t238 *gssa__goml_vec_int64 = s__0.values
 																																			var t239 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2009,7 +2079,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																			}
 																																			return t250
 																																		} else {
-																																			var t251 bool = op__0 == 5469
+																																			var t251 bool = op__0 == 5478
 																																			if t251 {
 																																				var t252 *gssa__goml_vec_int64 = s__0.values
 																																				var t253 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2039,7 +2109,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																				}
 																																				return t266
 																																			} else {
-																																				var t268 bool = op__0 == 5478
+																																				var t268 bool = op__0 == 5487
 																																				if t268 {
 																																					var t269 *gssa__goml_vec_int64 = s__0.values
 																																					var t270 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2069,7 +2139,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																					}
 																																					return t283
 																																				} else {
-																																					var t285 bool = op__0 == 5470
+																																					var t285 bool = op__0 == 5479
 																																					if t285 {
 																																						var t286 *gssa__goml_vec_int64 = s__0.values
 																																						var t287 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2099,7 +2169,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																						}
 																																						return t300
 																																					} else {
-																																						var t302 bool = op__0 == 5479
+																																						var t302 bool = op__0 == 5488
 																																						if t302 {
 																																							var t303 *gssa__goml_vec_int64 = s__0.values
 																																							var t304 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2129,7 +2199,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																							}
 																																							return t317
 																																						} else {
-																																							var t319 bool = op__0 == 5648
+																																							var t319 bool = op__0 == 5657
 																																							if t319 {
 																																								var t320 *gssa__goml_vec_int64 = s__0.values
 																																								var t321 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2191,7 +2261,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																									return t331
 																																								}
 																																							} else {
-																																								var t336 bool = op__0 == 5649
+																																								var t336 bool = op__0 == 5658
 																																								if t336 {
 																																									var t337 *gssa__goml_vec_int64 = s__0.values
 																																									var t338 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2253,7 +2323,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																										return t348
 																																									}
 																																								} else {
-																																									var t353 bool = op__0 == 5696
+																																									var t353 bool = op__0 == 5705
 																																									if t353 {
 																																										var t354 *gssa__goml_vec_int64 = s__0.values
 																																										var t355 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2315,7 +2385,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																											return t365
 																																										}
 																																									} else {
-																																										var t370 bool = op__0 == 5697
+																																										var t370 bool = op__0 == 5706
 																																										if t370 {
 																																											var t371 *gssa__goml_vec_int64 = s__0.values
 																																											var t372 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2377,7 +2447,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																												return t382
 																																											}
 																																										} else {
-																																											var t387 bool = op__0 == 5606
+																																											var t387 bool = op__0 == 5615
 																																											if t387 {
 																																												var t388 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_len____T__gssa_p_ir_p_ValueId(a__0)
 																																												var last__0 int = t388 - 1
@@ -2422,7 +2492,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																												}
 																																												return t403
 																																											} else {
-																																												var t419 bool = op__0 == 5607
+																																												var t419 bool = op__0 == 5616
 																																												if t419 {
 																																													var t420 int = gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_len____T__gssa_p_ir_p_ValueId(a__0)
 																																													var last__0 int = t420 - 1
@@ -2467,7 +2537,7 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																													}
 																																													return t435
 																																												} else {
-																																													var t451 bool = op__0 == 5764
+																																													var t451 bool = op__0 == 5773
 																																													if t451 {
 																																														var t452 *gssa__goml_vec_Vec_5int64 = s__0.images
 																																														var t453 *gssa__goml_vec_int64 = gssa_vec_get__Vec_10Vec_5int64(t452, 0)
@@ -2480,128 +2550,128 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																														}
 																																														return t456
 																																													} else {
-																																														var t457 bool = op__0 == 5657
+																																														var t457 bool = op__0 == 5666
 																																														if t457 {
 																																															var t458 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																															return t458
 																																														} else {
-																																															var t459 bool = op__0 == 5665
+																																															var t459 bool = op__0 == 5674
 																																															if t459 {
 																																																var t460 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																return t460
 																																															} else {
-																																																var t461 bool = op__0 == 5662
+																																																var t461 bool = op__0 == 5671
 																																																if t461 {
 																																																	var t462 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																	return t462
 																																																} else {
-																																																	var t463 bool = op__0 == 5668
+																																																	var t463 bool = op__0 == 5677
 																																																	if t463 {
 																																																		var t464 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																		return t464
 																																																	} else {
-																																																		var t465 bool = op__0 == 5671
+																																																		var t465 bool = op__0 == 5680
 																																																		if t465 {
 																																																			var t466 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																			return t466
 																																																		} else {
-																																																			var t467 bool = op__0 == 5673
+																																																			var t467 bool = op__0 == 5682
 																																																			if t467 {
 																																																				var t468 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																				return t468
 																																																			} else {
-																																																				var t469 bool = op__0 == 5708
+																																																				var t469 bool = op__0 == 5717
 																																																				if t469 {
 																																																					var t470 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																					return t470
 																																																				} else {
-																																																					var t471 bool = op__0 == 5711
+																																																					var t471 bool = op__0 == 5720
 																																																					if t471 {
 																																																						var t472 gssa_ir_p_Evaluation = gssa_ir_p_components(s__0, v__0)
 																																																						return t472
 																																																					} else {
-																																																						var t473 bool = op__0 == 5658
+																																																						var t473 bool = op__0 == 5667
 																																																						if t473 {
 																																																							var t474 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																							return t474
 																																																						} else {
-																																																							var t475 bool = op__0 == 5661
+																																																							var t475 bool = op__0 == 5670
 																																																							if t475 {
 																																																								var t476 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																								return t476
 																																																							} else {
-																																																								var t477 bool = op__0 == 5666
+																																																								var t477 bool = op__0 == 5675
 																																																								if t477 {
 																																																									var t478 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																									return t478
 																																																								} else {
-																																																									var t479 bool = op__0 == 5663
+																																																									var t479 bool = op__0 == 5672
 																																																									if t479 {
 																																																										var t480 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																										return t480
 																																																									} else {
-																																																										var t481 bool = op__0 == 5669
+																																																										var t481 bool = op__0 == 5678
 																																																										if t481 {
 																																																											var t482 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																											return t482
 																																																										} else {
-																																																											var t483 bool = op__0 == 5706
+																																																											var t483 bool = op__0 == 5715
 																																																											if t483 {
 																																																												var t484 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 0)
 																																																												return t484
 																																																											} else {
-																																																												var t485 bool = op__0 == 5659
+																																																												var t485 bool = op__0 == 5668
 																																																												if t485 {
 																																																													var t486 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 1)
 																																																													return t486
 																																																												} else {
-																																																													var t487 bool = op__0 == 5667
+																																																													var t487 bool = op__0 == 5676
 																																																													if t487 {
 																																																														var t488 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 1)
 																																																														return t488
 																																																													} else {
-																																																														var t489 bool = op__0 == 5664
+																																																														var t489 bool = op__0 == 5673
 																																																														if t489 {
 																																																															var t490 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 1)
 																																																															return t490
 																																																														} else {
-																																																															var t491 bool = op__0 == 5670
+																																																															var t491 bool = op__0 == 5679
 																																																															if t491 {
 																																																																var t492 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 1)
 																																																																return t492
 																																																															} else {
-																																																																var t493 bool = op__0 == 5707
+																																																																var t493 bool = op__0 == 5716
 																																																																if t493 {
 																																																																	var t494 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 1)
 																																																																	return t494
 																																																																} else {
-																																																																	var t495 bool = op__0 == 5660
+																																																																	var t495 bool = op__0 == 5669
 																																																																	if t495 {
 																																																																		var t496 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, 2)
 																																																																		return t496
 																																																																	} else {
-																																																																		var t497 bool = op__0 == 5674
+																																																																		var t497 bool = op__0 == 5683
 																																																																		if t497 {
 																																																																			var t498 int64 = v__0.aux_int
 																																																																			var t499 int = int(int64(t498))
 																																																																			var t500 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, t499)
 																																																																			return t500
 																																																																		} else {
-																																																																			var t501 bool = op__0 == 5672
+																																																																			var t501 bool = op__0 == 5681
 																																																																			if t501 {
 																																																																				var t502 int64 = v__0.aux_int
 																																																																				var t503 int = int(int64(t502))
 																																																																				var t504 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, t503)
 																																																																				return t504
 																																																																			} else {
-																																																																				var t505 bool = op__0 == 5709
+																																																																				var t505 bool = op__0 == 5718
 																																																																				if t505 {
 																																																																					var t506 int64 = v__0.aux_int
 																																																																					var t507 int = int(int64(t506))
 																																																																					var t508 gssa_ir_p_Evaluation = gssa_ir_p_project(s__0, v__0, t507)
 																																																																					return t508
 																																																																				} else {
-																																																																					var t509 bool = op__0 == 5710
+																																																																					var t509 bool = op__0 == 5719
 																																																																					if t509 {
 																																																																						var t510 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = g__0.values
 																																																																						var t511 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 0)
@@ -2617,42 +2687,42 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																																																						}
 																																																																						return t518
 																																																																					} else {
-																																																																						var t519 bool = op__0 == 5613
+																																																																						var t519 bool = op__0 == 5622
 																																																																						if t519 {
 																																																																							var t520 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																							return t520
 																																																																						} else {
-																																																																							var t521 bool = op__0 == 5612
+																																																																							var t521 bool = op__0 == 5621
 																																																																							if t521 {
 																																																																								var t522 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																								return t522
 																																																																							} else {
-																																																																								var t523 bool = op__0 == 5614
+																																																																								var t523 bool = op__0 == 5623
 																																																																								if t523 {
 																																																																									var t524 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																									return t524
 																																																																								} else {
-																																																																									var t525 bool = op__0 == 5615
+																																																																									var t525 bool = op__0 == 5624
 																																																																									if t525 {
 																																																																										var t526 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																										return t526
 																																																																									} else {
-																																																																										var t527 bool = op__0 == 5609
+																																																																										var t527 bool = op__0 == 5618
 																																																																										if t527 {
 																																																																											var t528 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																											return t528
 																																																																										} else {
-																																																																											var t529 bool = op__0 == 5608
+																																																																											var t529 bool = op__0 == 5617
 																																																																											if t529 {
 																																																																												var t530 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																												return t530
 																																																																											} else {
-																																																																												var t531 bool = op__0 == 5610
+																																																																												var t531 bool = op__0 == 5619
 																																																																												if t531 {
 																																																																													var t532 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																													return t532
 																																																																												} else {
-																																																																													var t533 bool = op__0 == 5611
+																																																																													var t533 bool = op__0 == 5620
 																																																																													if t533 {
 																																																																														var t534 gssa_ir_p_Evaluation = gssa_ir_p_call__step(g__0, s__0, v__0)
 																																																																														return t534
@@ -2662,37 +2732,37 @@ func gssa_ir_p_special__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gs
 																																																																															var t536 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																															return t536
 																																																																														} else {
-																																																																															var t537 bool = op__0 == 815
+																																																																															var t537 bool = op__0 == 824
 																																																																															if t537 {
 																																																																																var t538 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																return t538
 																																																																															} else {
-																																																																																var t539 bool = op__0 == 816
+																																																																																var t539 bool = op__0 == 825
 																																																																																if t539 {
 																																																																																	var t540 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																	return t540
 																																																																																} else {
-																																																																																	var t541 bool = op__0 == 812
+																																																																																	var t541 bool = op__0 == 821
 																																																																																	if t541 {
 																																																																																		var t542 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																		return t542
 																																																																																	} else {
-																																																																																		var t543 bool = op__0 == 811
+																																																																																		var t543 bool = op__0 == 820
 																																																																																		if t543 {
 																																																																																			var t544 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																			return t544
 																																																																																		} else {
-																																																																																			var t545 bool = op__0 == 814
+																																																																																			var t545 bool = op__0 == 823
 																																																																																			if t545 {
 																																																																																				var t546 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																				return t546
 																																																																																			} else {
-																																																																																				var t547 bool = op__0 == 810
+																																																																																				var t547 bool = op__0 == 819
 																																																																																				if t547 {
 																																																																																					var t548 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																					return t548
 																																																																																				} else {
-																																																																																					var t549 bool = op__0 == 813
+																																																																																					var t549 bool = op__0 == 822
 																																																																																					if t549 {
 																																																																																						var t550 gssa_ir_p_Evaluation = gssa_ir_p_vector__step(g__0, s__0, v__0)
 																																																																																						return t550
@@ -2820,106 +2890,106 @@ func gssa_ir_p_memory__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gss
 	var mtmp0 int = v__0.opcode
 	var jp0 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int
 	switch mtmp0 {
-	case 5587:
+	case 5596:
 		var t8 gssa_ir_p_Evaluation = gssa_ir_p_mem__typed(g__0, s__0, v__0, m__0, false)
 		return t8
-	case 5588:
+	case 5597:
 		var t9 gssa_ir_p_Evaluation = gssa_ir_p_mem__typed(g__0, s__0, v__0, m__0, false)
 		return t9
-	case 5589:
+	case 5598:
 		var t10 gssa_ir_p_Evaluation = gssa_ir_p_mem__typed(g__0, s__0, v__0, m__0, true)
 		return t10
-	case 5600:
+	case 5609:
 		var t11 gssa_ir_p_Evaluation = gssa_ir_p_mem__typed(g__0, s__0, v__0, m__0, true)
 		return t11
-	case 5598:
+	case 5607:
 		var t12 gssa_ir_p_Evaluation = gssa_ir_p_mem__bulk(g__0, s__0, v__0, m__0)
 		return t12
-	case 5601:
+	case 5610:
 		var t13 gssa_ir_p_Evaluation = gssa_ir_p_mem__bulk(g__0, s__0, v__0, m__0)
 		return t13
-	case 5599:
+	case 5608:
 		var t14 gssa_ir_p_Evaluation = gssa_ir_p_mem__bulk(g__0, s__0, v__0, m__0)
 		return t14
-	case 5602:
+	case 5611:
 		var t15 gssa_ir_p_Evaluation = gssa_ir_p_mem__bulk(g__0, s__0, v__0, m__0)
 		return t15
-	case 5763:
+	case 5772:
 		var t16 gssa_ir_p_Evaluation = gssa_ir_p_mem__bulk(g__0, s__0, v__0, m__0)
 		return t16
-	case 5761:
+	case 5770:
 		var t17 int64 = int64(int(m__0))
 		var t18 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t17,
 		}
 		return t18
-	case 5762:
+	case 5771:
 		var t19 int64 = int64(int(m__0))
 		var t20 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t19,
 		}
 		return t20
-	case 5758:
+	case 5767:
 		var t21 int64 = int64(int(m__0))
 		var t22 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t21,
 		}
 		return t22
-	case 5590:
+	case 5599:
 		var t23 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 1)
 		return t23
-	case 5594:
+	case 5603:
 		var t24 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 1)
 		return t24
-	case 5591:
+	case 5600:
 		var t25 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 2)
 		return t25
-	case 5595:
+	case 5604:
 		var t26 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 2)
 		return t26
-	case 5592:
+	case 5601:
 		var t27 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 4)
 		return t27
-	case 5596:
+	case 5605:
 		var t28 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 4)
 		return t28
-	case 5593:
+	case 5602:
 		var t29 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 8)
 		return t29
-	case 5597:
+	case 5606:
 		var t30 gssa_ir_p_Evaluation = gssa_ir_p_mem__masked(g__0, s__0, v__0, m__0, 8)
 		return t30
-	case 5712:
+	case 5721:
 		var t31 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicRead,
 			_1: 1,
 		}
 		jp0 = t31
-	case 5713:
+	case 5722:
 		var t32 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicRead,
 			_1: 4,
 		}
 		jp0 = t32
-	case 5716:
+	case 5725:
 		var t33 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicRead,
 			_1: 4,
 		}
 		jp0 = t33
-	case 5714:
+	case 5723:
 		var t34 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicRead,
 			_1: 8,
 		}
 		jp0 = t34
-	case 5717:
+	case 5726:
 		var t35 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicRead,
 			_1: 8,
 		}
 		jp0 = t35
-	case 5715:
+	case 5724:
 		var t36 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = v__0.ty
 		var t37 *_goml_ffi_import_cmd_f_compile_f_in_al_f_types_h035d369180eacea032c09f7049507dcc.Type = gssa__goml_ffi_method_FieldType_x00__o_f__t_Type_r__had6a1443d2072919e445dea5b7888b66(t36, 0)
 		var t38 int64 = gssa__goml_ffi_method_Size_x00__o_ffi_p____m__z_i64_hd34c6ff18f5dbd940451f451cc435f77(t37)
@@ -2929,7 +2999,7 @@ func gssa_ir_p_memory__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gss
 			_1: t39,
 		}
 		jp0 = t40
-	case 5721:
+	case 5730:
 		var t41 *gssa__goml_vec__goml_m_gssa_p_ir_p_RawValue = g__0.values
 		var t42 gssa_ir_p_ValueId = gssa_vec_get___goml_m_Vec__17gssa_p_ir_p_ValueId(a__0, 1)
 		var t43 int = t42.index
@@ -2942,235 +3012,235 @@ func gssa_ir_p_memory__step(g__0 gssa_ir_p_Graph, s__0 gssa_ir_p_Frame, v__0 gss
 			_1: t47,
 		}
 		jp0 = t48
-	case 5718:
+	case 5727:
 		var t49 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 1,
 		}
 		jp0 = t49
-	case 5742:
+	case 5751:
 		var t50 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 1,
 		}
 		jp0 = t50
-	case 5724:
+	case 5733:
 		var t51 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 1,
 		}
 		jp0 = t51
-	case 5747:
+	case 5756:
 		var t52 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 1,
 		}
 		jp0 = t52
-	case 5719:
+	case 5728:
 		var t53 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 4,
 		}
 		jp0 = t53
-	case 5722:
+	case 5731:
 		var t54 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 4,
 		}
 		jp0 = t54
-	case 5743:
+	case 5752:
 		var t55 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 4,
 		}
 		jp0 = t55
-	case 5725:
+	case 5734:
 		var t56 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 4,
 		}
 		jp0 = t56
-	case 5748:
+	case 5757:
 		var t57 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 4,
 		}
 		jp0 = t57
-	case 5720:
+	case 5729:
 		var t58 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 8,
 		}
 		jp0 = t58
-	case 5723:
+	case 5732:
 		var t59 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 8,
 		}
 		jp0 = t59
-	case 5744:
+	case 5753:
 		var t60 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 8,
 		}
 		jp0 = t60
-	case 5726:
+	case 5735:
 		var t61 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 8,
 		}
 		jp0 = t61
-	case 5749:
+	case 5758:
 		var t62 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicSet,
 			_1: 8,
 		}
 		jp0 = t62
-	case 5727:
+	case 5736:
 		var t63 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIncrement,
 			_1: 4,
 		}
 		jp0 = t63
-	case 5745:
+	case 5754:
 		var t64 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIncrement,
 			_1: 4,
 		}
 		jp0 = t64
-	case 5728:
+	case 5737:
 		var t65 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIncrement,
 			_1: 8,
 		}
 		jp0 = t65
-	case 5746:
+	case 5755:
 		var t66 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIncrement,
 			_1: 8,
 		}
 		jp0 = t66
-	case 5729:
+	case 5738:
 		var t67 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicCAS,
 			_1: 4,
 		}
 		jp0 = t67
-	case 5731:
+	case 5740:
 		var t68 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicCAS,
 			_1: 4,
 		}
 		jp0 = t68
-	case 5750:
+	case 5759:
 		var t69 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicCAS,
 			_1: 4,
 		}
 		jp0 = t69
-	case 5730:
+	case 5739:
 		var t70 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicCAS,
 			_1: 8,
 		}
 		jp0 = t70
-	case 5751:
+	case 5760:
 		var t71 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicCAS,
 			_1: 8,
 		}
 		jp0 = t71
-	case 5732:
+	case 5741:
 		var t72 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 1,
 		}
 		jp0 = t72
-	case 5738:
+	case 5747:
 		var t73 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 1,
 		}
 		jp0 = t73
-	case 5756:
+	case 5765:
 		var t74 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 1,
 		}
 		jp0 = t74
-	case 5734:
+	case 5743:
 		var t75 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 4,
 		}
 		jp0 = t75
-	case 5737:
+	case 5746:
 		var t76 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 4,
 		}
 		jp0 = t76
-	case 5754:
+	case 5763:
 		var t77 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 4,
 		}
 		jp0 = t77
-	case 5736:
+	case 5745:
 		var t78 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 8,
 		}
 		jp0 = t78
-	case 5752:
+	case 5761:
 		var t79 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicIntersection,
 			_1: 8,
 		}
 		jp0 = t79
-	case 5733:
+	case 5742:
 		var t80 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 1,
 		}
 		jp0 = t80
-	case 5741:
+	case 5750:
 		var t81 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 1,
 		}
 		jp0 = t81
-	case 5757:
+	case 5766:
 		var t82 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 1,
 		}
 		jp0 = t82
-	case 5735:
+	case 5744:
 		var t83 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 4,
 		}
 		jp0 = t83
-	case 5740:
+	case 5749:
 		var t84 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 4,
 		}
 		jp0 = t84
-	case 5755:
+	case 5764:
 		var t85 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 4,
 		}
 		jp0 = t85
-	case 5739:
+	case 5748:
 		var t86 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 8,
 		}
 		jp0 = t86
-	case 5753:
+	case 5762:
 		var t87 gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int = gssa_Tuple2_32_goml_m_gssa_p_ir_p_AtomicAction_3int{
 			_0: gssa_AtomicUnion,
 			_1: 8,
@@ -3621,19 +3691,19 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 	var t0 bool = gssa__goml_m_inherent_i_Vec_i_Vec_l_T_r__i_is__empty____T__gssa_p_ir_p_ValueId(args__0)
 	if t0 {
 		switch op__0 {
-		case 5567:
+		case 5576:
 			var t243 int64 = v__0.aux_int
 			var t244 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t243,
 			}
 			return t244
-		case 5575:
+		case 5584:
 			var t245 int64 = v__0.aux_int
 			var t246 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t245,
 			}
 			return t246
-		case 5574:
+		case 5583:
 			var t247 int64 = v__0.aux_int
 			var t248 uint64 = uint64(int64(t247))
 			var t249 float64
@@ -3680,7 +3750,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 		jp1 = 0
 	}
 	switch op__0 {
-	case 5464:
+	case 5473:
 		var t8 bool = x__0 == jp0
 		var t9 int64
 		if t8 {
@@ -3692,7 +3762,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t9,
 		}
 		return t10
-	case 5465:
+	case 5474:
 		var t11 bool = x__0 == jp0
 		var t12 int64
 		if t11 {
@@ -3704,7 +3774,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t12,
 		}
 		return t13
-	case 5466:
+	case 5475:
 		var t14 bool = x__0 == jp0
 		var t15 int64
 		if t14 {
@@ -3716,7 +3786,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t15,
 		}
 		return t16
-	case 5467:
+	case 5476:
 		var t17 bool = x__0 == jp0
 		var t18 int64
 		if t17 {
@@ -3728,7 +3798,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t18,
 		}
 		return t19
-	case 5505:
+	case 5514:
 		var t20 bool = x__0 == jp0
 		var t21 int64
 		if t20 {
@@ -3740,7 +3810,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t21,
 		}
 		return t22
-	case 5473:
+	case 5482:
 		var t23 bool = x__0 != jp0
 		var t24 int64
 		if t23 {
@@ -3752,7 +3822,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t24,
 		}
 		return t25
-	case 5474:
+	case 5483:
 		var t26 bool = x__0 != jp0
 		var t27 int64
 		if t26 {
@@ -3764,7 +3834,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t27,
 		}
 		return t28
-	case 5475:
+	case 5484:
 		var t29 bool = x__0 != jp0
 		var t30 int64
 		if t29 {
@@ -3776,7 +3846,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t30,
 		}
 		return t31
-	case 5476:
+	case 5485:
 		var t32 bool = x__0 != jp0
 		var t33 int64
 		if t32 {
@@ -3788,7 +3858,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t33,
 		}
 		return t34
-	case 5506:
+	case 5515:
 		var t35 bool = x__0 != jp0
 		var t36 int64
 		if t35 {
@@ -3800,7 +3870,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t36,
 		}
 		return t37
-	case 5482:
+	case 5491:
 		var t38 bool = x__0 < jp0
 		var t39 int64
 		if t38 {
@@ -3812,7 +3882,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t39,
 		}
 		return t40
-	case 5484:
+	case 5493:
 		var t41 bool = x__0 < jp0
 		var t42 int64
 		if t41 {
@@ -3824,7 +3894,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t42,
 		}
 		return t43
-	case 5486:
+	case 5495:
 		var t44 bool = x__0 < jp0
 		var t45 int64
 		if t44 {
@@ -3836,7 +3906,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t45,
 		}
 		return t46
-	case 5488:
+	case 5497:
 		var t47 bool = x__0 < jp0
 		var t48 int64
 		if t47 {
@@ -3848,7 +3918,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t48,
 		}
 		return t49
-	case 5483:
+	case 5492:
 		var t50 uint64 = uint64(int64(x__0))
 		var t51 uint64 = uint64(int64(jp0))
 		var t52 bool = t50 < t51
@@ -3857,7 +3927,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t53,
 		}
 		return t54
-	case 5485:
+	case 5494:
 		var t55 uint64 = uint64(int64(x__0))
 		var t56 uint64 = uint64(int64(jp0))
 		var t57 bool = t55 < t56
@@ -3866,7 +3936,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t58,
 		}
 		return t59
-	case 5487:
+	case 5496:
 		var t60 uint64 = uint64(int64(x__0))
 		var t61 uint64 = uint64(int64(jp0))
 		var t62 bool = t60 < t61
@@ -3875,7 +3945,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t63,
 		}
 		return t64
-	case 5489:
+	case 5498:
 		var t65 uint64 = uint64(int64(x__0))
 		var t66 uint64 = uint64(int64(jp0))
 		var t67 bool = t65 < t66
@@ -3884,35 +3954,35 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t68,
 		}
 		return t69
-	case 5492:
+	case 5501:
 		var t70 bool = x__0 <= jp0
 		var t71 int64 = gssa_ir_p_boolean__bits(t70)
 		var t72 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t71,
 		}
 		return t72
-	case 5494:
+	case 5503:
 		var t73 bool = x__0 <= jp0
 		var t74 int64 = gssa_ir_p_boolean__bits(t73)
 		var t75 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t74,
 		}
 		return t75
-	case 5496:
+	case 5505:
 		var t76 bool = x__0 <= jp0
 		var t77 int64 = gssa_ir_p_boolean__bits(t76)
 		var t78 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t77,
 		}
 		return t78
-	case 5498:
+	case 5507:
 		var t79 bool = x__0 <= jp0
 		var t80 int64 = gssa_ir_p_boolean__bits(t79)
 		var t81 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t80,
 		}
 		return t81
-	case 5493:
+	case 5502:
 		var t82 uint64 = uint64(int64(x__0))
 		var t83 uint64 = uint64(int64(jp0))
 		var t84 bool = t82 <= t83
@@ -3921,7 +3991,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t85,
 		}
 		return t86
-	case 5495:
+	case 5504:
 		var t87 uint64 = uint64(int64(x__0))
 		var t88 uint64 = uint64(int64(jp0))
 		var t89 bool = t87 <= t88
@@ -3930,7 +4000,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t90,
 		}
 		return t91
-	case 5497:
+	case 5506:
 		var t92 uint64 = uint64(int64(x__0))
 		var t93 uint64 = uint64(int64(jp0))
 		var t94 bool = t92 <= t93
@@ -3939,7 +4009,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t95,
 		}
 		return t96
-	case 5499:
+	case 5508:
 		var t97 uint64 = uint64(int64(x__0))
 		var t98 uint64 = uint64(int64(jp0))
 		var t99 bool = t97 <= t98
@@ -3948,7 +4018,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t100,
 		}
 		return t101
-	case 5555:
+	case 5564:
 		var t102 bool = x__0 < jp0
 		var jp2 int64
 		if t102 {
@@ -3960,7 +4030,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: jp2,
 		}
 		return t103
-	case 5556:
+	case 5565:
 		var t104 bool = x__0 > jp0
 		var jp3 int64
 		if t104 {
@@ -3972,7 +4042,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: jp3,
 		}
 		return t105
-	case 5557:
+	case 5566:
 		var t106 uint64 = uint64(int64(x__0))
 		var t107 uint64 = uint64(int64(jp0))
 		var t108 bool = t106 < t107
@@ -3986,7 +4056,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: jp4,
 		}
 		return t109
-	case 5558:
+	case 5567:
 		var t110 uint64 = uint64(int64(x__0))
 		var t111 uint64 = uint64(int64(jp0))
 		var t112 bool = t110 > t111
@@ -4000,26 +4070,26 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: jp5,
 		}
 		return t113
-	case 5503:
+	case 5512:
 		var t114 int64 = x__0 & jp0
 		var t115 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t114,
 		}
 		return t115
-	case 5504:
+	case 5513:
 		var t116 int64 = x__0 | jp0
 		var t117 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t116,
 		}
 		return t117
-	case 5507:
+	case 5516:
 		var t118 bool = x__0 == 0
 		var t119 int64 = gssa_ir_p_boolean__bits(t118)
 		var t120 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t119,
 		}
 		return t120
-	case 5502:
+	case 5511:
 		var t121 bool = jp1 != 0
 		var jp6 int64
 		if t121 {
@@ -4031,13 +4101,13 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: jp6,
 		}
 		return t122
-	case 5693:
+	case 5702:
 		var t123 int64 = x__0 >> 63
 		var t124 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t123,
 		}
 		return t124
-	case 5694:
+	case 5703:
 		var t125 bool = x__0 != 0
 		var t126 int64 = gssa_ir_p_boolean__bits(t125)
 		var t127 int64 = -t126
@@ -4045,7 +4115,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t127,
 		}
 		return t128
-	case 5695:
+	case 5704:
 		var t129 bool = x__0 != 0
 		var t130 int64 = gssa_ir_p_boolean__bits(t129)
 		var t131 int64 = -t130
@@ -4053,7 +4123,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t131,
 		}
 		return t132
-	case 5683:
+	case 5692:
 		var t133 int64 = x__0 << 32
 		var t134 uint64 = gssa_ir_p_word32(jp0)
 		var t135 int64 = int64(uint64(t134))
@@ -4062,120 +4132,120 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t136,
 		}
 		return t137
-	case 5684:
+	case 5693:
 		var t138 int64 = x__0 >> 32
 		var t139 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t138,
 		}
 		return t139
-	case 5685:
+	case 5694:
 		var t140 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t140
-	case 5644:
+	case 5653:
 		var t141 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t141
-	case 5616:
+	case 5625:
 		var t142 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t142
-	case 5617:
+	case 5626:
 		var t143 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t143
-	case 5618:
+	case 5627:
 		var t144 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t144
-	case 5619:
+	case 5628:
 		var t145 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t145
-	case 5620:
+	case 5629:
 		var t146 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t146
-	case 5621:
+	case 5630:
 		var t147 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t147
-	case 5628:
+	case 5637:
 		var t148 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t148
-	case 5629:
+	case 5638:
 		var t149 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t149
-	case 5630:
+	case 5639:
 		var t150 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t150
-	case 5631:
+	case 5640:
 		var t151 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t151
-	case 5632:
+	case 5641:
 		var t152 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t152
-	case 5633:
+	case 5642:
 		var t153 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t153
-	case 5622:
+	case 5631:
 		var t154 int64 = x__0 & 255
 		var t155 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t154,
 		}
 		return t155
-	case 5623:
+	case 5632:
 		var t156 int64 = x__0 & 255
 		var t157 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t156,
 		}
 		return t157
-	case 5624:
+	case 5633:
 		var t158 int64 = x__0 & 255
 		var t159 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t158,
 		}
 		return t159
-	case 5625:
+	case 5634:
 		var t160 int64 = x__0 & 65535
 		var t161 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t160,
 		}
 		return t161
-	case 5626:
+	case 5635:
 		var t162 int64 = x__0 & 65535
 		var t163 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t162,
 		}
 		return t163
-	case 5627:
+	case 5636:
 		var t164 uint64 = gssa_ir_p_word32(x__0)
 		var t165 int64 = int64(uint64(t164))
 		var t166 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t165,
 		}
 		return t166
-	case 5531:
+	case 5540:
 		var t167 uint64 = uint64(int64(x__0))
 		var t168 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_hf240661cfc05d5416e60ebcf55419410(t167)
 		var t169 uint64 = t168 >> 48
@@ -4184,7 +4254,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t170,
 		}
 		return t171
-	case 5532:
+	case 5541:
 		var t172 uint64 = uint64(int64(x__0))
 		var t173 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_hf240661cfc05d5416e60ebcf55419410(t172)
 		var t174 uint64 = t173 >> 32
@@ -4193,7 +4263,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t175,
 		}
 		return t176
-	case 5533:
+	case 5542:
 		var t177 uint64 = uint64(int64(x__0))
 		var t178 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_hf240661cfc05d5416e60ebcf55419410(t177)
 		var t179 int64 = int64(uint64(t178))
@@ -4201,7 +4271,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t179,
 		}
 		return t180
-	case 5534:
+	case 5543:
 		var t181 uint64 = uint64(int64(x__0))
 		var t182 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_h3d386577cdeed0874597f65c7d250df3(t181)
 		var t183 uint64 = t182 >> 56
@@ -4210,7 +4280,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t184,
 		}
 		return t185
-	case 5535:
+	case 5544:
 		var t186 uint64 = uint64(int64(x__0))
 		var t187 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_h3d386577cdeed0874597f65c7d250df3(t186)
 		var t188 uint64 = t187 >> 48
@@ -4219,7 +4289,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t189,
 		}
 		return t190
-	case 5536:
+	case 5545:
 		var t191 uint64 = uint64(int64(x__0))
 		var t192 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_h3d386577cdeed0874597f65c7d250df3(t191)
 		var t193 uint64 = t192 >> 32
@@ -4228,7 +4298,7 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t194,
 		}
 		return t195
-	case 5537:
+	case 5546:
 		var t196 uint64 = uint64(int64(x__0))
 		var t197 uint64 = gssa__goml_ffi_math_f_bits_x00_Reverse__q__m__z_u64_h3d386577cdeed0874597f65c7d250df3(t196)
 		var t198 int64 = int64(uint64(t197))
@@ -4236,106 +4306,106 @@ func gssa_ir_p_scalar__step(s__0 gssa_ir_p_Frame, v__0 gssa_ir_p_RawValue) gssa_
 			_0: t198,
 		}
 		return t199
-	case 5387:
+	case 5396:
 		var t200 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t200
-	case 5389:
+	case 5398:
 		var t201 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t201
-	case 5391:
+	case 5400:
 		var t202 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t202
-	case 5393:
+	case 5402:
 		var t203 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t203
-	case 5388:
+	case 5397:
 		var t204 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t204
-	case 5390:
+	case 5399:
 		var t205 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t205
-	case 5392:
+	case 5401:
 		var t206 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t206
-	case 5394:
+	case 5403:
 		var t207 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t207
-	case 5396:
+	case 5405:
 		var t208 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t208
-	case 5398:
+	case 5407:
 		var t209 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t209
-	case 5400:
+	case 5409:
 		var t210 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t210
-	case 5402:
+	case 5411:
 		var t211 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t211
-	case 5397:
+	case 5406:
 		var t212 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t212
-	case 5399:
+	case 5408:
 		var t213 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t213
-	case 5401:
+	case 5410:
 		var t214 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t214
-	case 5403:
+	case 5412:
 		var t215 gssa_ir_p_Evaluation = gssa_ir_p_scalar__division(s__0, op__0, x__0, jp0)
 		return t215
-	case 5377:
+	case 5386:
 		var t216 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t216
-	case 5378:
+	case 5387:
 		var t217 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t217
-	case 5379:
+	case 5388:
 		var t218 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t218
-	case 5380:
+	case 5389:
 		var t219 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t219
-	case 5395:
+	case 5404:
 		var t220 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t220
-	case 5381:
+	case 5390:
 		var t221 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t221
-	case 5383:
+	case 5392:
 		var t222 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t222
-	case 5382:
+	case 5391:
 		var t223 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t223
-	case 5384:
+	case 5393:
 		var t224 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t224
-	case 5385:
+	case 5394:
 		var t225 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t225
-	case 5386:
+	case 5395:
 		var t226 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t226
-	case 5686:
+	case 5695:
 		var t227 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t227
-	case 5687:
+	case 5696:
 		var t228 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t228
-	case 5688:
+	case 5697:
 		var t229 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t229
-	case 5689:
+	case 5698:
 		var t230 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t230
-	case 5690:
+	case 5699:
 		var t231 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t231
-	case 5691:
+	case 5700:
 		var t232 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t232
-	case 5692:
+	case 5701:
 		var t233 gssa_ir_p_Evaluation = gssa_ir_p_wide__step(s__0, op__0, x__0, jp0, jp1)
 		return t233
 	default:
@@ -5216,55 +5286,55 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 	}
 	var jp0 gssa_Tuple2_6uint64_6uint64
 	switch op__0 {
-	case 5387:
+	case 5396:
 		var t16 int64 = x__0 / y__0
 		var t17 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t16,
 		}
 		return t17
-	case 5389:
+	case 5398:
 		var t18 int64 = x__0 / y__0
 		var t19 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t18,
 		}
 		return t19
-	case 5391:
+	case 5400:
 		var t20 int64 = x__0 / y__0
 		var t21 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t20,
 		}
 		return t21
-	case 5393:
+	case 5402:
 		var t22 int64 = x__0 / y__0
 		var t23 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t22,
 		}
 		return t23
-	case 5396:
+	case 5405:
 		var t24 int64 = x__0 % y__0
 		var t25 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t24,
 		}
 		return t25
-	case 5398:
+	case 5407:
 		var t26 int64 = x__0 % y__0
 		var t27 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t26,
 		}
 		return t27
-	case 5400:
+	case 5409:
 		var t28 int64 = x__0 % y__0
 		var t29 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t28,
 		}
 		return t29
-	case 5402:
+	case 5411:
 		var t30 int64 = x__0 % y__0
 		var t31 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t30,
 		}
 		return t31
-	case 5388:
+	case 5397:
 		var t32 int64 = x__0 & 255
 		var t33 uint64 = uint64(int64(t32))
 		var t34 int64 = y__0 & 255
@@ -5274,7 +5344,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t35,
 		}
 		jp0 = t36
-	case 5397:
+	case 5406:
 		var t37 int64 = x__0 & 255
 		var t38 uint64 = uint64(int64(t37))
 		var t39 int64 = y__0 & 255
@@ -5284,7 +5354,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t40,
 		}
 		jp0 = t41
-	case 5390:
+	case 5399:
 		var t42 int64 = x__0 & 65535
 		var t43 uint64 = uint64(int64(t42))
 		var t44 int64 = y__0 & 65535
@@ -5294,7 +5364,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t45,
 		}
 		jp0 = t46
-	case 5399:
+	case 5408:
 		var t47 int64 = x__0 & 65535
 		var t48 uint64 = uint64(int64(t47))
 		var t49 int64 = y__0 & 65535
@@ -5304,7 +5374,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t50,
 		}
 		jp0 = t51
-	case 5392:
+	case 5401:
 		var t52 uint64
 		var inline2 uint32 = uint32(int64(x__0))
 		var inline3 uint64 = uint64(uint32(inline2))
@@ -5318,7 +5388,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t53,
 		}
 		jp0 = t54
-	case 5401:
+	case 5410:
 		var t55 uint64
 		var inline6 uint32 = uint32(int64(x__0))
 		var inline7 uint64 = uint64(uint32(inline6))
@@ -5332,7 +5402,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t56,
 		}
 		jp0 = t57
-	case 5394:
+	case 5403:
 		var t58 uint64 = uint64(int64(x__0))
 		var t59 uint64 = uint64(int64(y__0))
 		var t60 gssa_Tuple2_6uint64_6uint64 = gssa_Tuple2_6uint64_6uint64{
@@ -5340,7 +5410,7 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 			_1: t59,
 		}
 		jp0 = t60
-	case 5403:
+	case 5412:
 		var t61 uint64 = uint64(int64(x__0))
 		var t62 uint64 = uint64(int64(y__0))
 		var t63 gssa_Tuple2_6uint64_6uint64 = gssa_Tuple2_6uint64_6uint64{
@@ -5354,28 +5424,28 @@ func gssa_ir_p_scalar__division(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__
 	var x0 uint64 = jp0._0
 	var x1 uint64 = jp0._1
 	switch op__0 {
-	case 5388:
+	case 5397:
 		var t1 uint64 = x0 / x1
 		var t2 int64 = int64(uint64(t1))
 		var t3 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t2,
 		}
 		return t3
-	case 5390:
+	case 5399:
 		var t4 uint64 = x0 / x1
 		var t5 int64 = int64(uint64(t4))
 		var t6 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t5,
 		}
 		return t6
-	case 5392:
+	case 5401:
 		var t7 uint64 = x0 / x1
 		var t8 int64 = int64(uint64(t7))
 		var t9 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t8,
 		}
 		return t9
-	case 5394:
+	case 5403:
 		var t10 uint64 = x0 / x1
 		var t11 int64 = int64(uint64(t10))
 		var t12 gssa_ir_p_Evaluation = gssa_Computed{
@@ -5397,7 +5467,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 	var b__0 uint64 = uint64(int64(y__0))
 	var c__0 uint64 = uint64(int64(z__0))
 	switch op__0 {
-	case 5395:
+	case 5404:
 		var t0 bool = c__0 == 0
 		if t0 {
 			var t8 *gssa__goml_vec_Vec_5int64 = s__0.images
@@ -5446,14 +5516,14 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			_0: inline2,
 		}
 		return inline3
-	case 5377:
+	case 5386:
 		var t12 int64 = x__0 * y__0
 		var t13 int64 = t12 >> 32
 		var t14 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t13,
 		}
 		return t14
-	case 5378:
+	case 5387:
 		var t15 uint64
 		var inline16 uint32 = uint32(int64(x__0))
 		var inline17 uint64 = uint64(uint32(inline16))
@@ -5469,12 +5539,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t19 int32 = int32(uint64(product__0))
 		var lo__0 int64 = int64(int32(t19))
 		switch op__0 {
-		case 5378:
+		case 5387:
 			var t20 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: hi__0,
 			}
 			return t20
-		case 5381:
+		case 5390:
 			var inline6 [2]int64 = [2]int64{hi__0, lo__0}
 			var inline7 *gssa__goml_vec_int64 = func(values [2]int64) *gssa__goml_vec_int64 {
 				var storage struct {
@@ -5514,7 +5584,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			}
 			return inline13
 		}
-	case 5381:
+	case 5390:
 		var t23 uint64
 		var inline28 uint32 = uint32(int64(x__0))
 		var inline29 uint64 = uint64(uint32(inline28))
@@ -5530,12 +5600,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t27 int32 = int32(uint64(product__0))
 		var lo__0 int64 = int64(int32(t27))
 		switch op__0 {
-		case 5378:
+		case 5387:
 			var t28 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: hi__0,
 			}
 			return t28
-		case 5381:
+		case 5390:
 			var inline18 [2]int64 = [2]int64{hi__0, lo__0}
 			var inline19 *gssa__goml_vec_int64 = func(values [2]int64) *gssa__goml_vec_int64 {
 				var storage struct {
@@ -5575,7 +5645,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			}
 			return inline25
 		}
-	case 5383:
+	case 5392:
 		var t31 uint64 = gssa_ir_p_word32(x__0)
 		var t32 uint64 = gssa_ir_p_word32(y__0)
 		var product__0 uint64 = t31 * t32
@@ -5585,12 +5655,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t35 int32 = int32(uint64(product__0))
 		var lo__0 int64 = int64(int32(t35))
 		switch op__0 {
-		case 5378:
+		case 5387:
 			var t36 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: hi__0,
 			}
 			return t36
-		case 5381:
+		case 5390:
 			var t37 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, hi__0, lo__0)
 			return t37
 		default:
@@ -5599,12 +5669,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			var t40 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, lo__0, t39)
 			return t40
 		}
-	case 5379:
+	case 5388:
 		var mtmp1 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Mul64_x_u64_c_u64_q__ha7124e67a94a55c06640927b2010c117(a__0, b__0)
 		var x2 uint64 = mtmp1._0
 		var x3 uint64 = mtmp1._1
 		switch op__0 {
-		case 5379:
+		case 5388:
 			var t41 int64 = int64(uint64(x2))
 			var t42 int64 = x__0 >> 63
 			var t43 int64 = t42 & y__0
@@ -5616,13 +5686,13 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 				_0: t47,
 			}
 			return t48
-		case 5380:
+		case 5389:
 			var t49 int64 = int64(uint64(x2))
 			var t50 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t49,
 			}
 			return t50
-		case 5382:
+		case 5391:
 			var t51 int64 = int64(uint64(x2))
 			var t52 int64 = int64(uint64(x3))
 			var t53 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t51, t52)
@@ -5634,12 +5704,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			var t57 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t54, t56)
 			return t57
 		}
-	case 5380:
+	case 5389:
 		var mtmp2 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Mul64_x_u64_c_u64_q__ha7124e67a94a55c06640927b2010c117(a__0, b__0)
 		var x4 uint64 = mtmp2._0
 		var x5 uint64 = mtmp2._1
 		switch op__0 {
-		case 5379:
+		case 5388:
 			var t58 int64 = int64(uint64(x4))
 			var t59 int64 = x__0 >> 63
 			var t60 int64 = t59 & y__0
@@ -5651,13 +5721,13 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 				_0: t64,
 			}
 			return t65
-		case 5380:
+		case 5389:
 			var t66 int64 = int64(uint64(x4))
 			var t67 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t66,
 			}
 			return t67
-		case 5382:
+		case 5391:
 			var t68 int64 = int64(uint64(x4))
 			var t69 int64 = int64(uint64(x5))
 			var t70 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t68, t69)
@@ -5669,12 +5739,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			var t74 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t71, t73)
 			return t74
 		}
-	case 5382:
+	case 5391:
 		var mtmp3 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Mul64_x_u64_c_u64_q__ha7124e67a94a55c06640927b2010c117(a__0, b__0)
 		var x6 uint64 = mtmp3._0
 		var x7 uint64 = mtmp3._1
 		switch op__0 {
-		case 5379:
+		case 5388:
 			var t75 int64 = int64(uint64(x6))
 			var t76 int64 = x__0 >> 63
 			var t77 int64 = t76 & y__0
@@ -5686,13 +5756,13 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 				_0: t81,
 			}
 			return t82
-		case 5380:
+		case 5389:
 			var t83 int64 = int64(uint64(x6))
 			var t84 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t83,
 			}
 			return t84
-		case 5382:
+		case 5391:
 			var t85 int64 = int64(uint64(x6))
 			var t86 int64 = int64(uint64(x7))
 			var t87 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t85, t86)
@@ -5704,12 +5774,12 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			var t91 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t88, t90)
 			return t91
 		}
-	case 5384:
+	case 5393:
 		var mtmp4 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Mul64_x_u64_c_u64_q__ha7124e67a94a55c06640927b2010c117(a__0, b__0)
 		var x8 uint64 = mtmp4._0
 		var x9 uint64 = mtmp4._1
 		switch op__0 {
-		case 5379:
+		case 5388:
 			var t92 int64 = int64(uint64(x8))
 			var t93 int64 = x__0 >> 63
 			var t94 int64 = t93 & y__0
@@ -5721,13 +5791,13 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 				_0: t98,
 			}
 			return t99
-		case 5380:
+		case 5389:
 			var t100 int64 = int64(uint64(x8))
 			var t101 gssa_ir_p_Evaluation = gssa_Computed{
 				_0: t100,
 			}
 			return t101
-		case 5382:
+		case 5391:
 			var t102 int64 = int64(uint64(x8))
 			var t103 int64 = int64(uint64(x9))
 			var t104 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t102, t103)
@@ -5739,7 +5809,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			var t108 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t105, t107)
 			return t108
 		}
-	case 5385:
+	case 5394:
 		var t109 uint64 = gssa_ir_p_word32(x__0)
 		var t110 uint64 = gssa_ir_p_word32(y__0)
 		var t111 uint64 = t109 + t110
@@ -5749,7 +5819,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			_0: t113,
 		}
 		return t114
-	case 5386:
+	case 5395:
 		var t115 uint64 = a__0 & b__0
 		var t116 uint64 = a__0 ^ b__0
 		var t117 uint64 = t116 >> 1
@@ -5759,7 +5829,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 			_0: t119,
 		}
 		return t120
-	case 5686:
+	case 5695:
 		var t121 uint64 = gssa_ir_p_word32(x__0)
 		var t122 uint64 = gssa_ir_p_word32(y__0)
 		var t123 uint64 = t121 + t122
@@ -5770,7 +5840,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t127 int64 = int64(uint64(t126))
 		var t128 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t125, t127)
 		return t128
-	case 5688:
+	case 5697:
 		var t129 uint64 = gssa_ir_p_word32(x__0)
 		var t130 uint64 = gssa_ir_p_word32(y__0)
 		var t131 uint64 = t129 + t130
@@ -5781,7 +5851,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t135 int64 = int64(uint64(t134))
 		var t136 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t133, t135)
 		return t136
-	case 5689:
+	case 5698:
 		var t137 int64 = x__0 - y__0
 		var t138 int32 = int32(int64(t137))
 		var t139 int64 = int64(int32(t138))
@@ -5789,21 +5859,21 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t141 int64 = gssa_ir_p_boolean__bits(t140)
 		var t142 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t139, t141)
 		return t142
-	case 5687:
+	case 5696:
 		var t143 int64 = x__0 + y__0
 		var t144 int64 = t143 + z__0
 		var t145 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t144,
 		}
 		return t145
-	case 5690:
+	case 5699:
 		var t146 int64 = x__0 - y__0
 		var t147 int64 = t146 - z__0
 		var t148 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t147,
 		}
 		return t148
-	case 5691:
+	case 5700:
 		var mtmp5 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Add64_x_u64_c_u64_q__he319c2744c07e4467909a0ac49d648d2(a__0, b__0, c__0)
 		var x10 uint64 = mtmp5._0
 		var x11 uint64 = mtmp5._1
@@ -5811,7 +5881,7 @@ func gssa_ir_p_wide__step(s__0 gssa_ir_p_Frame, op__0 int, x__0 int64, y__0 int6
 		var t150 int64 = int64(uint64(x11))
 		var t151 gssa_ir_p_Evaluation = gssa_ir_p_scalar__pair(s__0, t149, t150)
 		return t151
-	case 5692:
+	case 5701:
 		var mtmp6 gssa_Tuple2_6uint64_6uint64 = gssa__goml_ffi_math_f_bits_x00_Sub64_x_u64_c_u64_q__h2ad724882378741739f55457874f85da(a__0, b__0, c__0)
 		var x12 uint64 = mtmp6._0
 		var x13 uint64 = mtmp6._1
@@ -5828,55 +5898,55 @@ func gssa_ir_p_scalar__bits(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluat
 	var u__0 uint64 = uint64(int64(x__0))
 	var jp0 int
 	switch op__0 {
-	case 5518:
+	case 5527:
 		var t2_lhs uint64 = 1
 		var t2_rhs int = 8
 		var t2 uint64 = t2_lhs << t2_rhs
 		var t3 uint64 = u__0 | t2
 		var t4 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t3)
 		jp0 = t4
-	case 5523:
+	case 5532:
 		var t5_lhs uint64 = 1
 		var t5_rhs int = 8
 		var t5 uint64 = t5_lhs << t5_rhs
 		var t6 uint64 = u__0 | t5
 		var t7 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t6)
 		jp0 = t7
-	case 5519:
+	case 5528:
 		var t8_lhs uint64 = 1
 		var t8_rhs int = 16
 		var t8 uint64 = t8_lhs << t8_rhs
 		var t9 uint64 = u__0 | t8
 		var t10 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t9)
 		jp0 = t10
-	case 5524:
+	case 5533:
 		var t11_lhs uint64 = 1
 		var t11_rhs int = 16
 		var t11 uint64 = t11_lhs << t11_rhs
 		var t12 uint64 = u__0 | t11
 		var t13 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t12)
 		jp0 = t13
-	case 5520:
+	case 5529:
 		var t14_lhs uint64 = 1
 		var t14_rhs int = 32
 		var t14 uint64 = t14_lhs << t14_rhs
 		var t15 uint64 = u__0 | t14
 		var t16 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t15)
 		jp0 = t16
-	case 5525:
+	case 5534:
 		var t17_lhs uint64 = 1
 		var t17_rhs int = 32
 		var t17 uint64 = t17_lhs << t17_rhs
 		var t18 uint64 = u__0 | t17
 		var t19 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t18)
 		jp0 = t19
-	case 5521:
+	case 5530:
 		var t20 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(u__0)
 		jp0 = t20
-	case 5526:
+	case 5535:
 		var t21 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(u__0)
 		jp0 = t21
-	case 5522:
+	case 5531:
 		var t22 uint64
 		var inline2 uint32 = uint32(int64(y__0))
 		var inline3 uint64 = uint64(uint32(inline2))
@@ -5889,40 +5959,40 @@ func gssa_ir_p_scalar__bits(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluat
 		var t25 uint64 = t23 | t24
 		var t26 int = gssa__goml_ffi_math_f_bits_x00_Trailin___m__z_isize_h605d91df7244a9eb685d1629fe1d57a2(t25)
 		jp0 = t26
-	case 5527:
+	case 5536:
 		var t27 uint64 = u__0 & 255
 		var t28 int = gssa__goml_ffi_math_f_bits_x00_Len64_x___m__z_isize_he8725903502625e9f529a21631221021(t27)
 		jp0 = t28
-	case 5528:
+	case 5537:
 		var t29 uint64 = u__0 & 65535
 		var t30 int = gssa__goml_ffi_math_f_bits_x00_Len64_x___m__z_isize_he8725903502625e9f529a21631221021(t29)
 		jp0 = t30
-	case 5529:
+	case 5538:
 		var t31 uint64
 		var inline4 uint32 = uint32(int64(x__0))
 		var inline5 uint64 = uint64(uint32(inline4))
 		t31 = inline5
 		var t32 int = gssa__goml_ffi_math_f_bits_x00_Len64_x___m__z_isize_he8725903502625e9f529a21631221021(t31)
 		jp0 = t32
-	case 5530:
+	case 5539:
 		var t33 int = gssa__goml_ffi_math_f_bits_x00_Len64_x___m__z_isize_he8725903502625e9f529a21631221021(u__0)
 		jp0 = t33
-	case 5538:
+	case 5547:
 		var t34 uint64 = u__0 & 255
 		var t35 int = gssa__goml_ffi_math_f_bits_x00_OnesCou___m__z_isize_hb112e1067e7437aa1134e4ff9807a143(t34)
 		jp0 = t35
-	case 5539:
+	case 5548:
 		var t36 uint64 = u__0 & 65535
 		var t37 int = gssa__goml_ffi_math_f_bits_x00_OnesCou___m__z_isize_hb112e1067e7437aa1134e4ff9807a143(t36)
 		jp0 = t37
-	case 5540:
+	case 5549:
 		var t38 uint64
 		var inline6 uint32 = uint32(int64(x__0))
 		var inline7 uint64 = uint64(uint32(inline6))
 		t38 = inline7
 		var t39 int = gssa__goml_ffi_math_f_bits_x00_OnesCou___m__z_isize_hb112e1067e7437aa1134e4ff9807a143(t38)
 		jp0 = t39
-	case 5541:
+	case 5550:
 		var t40 int = gssa__goml_ffi_math_f_bits_x00_OnesCou___m__z_isize_hb112e1067e7437aa1134e4ff9807a143(u__0)
 		jp0 = t40
 	default:
@@ -5946,7 +6016,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 	var t3 uint64 = uint64(int64(y__0))
 	var q__0 float64 = gssa_float64_from_bits(t3)
 	switch op__0 {
-	case 5360:
+	case 5369:
 		var t4 float32 = a__0 + b__0
 		var inline0 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t4)
 		var inline1 int64 = int64(uint32(inline0))
@@ -5954,7 +6024,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline1,
 		}
 		return inline2
-	case 5367:
+	case 5376:
 		var t5 float32 = a__0 - b__0
 		var inline3 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t5)
 		var inline4 int64 = int64(uint32(inline3))
@@ -5962,7 +6032,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline4,
 		}
 		return inline5
-	case 5373:
+	case 5382:
 		var t6 float32 = a__0 * b__0
 		var inline6 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t6)
 		var inline7 int64 = int64(uint32(inline6))
@@ -5970,7 +6040,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline7,
 		}
 		return inline8
-	case 5375:
+	case 5384:
 		var t7 float32 = a__0 / b__0
 		var inline9 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t7)
 		var inline10 int64 = int64(uint32(inline9))
@@ -5978,7 +6048,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline10,
 		}
 		return inline11
-	case 5512:
+	case 5521:
 		var t8 float32 = -a__0
 		var inline12 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t8)
 		var inline13 int64 = int64(uint32(inline12))
@@ -5986,7 +6056,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline13,
 		}
 		return inline14
-	case 5547:
+	case 5556:
 		var t9 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t10 float64 = gssa__goml_ffi_math_x00_Sqrt_x00__o_f64_q__m__z_f64_h47ec56201997b9b60390870d15701c93(t9)
 		var t11 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h8bdd9aad9df8709ed328b85d70d0f2fb(t10)
@@ -5996,7 +6066,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline16,
 		}
 		return inline17
-	case 5560:
+	case 5569:
 		var t12 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h80d5554ff6265b33cb92c2240b45928c(a__0, b__0)
 		var inline18 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t12)
 		var inline19 int64 = int64(uint32(inline18))
@@ -6004,7 +6074,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline19,
 		}
 		return inline20
-	case 5562:
+	case 5571:
 		var t13 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h0fc1b6d39936755c986679f0bdd6784c(a__0, b__0)
 		var inline21 uint32 = gssa__goml_m_inherent_i_f32_i_f32_i_to__bits(t13)
 		var inline22 int64 = int64(uint32(inline21))
@@ -6012,7 +6082,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline22,
 		}
 		return inline23
-	case 5471:
+	case 5480:
 		var t14 bool = a__0 == b__0
 		var t15 int64
 		if t14 {
@@ -6024,7 +6094,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t15,
 		}
 		return t16
-	case 5480:
+	case 5489:
 		var t17 bool = a__0 != b__0
 		var t18 int64
 		if t17 {
@@ -6036,7 +6106,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t18,
 		}
 		return t19
-	case 5490:
+	case 5499:
 		var t20 bool = a__0 < b__0
 		var t21 int64
 		if t20 {
@@ -6048,7 +6118,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t21,
 		}
 		return t22
-	case 5500:
+	case 5509:
 		var t23 bool = a__0 <= b__0
 		var t24 int64
 		if t23 {
@@ -6060,7 +6130,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t24,
 		}
 		return t25
-	case 5361:
+	case 5370:
 		var t26 float64 = p__0 + q__0
 		var inline24 uint64 = gssa__goml_m_inherent_i_f64_i_f64_i_to__bits(t26)
 		var inline25 int64 = int64(uint64(inline24))
@@ -6068,143 +6138,143 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: inline25,
 		}
 		return inline26
-	case 5368:
+	case 5377:
 		var t27 float64 = p__0 - q__0
 		var t28 gssa_ir_p_Evaluation = gssa_ir_p_double(t27)
 		return t28
-	case 5374:
+	case 5383:
 		var t29 float64 = p__0 * q__0
 		var t30 gssa_ir_p_Evaluation = gssa_ir_p_double(t29)
 		return t30
-	case 5376:
+	case 5385:
 		var t31 float64 = p__0 / q__0
 		var t32 gssa_ir_p_Evaluation = gssa_ir_p_double(t31)
 		return t32
-	case 5513:
+	case 5522:
 		var t33 float64 = -p__0
 		var t34 gssa_ir_p_Evaluation = gssa_ir_p_double(t33)
 		return t34
-	case 5546:
+	case 5555:
 		var t35 float64 = gssa__goml_ffi_math_x00_Sqrt_x00__o_f64_q__m__z_f64_h47ec56201997b9b60390870d15701c93(p__0)
 		var t36 gssa_ir_p_Evaluation = gssa_ir_p_double(t35)
 		return t36
-	case 5559:
+	case 5568:
 		var t37 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h854d177902aa1acc677ef10849ca403c(p__0, q__0)
 		var t38 gssa_ir_p_Evaluation = gssa_ir_p_double(t37)
 		return t38
-	case 5561:
+	case 5570:
 		var t39 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_hef4802d01b2e2d0da9fcf818c4433869(p__0, q__0)
 		var t40 gssa_ir_p_Evaluation = gssa_ir_p_double(t39)
 		return t40
-	case 5472:
+	case 5481:
 		var t41 bool = p__0 == q__0
 		var t42 int64 = gssa_ir_p_boolean__bits(t41)
 		var t43 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t42,
 		}
 		return t43
-	case 5481:
+	case 5490:
 		var t44 bool = p__0 != q__0
 		var t45 int64 = gssa_ir_p_boolean__bits(t44)
 		var t46 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t45,
 		}
 		return t46
-	case 5491:
+	case 5500:
 		var t47 bool = p__0 < q__0
 		var t48 int64 = gssa_ir_p_boolean__bits(t47)
 		var t49 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t48,
 		}
 		return t49
-	case 5501:
+	case 5510:
 		var t50 bool = p__0 <= q__0
 		var t51 int64 = gssa_ir_p_boolean__bits(t50)
 		var t52 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t51,
 		}
 		return t52
-	case 5563:
+	case 5572:
 		var t53 uint64 = uint64(int64(z__0))
 		var t54 float64 = gssa_float64_from_bits(t53)
 		var t55 float64 = gssa__goml_ffi_math_x00_FMA_x00__o_f64__q__m__z_f64_h005c1ab7bf88d389b95279ca8da8e7d0(p__0, q__0, t54)
 		var t56 gssa_ir_p_Evaluation = gssa_ir_p_double(t55)
 		return t56
-	case 5553:
+	case 5562:
 		var t57 float64 = gssa__goml_ffi_math_x00_Abs_x00__o_f64_q__m__z_f64_h2bce7f0b75870c3a5c706b7bd80eb42c(p__0)
 		var t58 gssa_ir_p_Evaluation = gssa_ir_p_double(t57)
 		return t58
-	case 5554:
+	case 5563:
 		var t59 float64 = gssa__goml_ffi_math_x00_Copysign_x00____q__m__z_f64_hd68b65412ccdce149e378dde645cfe74(p__0, q__0)
 		var t60 gssa_ir_p_Evaluation = gssa_ir_p_double(t59)
 		return t60
-	case 5548:
+	case 5557:
 		var t61 float64 = gssa__goml_ffi_math_x00_Floor_x00__o_f__q__m__z_f64_ha2c42c7d58ca7a7f04f03c33b06fa976(p__0)
 		var t62 gssa_ir_p_Evaluation = gssa_ir_p_double(t61)
 		return t62
-	case 5549:
+	case 5558:
 		var t63 float64 = gssa__goml_ffi_math_x00_Ceil_x00__o_f64_q__m__z_f64_h9d41f8520cafa2fdbd18964f04e2e2b7(p__0)
 		var t64 gssa_ir_p_Evaluation = gssa_ir_p_double(t63)
 		return t64
-	case 5550:
+	case 5559:
 		var t65 float64 = gssa__goml_ffi_math_x00_Trunc_x00__o_f__q__m__z_f64_h31555c4c76be5cc5e6306a1302494712(p__0)
 		var t66 gssa_ir_p_Evaluation = gssa_ir_p_double(t65)
 		return t66
-	case 5551:
+	case 5560:
 		var t67 float64 = gssa__goml_ffi_math_x00_Round_x00__o_f__q__m__z_f64_hf6594540a69569957fdf5197f23abed7(p__0)
 		var t68 gssa_ir_p_Evaluation = gssa_ir_p_double(t67)
 		return t68
-	case 5552:
+	case 5561:
 		var t69 float64 = gssa__goml_ffi_math_x00_RoundToEven_x0__q__m__z_f64_h09761218568f461c73d3543e7e389fde(p__0)
 		var t70 gssa_ir_p_Evaluation = gssa_ir_p_double(t69)
 		return t70
-	case 5645:
+	case 5654:
 		var t71 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t71
-	case 5646:
+	case 5655:
 		var t72 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: x__0,
 		}
 		return t72
-	case 5634:
+	case 5643:
 		var t73 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_ha85a900490cb879e35ca8d2a4cd7391a(x__0)
 		var t74 gssa_ir_p_Evaluation = gssa_ir_p_single(t73)
 		return t74
-	case 5636:
+	case 5645:
 		var t75 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_ha85a900490cb879e35ca8d2a4cd7391a(x__0)
 		var t76 gssa_ir_p_Evaluation = gssa_ir_p_single(t75)
 		return t76
-	case 5635:
+	case 5644:
 		var t77 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h2accc09469e06bbc8e56056e2230fda6(x__0)
 		var t78 gssa_ir_p_Evaluation = gssa_ir_p_double(t77)
 		return t78
-	case 5637:
+	case 5646:
 		var t79 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h2accc09469e06bbc8e56056e2230fda6(x__0)
 		var t80 gssa_ir_p_Evaluation = gssa_ir_p_double(t79)
 		return t80
-	case 5698:
+	case 5707:
 		var t81 uint64 = gssa_ir_p_word32(x__0)
 		var t82 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h1afa87114d73d9515a4e0098f4bdaea0(t81)
 		var t83 gssa_ir_p_Evaluation = gssa_ir_p_single(t82)
 		return t83
-	case 5699:
+	case 5708:
 		var t84 uint64 = gssa_ir_p_word32(x__0)
 		var t85 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_hdd02523e3df55362a09a0960be0eac5a(t84)
 		var t86 gssa_ir_p_Evaluation = gssa_ir_p_double(t85)
 		return t86
-	case 5702:
+	case 5711:
 		var t87 uint64 = uint64(int64(x__0))
 		var t88 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h1afa87114d73d9515a4e0098f4bdaea0(t87)
 		var t89 gssa_ir_p_Evaluation = gssa_ir_p_single(t88)
 		return t89
-	case 5703:
+	case 5712:
 		var t90 uint64 = uint64(int64(x__0))
 		var t91 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_hdd02523e3df55362a09a0960be0eac5a(t90)
 		var t92 gssa_ir_p_Evaluation = gssa_ir_p_double(t91)
 		return t92
-	case 5638:
+	case 5647:
 		var t93 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t94 int32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_he1cd32317fdc02109048219deead81cb(t93)
 		var t95 int64 = int64(int32(t94))
@@ -6212,14 +6282,14 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t95,
 		}
 		return t96
-	case 5639:
+	case 5648:
 		var t97 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t98 int64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i64_hbbc550851fdccb1dc38b8c32f77bff43(t97)
 		var t99 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t98,
 		}
 		return t99
-	case 5700:
+	case 5709:
 		var t100 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t101 uint32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_u32_h1e5a9f18e470166b10145412c6b5a2f0(t100)
 		var t102 int64 = int64(uint32(t101))
@@ -6227,7 +6297,7 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t102,
 		}
 		return t103
-	case 5704:
+	case 5713:
 		var t104 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t105 uint64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_u64_h9fb480363e6576dafd495d850645fc5d(t104)
 		var t106 int64 = int64(uint64(t105))
@@ -6235,38 +6305,38 @@ func gssa_ir_p_float__step(op__0 int, x__0 int64, y__0 int64, z__0 int64) gssa_i
 			_0: t106,
 		}
 		return t107
-	case 5640:
+	case 5649:
 		var t108 int32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i32_he1cd32317fdc02109048219deead81cb(p__0)
 		var t109 int64 = int64(int32(t108))
 		var t110 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t109,
 		}
 		return t110
-	case 5641:
+	case 5650:
 		var t111 int64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_i64_hbbc550851fdccb1dc38b8c32f77bff43(p__0)
 		var t112 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t111,
 		}
 		return t112
-	case 5701:
+	case 5710:
 		var t113 uint32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_u32_h1e5a9f18e470166b10145412c6b5a2f0(p__0)
 		var t114 int64 = int64(uint32(t113))
 		var t115 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t114,
 		}
 		return t115
-	case 5705:
+	case 5714:
 		var t116 uint64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_u64_h9fb480363e6576dafd495d850645fc5d(p__0)
 		var t117 int64 = int64(uint64(t116))
 		var t118 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t117,
 		}
 		return t118
-	case 5642:
+	case 5651:
 		var t119 float64 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f64_h0de07386fb2456302e32471b3a811040(a__0)
 		var t120 gssa_ir_p_Evaluation = gssa_ir_p_double(t119)
 		return t120
-	case 5643:
+	case 5652:
 		var t121 float32 = gssa__goml_ffi_cmd_f_compile_f_interna__q__m__z_f32_h8bdd9aad9df8709ed328b85d70d0f2fb(p__0)
 		var t122 gssa_ir_p_Evaluation = gssa_ir_p_single(t121)
 		return t122
@@ -6364,255 +6434,255 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 		jp0 = t130
 	}
 	switch op__0 {
-	case 5416:
+	case 5425:
 		var t2 int64 = x__0 << jp0
 		var t3 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t2,
 		}
 		return t3
-	case 5417:
+	case 5426:
 		var t4 int64 = x__0 << jp0
 		var t5 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t4,
 		}
 		return t5
-	case 5418:
+	case 5427:
 		var t6 int64 = x__0 << jp0
 		var t7 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t6,
 		}
 		return t7
-	case 5419:
+	case 5428:
 		var t8 int64 = x__0 << jp0
 		var t9 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t8,
 		}
 		return t9
-	case 5420:
+	case 5429:
 		var t10 int64 = x__0 << jp0
 		var t11 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t10,
 		}
 		return t11
-	case 5421:
+	case 5430:
 		var t12 int64 = x__0 << jp0
 		var t13 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t12,
 		}
 		return t13
-	case 5422:
+	case 5431:
 		var t14 int64 = x__0 << jp0
 		var t15 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t14,
 		}
 		return t15
-	case 5423:
+	case 5432:
 		var t16 int64 = x__0 << jp0
 		var t17 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t16,
 		}
 		return t17
-	case 5424:
+	case 5433:
 		var t18 int64 = x__0 << jp0
 		var t19 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t18,
 		}
 		return t19
-	case 5425:
+	case 5434:
 		var t20 int64 = x__0 << jp0
 		var t21 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t20,
 		}
 		return t21
-	case 5426:
+	case 5435:
 		var t22 int64 = x__0 << jp0
 		var t23 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t22,
 		}
 		return t23
-	case 5427:
+	case 5436:
 		var t24 int64 = x__0 << jp0
 		var t25 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t24,
 		}
 		return t25
-	case 5428:
+	case 5437:
 		var t26 int64 = x__0 << jp0
 		var t27 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t26,
 		}
 		return t27
-	case 5429:
+	case 5438:
 		var t28 int64 = x__0 << jp0
 		var t29 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t28,
 		}
 		return t29
-	case 5430:
+	case 5439:
 		var t30 int64 = x__0 << jp0
 		var t31 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t30,
 		}
 		return t31
-	case 5431:
+	case 5440:
 		var t32 int64 = x__0 << jp0
 		var t33 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t32,
 		}
 		return t33
-	case 5432:
+	case 5441:
 		var t34 int64 = x__0 >> jp0
 		var t35 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t34,
 		}
 		return t35
-	case 5433:
+	case 5442:
 		var t36 int64 = x__0 >> jp0
 		var t37 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t36,
 		}
 		return t37
-	case 5434:
+	case 5443:
 		var t38 int64 = x__0 >> jp0
 		var t39 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t38,
 		}
 		return t39
-	case 5435:
+	case 5444:
 		var t40 int64 = x__0 >> jp0
 		var t41 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t40,
 		}
 		return t41
-	case 5436:
+	case 5445:
 		var t42 int64 = x__0 >> jp0
 		var t43 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t42,
 		}
 		return t43
-	case 5437:
+	case 5446:
 		var t44 int64 = x__0 >> jp0
 		var t45 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t44,
 		}
 		return t45
-	case 5438:
+	case 5447:
 		var t46 int64 = x__0 >> jp0
 		var t47 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t46,
 		}
 		return t47
-	case 5439:
+	case 5448:
 		var t48 int64 = x__0 >> jp0
 		var t49 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t48,
 		}
 		return t49
-	case 5440:
+	case 5449:
 		var t50 int64 = x__0 >> jp0
 		var t51 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t50,
 		}
 		return t51
-	case 5441:
+	case 5450:
 		var t52 int64 = x__0 >> jp0
 		var t53 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t52,
 		}
 		return t53
-	case 5442:
+	case 5451:
 		var t54 int64 = x__0 >> jp0
 		var t55 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t54,
 		}
 		return t55
-	case 5443:
+	case 5452:
 		var t56 int64 = x__0 >> jp0
 		var t57 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t56,
 		}
 		return t57
-	case 5444:
+	case 5453:
 		var t58 int64 = x__0 >> jp0
 		var t59 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t58,
 		}
 		return t59
-	case 5445:
+	case 5454:
 		var t60 int64 = x__0 >> jp0
 		var t61 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t60,
 		}
 		return t61
-	case 5446:
+	case 5455:
 		var t62 int64 = x__0 >> jp0
 		var t63 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t62,
 		}
 		return t63
-	case 5447:
+	case 5456:
 		var t64 int64 = x__0 >> jp0
 		var t65 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t64,
 		}
 		return t65
-	case 5448:
+	case 5457:
 		var t66 int64 = x__0 & 255
 		var t67 int64 = t66 >> jp0
 		var t68 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t67,
 		}
 		return t68
-	case 5449:
+	case 5458:
 		var t69 int64 = x__0 & 255
 		var t70 int64 = t69 >> jp0
 		var t71 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t70,
 		}
 		return t71
-	case 5450:
+	case 5459:
 		var t72 int64 = x__0 & 255
 		var t73 int64 = t72 >> jp0
 		var t74 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t73,
 		}
 		return t74
-	case 5451:
+	case 5460:
 		var t75 int64 = x__0 & 255
 		var t76 int64 = t75 >> jp0
 		var t77 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t76,
 		}
 		return t77
-	case 5452:
+	case 5461:
 		var t78 int64 = x__0 & 65535
 		var t79 int64 = t78 >> jp0
 		var t80 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t79,
 		}
 		return t80
-	case 5453:
+	case 5462:
 		var t81 int64 = x__0 & 65535
 		var t82 int64 = t81 >> jp0
 		var t83 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t82,
 		}
 		return t83
-	case 5454:
+	case 5463:
 		var t84 int64 = x__0 & 65535
 		var t85 int64 = t84 >> jp0
 		var t86 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t85,
 		}
 		return t86
-	case 5455:
+	case 5464:
 		var t87 int64 = x__0 & 65535
 		var t88 int64 = t87 >> jp0
 		var t89 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t88,
 		}
 		return t89
-	case 5456:
+	case 5465:
 		var t90 uint64
 		var inline0 uint32 = uint32(int64(x__0))
 		var inline1 uint64 = uint64(uint32(inline0))
@@ -6623,7 +6693,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t92,
 		}
 		return t93
-	case 5457:
+	case 5466:
 		var t94 uint64
 		var inline2 uint32 = uint32(int64(x__0))
 		var inline3 uint64 = uint64(uint32(inline2))
@@ -6634,7 +6704,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t96,
 		}
 		return t97
-	case 5458:
+	case 5467:
 		var t98 uint64
 		var inline4 uint32 = uint32(int64(x__0))
 		var inline5 uint64 = uint64(uint32(inline4))
@@ -6645,7 +6715,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t100,
 		}
 		return t101
-	case 5459:
+	case 5468:
 		var t102 uint64
 		var inline6 uint32 = uint32(int64(x__0))
 		var inline7 uint64 = uint64(uint32(inline6))
@@ -6656,7 +6726,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t104,
 		}
 		return t105
-	case 5460:
+	case 5469:
 		var t106 uint64 = uint64(int64(x__0))
 		var t107 uint64 = t106 >> jp0
 		var t108 int64 = int64(uint64(t107))
@@ -6664,7 +6734,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t108,
 		}
 		return t109
-	case 5461:
+	case 5470:
 		var t110 uint64 = uint64(int64(x__0))
 		var t111 uint64 = t110 >> jp0
 		var t112 int64 = int64(uint64(t111))
@@ -6672,7 +6742,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t112,
 		}
 		return t113
-	case 5462:
+	case 5471:
 		var t114 uint64 = uint64(int64(x__0))
 		var t115 uint64 = t114 >> jp0
 		var t116 int64 = int64(uint64(t115))
@@ -6680,7 +6750,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t116,
 		}
 		return t117
-	case 5463:
+	case 5472:
 		var t118 uint64 = uint64(int64(x__0))
 		var t119 uint64 = t118 >> jp0
 		var t120 int64 = int64(uint64(t119))
@@ -6688,7 +6758,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t120,
 		}
 		return t121
-	case 5545:
+	case 5554:
 		var t122 int64
 		var inline8 int = 8
 		var inline9 int = int(int64(y__0))
@@ -6709,7 +6779,7 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t122,
 		}
 		return t123
-	case 5544:
+	case 5553:
 		var t124 int64
 		var inline22 int = 16
 		var inline23 int = int(int64(y__0))
@@ -6730,13 +6800,13 @@ func gssa_ir_p_shift__step(op__0 int, x__0 int64, y__0 int64) gssa_ir_p_Evaluati
 			_0: t124,
 		}
 		return t125
-	case 5543:
+	case 5552:
 		var t126 int64 = gssa_ir_p_rotate__left(x__0, y__0, 32)
 		var t127 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t126,
 		}
 		return t127
-	case 5542:
+	case 5551:
 		var t128 int64 = gssa_ir_p_rotate__left(x__0, y__0, 64)
 		var t129 gssa_ir_p_Evaluation = gssa_Computed{
 			_0: t128,
@@ -6793,6 +6863,10 @@ func gssa__goml_m_inherent_i_f64_i_f64_i_to__bits(self__0 float64) uint64 {
 func gssa___goml_builtin_float64_to_bits(value__0 float64) uint64 {
 	var t0 uint64 = gssa__goml_ffi_math_x00_Float64bits_x0__q__m__z_u64_h771d143dab10df93b09bfe0f407ff63e(value__0)
 	return t0
+}
+
+func goMLAllocatedOpcode(arg0 *GoMLHost, arg1 int) int {
+	return gssa_allocated__opcode(arg0, arg1)
 }
 
 func goMLHasPass(arg0 string) bool {

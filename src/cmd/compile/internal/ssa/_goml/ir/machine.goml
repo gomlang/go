@@ -1,0 +1,257 @@
+package ir;
+
+pub enum MachineOperand {
+    RegisterInput(RegisterId),
+    StackInput(StackSlot),
+    MemoryInput,
+    FlagsInput,
+    WasmInput,
+    SymbolBase,
+    NonRegisterInput,
+}
+
+pub enum ResultConstraint {
+    FreeOutput,
+    TiedToFirst,
+    SeparateOutput,
+}
+
+pub struct MachineEffects {
+    pub inputs: Slice[MachineOperand],
+    pub result: PhysicalHome,
+    pub reads: u64,
+    pub writes: u64,
+    pub clobbers: u64,
+    pub temporary: Option[RegisterId],
+    pub constraint: ResultConstraint,
+}
+
+pub enum MachineInstruction {
+    NativeOperation(TargetOpcode, MachineEffects),
+    StructuralOperation(StructuralOpcode, MachineEffects),
+    PhysicalMerge(PhysicalHome),
+    SelectFirst(Option[RegisterId]),
+    SelectSecond(Option[RegisterId]),
+    SelectResult(isize, Option[RegisterId]),
+    MoveRegister(RegisterId, RegisterId),
+    PushWasm(RegisterId),
+    ReloadRegister(StackSlot, RegisterId),
+    ReloadWasm(StackSlot),
+    SpillRegister(RegisterId, StackSlot),
+    ClearRegister(RegisterId),
+    ForwardMemory,
+}
+
+fn machine_kind(op: MachineInstruction) -> AllocatedInstruction {
+    match op {
+        NativeOperation(code, _) => Assigned(Target(code)),
+        StructuralOperation(code, _) => Assigned(Structural(code)),
+        PhysicalMerge(_) => Assigned(Merge),
+        SelectFirst(_) => Assigned(FirstResult),
+        SelectSecond(_) => Assigned(SecondResult),
+        SelectResult(_, _) => Assigned(ResultAt),
+        MoveRegister(_, _) | PushWasm(_) | ForwardMemory => RegisterCopy,
+        ReloadRegister(_, _) | ReloadWasm(_) => Reload,
+        SpillRegister(_, _) => Spill,
+        ClearRegister(_) => RegisterClobber,
+    }
+}
+
+fn machine_register(home: PhysicalHome, slot: isize) -> Option[RegisterId] {
+    match home {
+        RegisterHome(r) if slot == 0 => Some(r),
+        PairHome(a, _) if slot == 0 => a,
+        PairHome(_, b) if slot == 1 => b,
+        ResultsHome(rs) if slot >= 0 && slot < rs.len() => rs[slot],
+        _ => None,
+    }
+}
+
+fn machine_operand(v: RawValue, home: PhysicalHome) -> MachineOperand {
+    match home {
+        RegisterHome(r) => RegisterInput(r),
+        StackHome(slot) => StackInput(slot),
+        _ if v.wasm_stack => WasmInput,
+        _ if v.memory => MemoryInput,
+        _ if graph_flags(v.ty) => FlagsInput,
+        _ => NonRegisterInput,
+    }
+}
+
+fn register_bit(r: RegisterId) -> RegisterMask {
+    reg_bit(r.number as Register)
+}
+
+fn machine_input_mask(inputs: Slice[MachineOperand], i: isize) -> RegisterMask {
+    if i >= 0 && i < inputs.len() && let RegisterInput(r) = inputs[i] {
+        return register_bit(r)
+    }
+    0
+}
+
+fn machine_effects(g: Graph, v: RawValue, homes: Vec[PhysicalHome], registers: isize) -> MachineEffects {
+    let h = g.owner;
+    let id = v.id.index;
+    let b = v.block.index;
+    let home = homes[id];
+    let (spec, tmp, tied, distinct, scratch, symbolic) = machine_rules(h, id);
+    let args: Vec[MachineOperand] = Vec::with_capacity(v.args.len());
+    let mut reads: RegisterMask = 0;
+    for arg in v.args {
+        let input = if symbolic && args.is_empty() {
+            MachineOperand::SymbolBase
+        } else {
+            machine_operand(g.values[arg.index], homes[arg.index])
+        };
+        if let RegisterInput(r) = input {
+            reads |= register_bit(r);
+        }
+        args.push(input);
+    }
+    let inputs = args.as_slice();
+    for input in spec.inputs {
+        let i = input.idx;
+        if i < 0 || i >= inputs.len() {
+            reject(h, b, id, "machine input missing from instruction");
+        }
+        if let WasmInput | SymbolBase = inputs[i] {
+            continue
+        }
+        if input.regs & machine_input_mask(inputs, i) == 0 {
+            reject(h, b, id, "machine input register violates operand mask");
+        }
+    }
+    let mut writes: RegisterMask = 0;
+    for out in spec.outputs {
+        if out.regs == 0 || v.wasm_stack {
+            continue
+        }
+        match machine_register(home, out.idx) {
+            Some(r) => {
+                let bit = register_bit(r);
+                if bit & out.regs == 0 {
+                    reject(h, b, id, "machine output register violates result mask");
+                }
+                if bit & writes != 0 {
+                    reject(h, b, id, "machine outputs share a register");
+                }
+                if out.idx == 0 && tied && bit != machine_input_mask(inputs, 0) {
+                    reject(h, b, id, "machine result must reuse input zero");
+                }
+                writes |= bit;
+            },
+            None => reject(h, b, id, "machine output requires a register"),
+        }
+    }
+    let constraint = if tied {
+        ResultConstraint::TiedToFirst
+    } else if distinct {
+        if reads & writes != 0 {
+            reject(h, b, id, "machine result overlaps an input");
+        }
+        ResultConstraint::SeparateOutput
+    } else {
+        ResultConstraint::FreeOutput
+    };
+    let mut clobbers = spec.clobbers;
+    if spec.clobbersArg0 {
+        clobbers |= machine_input_mask(inputs, 0);
+    }
+    if spec.clobbersArg1 {
+        clobbers |= machine_input_mask(inputs, 1);
+    }
+    let temporary: Option[RegisterId] = if tmp < 0 {
+        if scratch {
+            reject(h, b, id, "missing machine temporary register");
+        }
+        None
+    } else {
+        let r = RegisterId { number: tmp };
+        if !scratch || tmp >= registers || register_bit(r) & h.f.Config.gpRegMask == 0 {
+            reject(h, b, id, "invalid machine temporary register");
+        }
+        if register_bit(r) & (reads | writes) != 0 {
+            reject(h, b, id, "machine temporary overlaps an operand");
+        }
+        Some(r)
+    };
+    MachineEffects {
+        inputs,
+        result: home,
+        reads: reads as u64,
+        writes: writes as u64,
+        clobbers: clobbers as u64,
+        temporary,
+        constraint,
+    }
+}
+
+fn machine_instruction_of(g: Graph, v: RawValue, homes: Vec[PhysicalHome], registers: isize) -> MachineInstruction {
+    let home = homes[v.id.index];
+    if v.wasm_stack && target_arch(g.owner) != "wasm" {
+        reject(g.owner, v.block.index, v.id.index, "Wasm stack operand on another target");
+    }
+    match allocated_instruction_of(g, v) {
+        Assigned(Target(code)) => return NativeOperation(
+            code,
+            machine_effects(g, v, homes, registers),
+        ),
+        Assigned(Structural(code)) => return StructuralOperation(
+            code,
+            machine_effects(g, v, homes, registers),
+        ),
+        Assigned(Merge) => return PhysicalMerge(home),
+        Assigned(FirstResult) => return SelectFirst(machine_register(home, 0)),
+        Assigned(SecondResult) => return SelectSecond(machine_register(home, 0)),
+        Assigned(ResultAt) => return SelectResult(v.aux_int.to_isize(), machine_register(home, 0)),
+        RegisterCopy => {
+            let src = g.values[v.args[0].index];
+            if let RegisterHome(a) = homes[src.id.index] {
+                if let RegisterHome(b) = home {
+                    return MoveRegister(a, b)
+                }
+                if v.wasm_stack && let NoLocation = home {
+                    return PushWasm(a)
+                }
+            }
+            if v.memory && src.memory && let NoLocation = homes[src.id.index] && let NoLocation = home {
+                return ForwardMemory
+            }
+        },
+        Spill => if let RegisterHome(src) = homes[v.args[0].index] && let StackHome(slot) = home {
+            return SpillRegister(src, slot)
+        },
+        Reload => if let StackHome(slot) = homes[v.args[0].index] {
+            if let RegisterHome(dst) = home {
+                return ReloadRegister(slot, dst)
+            }
+            if v.wasm_stack && let NoLocation = home {
+                return ReloadWasm(slot)
+            }
+        },
+        RegisterClobber => if let RegisterHome(dst) = home {
+            return ClearRegister(dst)
+        },
+    }
+    reject(g.owner, v.block.index, v.id.index, "invalid machine transfer locations");
+    ForwardMemory
+}
+
+fn machine_at(g: Graph, ops: Vec[Option[MachineInstruction]], handle: Handle) -> MachineInstruction {
+    let v = raw(g, handle);
+    match ops[v.id.index] {
+        Some(op) => op,
+        None => {
+            reject(g.owner, v.block.index, v.id.index, "missing machine instruction");
+            ForwardMemory
+        },
+    }
+}
+
+pub fn allocated_machine(f: AllocatedFunction, v: AllocatedValue) -> MachineInstruction {
+    machine_at(f.graph, f.instructions, v.0)
+}
+
+pub fn final_machine(f: FinalFunction, v: FinalValue) -> MachineInstruction {
+    machine_at(f.graph, f.instructions, v.0)
+}

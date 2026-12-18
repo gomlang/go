@@ -27,7 +27,7 @@ fn tern_table(tree: LogicTree, v: LiveValue, vars: Vec[LiveValue]) -> u8 {
     if rw_same(v, vars[2]) {
         return 0xaa
     }
-    let op = tree.tags[v.ID as isize] & (-1 ^ tree.interior);
+    let op = tree.tags[v.ID] & (-1 ^ tree.interior);
     let args = v.Args;
     let a = tern_table(tree, args[0], vars);
     if op == tree.negative {
@@ -84,7 +84,7 @@ fn tern_combine(a: Vec[LiveValue], b: Vec[LiveValue]) -> (Vec[LiveValue], bool) 
 // cannot absorb both expressions, materialize eligible children first.
 
 fn tern_visit(tree: LogicTree, v: LiveValue) -> Vec[LiveValue] {
-    let tag = tree.tags[v.ID as isize];
+    let tag = tree.tags[v.ID];
     if tag == tree.interior {
         return Vec::from_array([v])
     }
@@ -159,7 +159,7 @@ fn pass_tern(h: Host) -> () {
             }
             let left = (args[0].ID as isize);
             tags[left] = tags[left] | interior;
-            tags[v.ID as isize] = tags[v.ID as isize] | tag;
+            tags[v.ID] = tags[v.ID] | tag;
         }
     }
     let tree = LogicTree {
@@ -179,7 +179,7 @@ fn pass_tern(h: Host) -> () {
         if tag == 0 {
             continue
         }
-        let v = tern_node(h, id);
+        let v = h.value(id);
         if debug {
             tern_trace(v, tag, false);
         }
@@ -189,7 +189,7 @@ fn pass_tern(h: Host) -> () {
     }
     for root in roots {
         if debug {
-            tern_trace(root, tags[root.ID as isize], true);
+            tern_trace(root, tags[root.ID], true);
         }
         let _ = tern_visit(tree, root);
     }

@@ -64,6 +64,5 @@ func (s *GoMLLines) MarkValue(v *Value, prev src.XPos, p *Block, first bool) {
 	}
 	v.Pos = v.Pos.WithIsStmt()
 }
-func (v *Value) PassDefault()       { v.Pos = v.Pos.WithDefaultStmt() }
-func (b *Block) PassNext(i int) int { return nextGoodStatementIndex(b.Values[i], i, b) }
-func (s *GoMLLines) Finish()        { finishNumberLines(s.f, s.ranges) }
+func (v *Value) PassDefault() { v.Pos = v.Pos.WithDefaultStmt() }
+func (s *GoMLLines) Finish()  { finishNumberLines(s.f, s.ranges) }

@@ -59,9 +59,8 @@ func (h *GoMLHost) RewriteTernConfig() (bool, bool, int, int, int, int, int, int
 	enabled := f.maxCPUFeatures != CPUNone && f.Config.Ctxt().Arch.Family == goarch.AMD64
 	return enabled, f.pass.debug > 1, int(sloInterior), int(sloAnd), int(sloOr), int(sloAndNot), int(sloXor), int(sloNot)
 }
-func (h *GoMLHost) RewriteTernNode(i int) *Value { return h.value(i) }
-func (v *Value) RewriteLogical() int             { return int(classifyBooleanSIMD(v)) }
-func (v *Value) RewriteCanTern() bool            { return v.Block.CPUfeatures.hasFeature(CPUavx512) }
+func (v *Value) RewriteLogical() int  { return int(classifyBooleanSIMD(v)) }
+func (v *Value) RewriteCanTern() bool { return v.Block.CPUfeatures.hasFeature(CPUavx512) }
 func (v *Value) RewriteTruthTable(vars []*Value, table uint8) {
 	f := v.Block.Func
 	op := ternOpForLogical(v.Op)

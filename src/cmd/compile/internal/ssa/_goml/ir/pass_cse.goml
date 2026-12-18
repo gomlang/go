@@ -66,8 +66,8 @@ fn pass_cse(h: Host) -> () {
     }
     let mut count = class_partition(s);
     for i in 0..count {
-        for v in class_group(s, i) {
-            ids[v.ID as isize] = i + 1;
+        for v in s.groups[i] {
+            ids[v.ID] = i + 1;
         }
     }
     let mut next = count + 1;
@@ -76,7 +76,7 @@ fn pass_cse(h: Host) -> () {
         let mut changed = false;
         let mut i = 0;
         while i < count {
-            let e = class_group(s, i);
+            let e = s.groups[i];
             let (_, _, _, commutes) = op_effects((e[0].Op as isize));
             if commutes {
                 for v in e {
@@ -124,12 +124,12 @@ fn pass_cse(h: Host) -> () {
     // Maximal dominators occur first in each contiguous subtree.
     for i in 0..count {
         class_dom_order(s, i);
-        let e = class_group(s, i);
+        let e = s.groups[i];
         let mut root = e[0];
         for j in 1..e.len() {
             let v = e[j];
             if ancestor(root.Block, v.Block) {
-                subst[v.ID as isize] = root;
+                subst[v.ID] = root;
             } else {
                 root = v;
             }

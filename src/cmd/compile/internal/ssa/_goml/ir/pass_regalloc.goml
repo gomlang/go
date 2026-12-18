@@ -81,7 +81,7 @@ fn pass_regalloc(h: Host) -> () {
         // Resolve dynamic preferences from successors after assigning
         // phis. This order matters for blocks that jump to themselves.
         reg_preferences(s, b, body.len());
-        for i in 0..successors_count(b) {
+        for i in 0..b.Succs.len() {
             reg_successor(s, b, i);
         }
         for k in 0..body.len() {
@@ -101,7 +101,7 @@ fn pass_regalloc(h: Host) -> () {
         for v in saved {
             reg_consume(s, v, 2147483647);
         }
-        if successors_count(b) == 1 {
+        if b.Succs.len() == 1 {
             reg_promote(s, b);
         }
         reg_save(s, b);

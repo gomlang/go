@@ -56,15 +56,12 @@ func (s *GoMLSchedule) SchedPop() *Value {
 	}
 	return heap.Pop(&s.q).(*Value)
 }
-func (h *GoMLHost) SchedValue(id int) *Value    { return h.value(id) }
-func (v *Value) SchedFlags() (bool, bool)       { return v.hasFlagInput(), v.isFlagOp() }
-func (v *Value) SchedVoid()                     { v.Type = types.TypeVoid }
-func (v *Value) SchedSplit() bool               { return v.Block.Func.Config.splitLoad(v) }
-func (v *Value) SchedCopyFlags(b *Block) *Value { return copyFlags(v, b) }
-func (b *Block) SchedEmit(v *Value)             { b.Values = append(b.Values, v) }
-func (b *Block) SchedStart()                    { b.Values = b.Values[:0] }
-func (b *Block) SchedSet(i int, v *Value)       { b.Values[i] = v }
-func (b *Block) SchedLiveOut(live bool)         { b.FlagsLiveAtEnd = live }
+func (v *Value) SchedFlags() (bool, bool) { return v.hasFlagInput(), v.isFlagOp() }
+func (v *Value) SchedVoid()               { v.Type = types.TypeVoid }
+func (v *Value) SchedSplit() bool         { return v.Block.Func.Config.splitLoad(v) }
+func (b *Block) SchedEmit(v *Value)       { b.Values = append(b.Values, v) }
+func (b *Block) SchedStart()              { b.Values = b.Values[:0] }
+func (b *Block) SchedSet(i int, v *Value) { b.Values[i] = v }
 
 // storeOrder is shared with other native passes. Keep its cache and
 // dominator links on the Go side for the duration of a single walk.

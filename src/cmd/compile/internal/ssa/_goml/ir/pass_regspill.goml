@@ -35,7 +35,7 @@ fn reg_spill_at(s: RegAllocator, v: LiveValue, b: LiveBlock) -> LiveValue {
 fn spill_first(v: LiveValue) -> bool {
     match v.Op {
         LiveOpPhi | LiveOpArgIntReg | LiveOpArgFloatReg => true,
-        _ => place_closure_ptr(v),
+        _ => v.Op.isLoweredGetClosurePtr(),
     }
 }
 

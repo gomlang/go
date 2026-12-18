@@ -2,14 +2,17 @@ package tir;
 
 use std::ffi;
 
+fn write_flags(deref: bool) -> WriteFlags {
+    WriteFlags { deref, valueType: ffi::null() }
+}
+
 fn emit_address(b: Backend, e: Expr) -> Value {
     match e.kind.get() {
         Load(p) => place_address(b, p),
         _ => {
-            push(b, e.pos);
+            b.pushLine(e.pos);
             let addr = match e.kind.get() {
-                Convert(c) if c.nop => converted_address(
-                    b,
+                Convert(c) if c.nop => b.ConvertedAddress(
                     e.ty,
                     c.value.ty,
                     emit_address(b, c.value),
@@ -17,14 +20,14 @@ fn emit_address(b: Backend, e: Expr) -> Value {
                 Apply(c) => emit_call(b, c, true),
                 Assert(a) => {
                     let (res, _) = emit_assert(b, a, false);
-                    assertion_address(b, res)
+                    b.AssertionAddress(res)
                 },
                 _ => {
                     invalid(e.pos, "expression has no address");
                     ffi::null()
                 },
             };
-            pop(b);
+            b.popLine();
             addr
         },
     }
@@ -32,15 +35,15 @@ fn emit_address(b: Backend, e: Expr) -> Value {
 
 fn place_address(b: Backend, p: Place) -> Value {
     match p.kind {
-        Local(n) => local_address(b, n),
+        Local(n) => b.LocalAddress(n),
         _ => {
-            push(b, p.pos);
-            let addr = if promoted(b, p.storage) {
-                unreachable_address(b, p.ty)
+            b.pushLine(p.pos);
+            let addr = if b.Promoted(p.storage) {
+                b.UnreachableAddress(p.ty)
             } else {
                 location_address(b, p)
             };
-            pop(b);
+            b.popLine();
             addr
         },
     }
@@ -48,18 +51,17 @@ fn place_address(b: Backend, p: Place) -> Value {
 
 fn location_address(b: Backend, p: Place) -> Value {
     match p.kind {
-        Local(n) => local_address(b, n),
+        Local(n) => b.LocalAddress(n),
         Virtual(_) => {
             invalid(p.pos, "virtual local has no address");
             ffi::null()
         },
-        Global(sym, off) => global_address(b, p.ty, sym, off),
-        Indirect(x, safe) => checked_pointer(b, emit_expr(b, x), safe, p.pos),
-        Field(x, _, off) => offset_ptr(b, p.ty, emit_address(b, x), off),
-        PointerField(x, safe, off) => offset_ptr(
-            b,
+        Global(sym, off) => b.GlobalAddress(p.ty, sym, off),
+        Indirect(x, safe) => b.checkedPointer(emit_expr(b, x), safe, p.pos),
+        Field(x, _, off) => b.Offset(p.ty, emit_address(b, x), off),
+        PointerField(x, safe, off) => b.Offset(
             p.ty,
-            checked_pointer(b, emit_expr(b, x), safe, p.pos),
+            b.checkedPointer(emit_expr(b, x), safe, p.pos),
             off,
         ),
         Index(x, i, safe) => {
@@ -68,52 +70,49 @@ fn location_address(b: Backend, p: Place) -> Value {
             } else {
                 emit_expr(b, x)
             };
-            index_address(b, x.ty, p.ty, base, emit_expr(b, i), safe)
+            b.indexAddress(x.ty, p.ty, base, emit_expr(b, i), safe)
         },
-        ResultSlot(i) => call_result(b, p.ty, i, true),
+        ResultSlot(i) => b.Result(p.ty, i, true),
     }
 }
 
 fn emit_load(b: Backend, p: Place) -> Value {
     match p.kind {
-        Local(n) => read(b, n, p.ty),
-        Virtual(id) => temp(b, id, p.ty),
-        ResultSlot(i) => call_result(b, p.ty, i, false),
-        Indirect(_, _) | PointerField(_, _, _) => load(b, p.ty, location_address(b, p)),
+        Local(n) => b.readName(n, p.ty),
+        Virtual(id) => b.Temp(id, p.ty),
+        ResultSlot(i) => b.Result(p.ty, i, false),
+        Indirect(_, _) | PointerField(_, _, _) => b.load(p.ty, location_address(b, p)),
         Field(x, idx, _) => match x.kind.get() {
-            Zero => zero(b, p.ty),
-            _ if addressable(p.storage) && !promoted(b, p.storage) => load(
-                b,
+            Zero => b.zeroVal(p.ty),
+            _ if p.storage.addressable && !b.Promoted(p.storage) => b.load(
                 p.ty,
                 place_address(b, p),
             ),
-            _ => select_field(b, p.ty, idx, emit_expr(b, x)),
+            _ => b.SelectField(p.ty, idx, emit_expr(b, x)),
         },
         Index(x, i, safe) if is_string(x.ty) => match (x.kind.get(), i.kind.get()) {
             (Literal(a), Literal(k)) if safe && x.init.is_empty() && i.init.is_empty()
-                && int_value(i.ty, k).to_u64() < string_value(a).byte_len().to_u64() => index_literal(
-                b,
+                && int_value(i.ty, k).to_u64() < string_value(a).byte_len().to_u64() => b.IndexLiteral(
                 a,
                 k,
             ),
-            (_, Literal(k)) => index_string_const(b, emit_expr(b, x), emit_expr(b, i), safe, k),
-            _ => index_string(b, emit_expr(b, x), emit_expr(b, i), safe),
+            (_, Literal(k)) => b.indexString(emit_expr(b, x), emit_expr(b, i), safe, k),
+            _ => b.IndexString(emit_expr(b, x), emit_expr(b, i), safe),
         },
-        Index(x, i, safe) if is_array(x.ty) && can_ssa(x.ty) => index_array(
-            b,
+        Index(x, i, safe) if is_array(x.ty) && can_ssa(x.ty) => b.indexArray(
             x.ty,
             p.ty,
             emit_expr(b, x),
             emit_expr(b, i),
             safe,
         ),
-        Index(x, _, _) => load(b, element_type(x.ty), place_address(b, p)),
-        Global(_, _) => load(b, p.ty, place_address(b, p)),
+        Index(x, _, _) => b.load(element_type(x.ty), place_address(b, p)),
+        Global(_, _) => b.load(p.ty, place_address(b, p)),
     }
 }
 
 fn emit_store(b: Backend, pos: Pos, p: Place, rhs: Option[Expr], flags: WriteFlags) -> () {
-    if in_place(flags, pos, promoted(b, p.storage)) {
+    if in_place(flags, pos, b.Promoted(p.storage)) {
         match rhs {
             Some(e) => match e.kind.get() {
                 Append(a) => {
@@ -125,10 +124,10 @@ fn emit_store(b: Backend, pos: Pos, p: Place, rhs: Option[Expr], flags: WriteFla
         }
     } else {
         let v = match rhs {
-            Some(x) if by_address(flags) => emit_address(b, x),
+            Some(x) if flags.deref => emit_address(b, x),
             Some(x) => emit_expr(b, x),
-            None if by_address(flags) => ffi::null(),
-            None => zero(b, value_type(flags)),
+            None if flags.deref => ffi::null(),
+            None => b.zeroVal(flags.valueType),
         };
         write_place(b, p, v, flags)
     }
@@ -145,21 +144,21 @@ fn replace_base(b: Backend, x: Expr, v: Value) -> () {
 
 fn write_place(b: Backend, p: Place, v: Value, flags: WriteFlags) -> () {
     match p.kind {
-        Local(n) => store_name(b, n, v, flags),
-        Virtual(id) => set_temp(b, id, v),
-        Field(x, idx, _) if promoted(b, p.storage) => {
-            let updated = update_field(b, x.ty, idx, emit_expr(b, x), v);
+        Local(n) => b.StoreName(n, v, flags),
+        Virtual(id) => b.SetTemp(id, v),
+        Field(x, idx, _) if b.Promoted(p.storage) => {
+            let updated = b.updateField(x.ty, idx, emit_expr(b, x), v);
             replace_base(b, x, updated)
         },
-        Index(x, i, _) if promoted(b, p.storage) => {
-            push(b, p.pos);
-            let updated = update_element(b, x.ty, emit_expr(b, i), v);
+        Index(x, i, _) if b.Promoted(p.storage) => {
+            b.pushLine(p.pos);
+            let updated = b.updateElement(x.ty, emit_expr(b, i), v);
             replace_base(b, x, updated);
-            pop(b)
+            b.popLine()
         },
         _ => {
-            before_store(b, p.ty, p.storage, flags);
-            store(b, p.ty, p.storage, place_address(b, p), v, flags)
+            b.BeforeStore(p.ty, p.storage, flags);
+            b.Store(p.ty, p.storage, place_address(b, p), v, flags)
         },
     }
 }
@@ -170,7 +169,7 @@ fn emit_pair(b: Backend, x: Place, y: Place, source: PairSource) -> () {
             let (v, ok) = emit_assert(b, a, true);
             let indirect = !can_ssa(a.target);
             let first = if indirect {
-                assertion_address(b, v)
+                b.AssertionAddress(v)
             } else {
                 v
             };
@@ -178,7 +177,7 @@ fn emit_pair(b: Backend, x: Place, y: Place, source: PairSource) -> () {
             write_place(b, y, ok, write_flags(false))
         },
         IntrinsicPair(c) => {
-            let (v, w) = select_pair(b, emit_call(b, c, false), x.ty, y.ty);
+            let (v, w) = b.SelectPair(emit_call(b, c, false), x.ty, y.ty);
             write_place(b, x, v, write_flags(false));
             write_place(b, y, w, write_flags(false))
         },

@@ -52,18 +52,18 @@ fn last_barrier(vs: Slice[LiveValue]) -> (isize, isize) {
     let mut moves = false;
     for k in 0..vs.len() {
         let i = vs.len() - 1 - k;
-        let op = (vs[i].Op as isize);
+        let op = vs[i].Op;
         match op {
-            OpStoreWB | OpMoveWB | OpZeroWB => {
+            LiveOpStoreWB | LiveOpMoveWB | LiveOpZeroWB => {
                 if end == 0 {
                     end = i + 1;
                 }
                 start = i;
-                moves = moves || op == OpMoveWB;
+                moves = moves || op == LiveOpMoveWB;
                 plain = 0;
             },
-            OpVarDef | OpVarLive => (),
-            OpStore => if end != 0 {
+            LiveOpVarDef | LiveOpVarLive => (),
+            LiveOpStore => if end != 0 {
                 plain = plain + 1;
                 if moves || plain > 2 {
                     break
@@ -94,9 +94,9 @@ fn pass_wb(h: Host) -> () {
         let mut pending = 0;
         for v in b.Values {
             let op = match v.Op {
-                LiveOpStore => OpStoreWB,
-                LiveOpMove => OpMoveWB,
-                LiveOpZero => OpZeroWB,
+                LiveOpStore => LiveOpStoreWB,
+                LiveOpMove => LiveOpMoveWB,
+                LiveOpZero => LiveOpZeroWB,
                 _ => continue,
             };
             if needs_barrier(s, v) {
@@ -122,7 +122,7 @@ fn pass_wb(h: Host) -> () {
                     _ => (),
                 };
             }
-            emit_barrier(s, b, start, end);
+            let _ = emit_barrier(s, b, start, end);
         }
     }
     barrier_close(s);

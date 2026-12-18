@@ -161,7 +161,7 @@ fn reg_promote(s: RegAllocator, b: LiveBlock) -> () {
     if s.s.f.Config.hasGReg && !ffi::is_nil(s.s.regs[g].v) {
         s.s.freeReg(g);
     }
-    let top = succ_at(b, 0);
+    let top = b.Succs[0].b;
     let (here, _, _) = reg_pred_info(s, b);
     let (there, _, _) = reg_pred_info(s, top);
     if here > there {

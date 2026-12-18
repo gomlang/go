@@ -63,7 +63,7 @@ fn independent_window(xs: Block, start: isize, end: isize, site: AllocationSite)
             Mark(_) | JumpTable(_, _, _) | InterfaceSwitch(_, _, _, _, _) | Loop(_, _, _, _) | Join(_, _) | Breakable(_, _) | Defer(_, _, _) | Spawn(_) | TailCall(_) => stop.set(
                 true,
             ),
-            Jump(op, _) if op_name(op) == "GOTO" => stop.set(true),
+            Jump(op, _) if op == OGOTO => stop.set(true),
             _ => (),
         },
         place: |p, _| {

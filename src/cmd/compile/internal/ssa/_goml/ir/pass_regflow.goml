@@ -24,8 +24,8 @@ fn flow_call_free(
         if calls[b.ID] != 0 {
             continue
         }
-        for i in 0..successors_count(b) {
-            let succ = succ_at(b, i);
+        for edge in b.Succs {
+            let succ = edge.b;
             let dst = succ.ID;
             if dst == id {
                 return true
@@ -90,8 +90,7 @@ fn flow_shorten(m: FlowSet, id: SSAID, dist: i32, pos: Pos) -> bool {
 
 fn flow_phi_uses(s: RegAllocator, p: RegFlow, b: LiveBlock, live: FlowSet) -> () {
     let mut changed = false;
-    for i in 0..successors_count(b) {
-        let edge = b.Succs[i];
+    for edge in b.Succs {
         let succ = edge.b;
         let slot = edge.i;
         let delta = flow_distance(b, succ);
@@ -252,8 +251,8 @@ fn flow_distances(p: RegFlow, po: Slice[LiveBlock], live: FlowSet, calls: Vec[is
                 live.set(id, d, pos);
             }
             let mut changed = false;
-            for i in 0..successors_count(b) {
-                let succ = succ_at(b, i);
+            for edge in b.Succs {
+                let succ = edge.b;
                 let delta = succ.Values.len().to_i32() + flow_distance(b, succ)
                     + calls[succ.ID].to_i32() * penalty;
                 for e in p.s.live[succ.ID] {

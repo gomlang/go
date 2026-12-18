@@ -126,6 +126,11 @@ fn compact(body: Block) -> () {
 
 #[go_local("simplifyTypedFunction")]
 fn simplify(f: Function) -> () {
+    simplify_calls(f, new_specializations())
+}
+
+#[go_local("specializeTypedFunction")]
+fn simplify_calls(f: Function, summaries: Specializations) -> () {
     borrow_strings(f.body);
     contify(f);
     f.children.truncate(0);
@@ -179,7 +184,12 @@ fn simplify(f: Function) -> () {
             _ => forget(facts),
         },
         expression: |_, _| (),
-        after_expression: |e| simplify_expr(facts, e),
+        after_expression: |e| {
+            simplify_expr(facts, e);
+            if let Apply(c) = e.kind.get() {
+                specialize_call(summaries, e, c);
+            }
+        },
         place: |_, _| (),
         call: |_, _| (),
         assertion: |_, _| (),

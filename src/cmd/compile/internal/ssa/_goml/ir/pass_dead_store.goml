@@ -101,7 +101,7 @@ fn pass_dse(h: Host) -> () {
     let store_use = graph_indices(nv, -1);
     let stores: Vec[isize] = Vec::new();
     for i in 0..count {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         let (_, _, _, n) = block_size(h, b);
         stores.truncate(0);
         let locals: DeadLocals = ffi::map_new();

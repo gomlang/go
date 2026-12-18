@@ -1,0 +1,244 @@
+package tir;
+
+use std::ffi;
+
+struct Formula {
+    ty: Ty,
+    kind: FormulaKind,
+}
+
+enum FormulaKind {
+    Formal(isize),
+    Known(Constant),
+    ScalarUnary(Op, Formula),
+    ScalarBinary(Op, Formula, Formula),
+    ScalarCast(Formula),
+    SelectResult(Formula, Formula, Formula),
+}
+
+type Formals = ffi::RawMap[Name, Formula];
+
+struct Summary {
+    params: Vec[Ty],
+    result: Formula,
+}
+
+type Specializations = ffi::RawMap[Name, Summary];
+
+#[go_local("newTypedSpecializations")]
+fn new_specializations() -> Specializations {
+    ffi::map_new()
+}
+
+fn formula(env: Formals, x: Expr, eager: bool) -> Option[Formula] {
+    if !x.init.is_empty() || !(is_boolean(x.ty) || is_integer(x.ty)) {
+        return None
+    }
+    let kind: FormulaKind = match x.kind.get() {
+        Literal(c) => Known(c),
+        Load(p) => {
+            let value = ffi::map_get(env, local_of(p)?)?;
+            if !identical(value.ty, x.ty) {
+                return None
+            }
+            return Some(value)
+        },
+        Unary(op, arg) => match op {
+            OPLUS | ONEG | ONOT | OBITNOT => ScalarUnary(op, formula(env, arg, eager)?),
+            _ => return None,
+        },
+        Binary(op, a, b) => {
+            match op {
+                OEQ | ONE | OLT | OLE | OGT | OGE | OADD | OSUB | OMUL | OAND | OOR | OXOR | OANDNOT => (),
+                ODIV | OMOD | OLSH | ORSH if !eager => (),
+                _ => return None,
+            }
+            ScalarBinary(op, formula(env, a, eager)?, formula(env, b, eager)?)
+        },
+        Convert(c) if c.elem_type.is_none() && c.array_elem_type.is_none() => ScalarCast(
+            formula(env, c.value, eager)?,
+        ),
+        _ => return None,
+    };
+    Some(Formula { ty: x.ty, kind })
+}
+
+fn result_formula(env: Formals, out: Name, block: Block, index: isize) -> Option[Formula] {
+    if index >= block.len() || !block[index].init.is_empty() {
+        return None
+    }
+    let last = index + 1 == block.len();
+    match block[index].kind.get() {
+        Return(writes) if last && writes.len() == 1 && writes[0].init.is_empty() => {
+            let (dest, x) = stored(writes[0])?;
+            if !same_name(dest, out) || !identical(x.ty, name_type(out)) {
+                return None
+            }
+            formula(env, x, false)
+        },
+        If(test, yes, no, _) => {
+            let guard = formula(env, test, false)?;
+            let a = result_formula(env, out, yes, 0)?;
+            let b = if no.is_empty() {
+                result_formula(env, out, block, index + 1)?
+            } else if last {
+                result_formula(env, out, no, 0)?
+            } else {
+                return None
+            };
+            Some(Formula { ty: a.ty, kind: SelectResult(guard, a, b) })
+        },
+        _ => None,
+    }
+}
+
+fn scalar_summary(params: Slice[Name], out: Name, body: Block) -> Option[Summary] {
+    let types: Vec[Ty] = Vec::with_capacity(params.len());
+    let env: Formals = ffi::map_new();
+    for i in 0..params.len() {
+        let ty = name_type(params[i]);
+        types.push(ty);
+        ffi::map_set(env, params[i], Formula { ty, kind: Formal(i) });
+    }
+    let mut index = 0;
+    while index + 1 < body.len() {
+        let Declare(n) = body[index].kind.get() else {
+            break
+        };
+        let next = body[index + 1];
+        let (dest, value) = stored(next)?;
+        if !body[index].init.is_empty() || !next.init.is_empty() || !local_variable(n)
+            || !same_name(n, dest)
+            || ffi::map_get(env, n).is_some()
+            || !identical(name_type(n), value.ty) {
+            return None
+        }
+        ffi::map_set(env, n, formula(env, value, true)?);
+        index += 2;
+    }
+    Some(Summary { params: types, result: result_formula(env, out, body, index)? })
+}
+
+#[go_local("recordTypedSpecialization")]
+fn record_specialization(
+    summaries: Specializations,
+    code: Name,
+    params: Slice[Name],
+    out: Name,
+    nodes: Nodes,
+) -> () {
+    if let Some(summary) = scalar_summary(params, out, lower_block(new_ids(), nodes)) {
+        ffi::map_set(summaries, code, summary);
+    }
+}
+
+fn safe_scalar_op(op: Op, rhs: Expr) -> bool {
+    match op {
+        ODIV | OMOD => match rhs.kind.get() {
+            Literal(c) => int_value(rhs.ty, c) != 0,
+            _ => false,
+        },
+        OLSH | ORSH => match rhs.kind.get() {
+            Literal(c) => is_unsigned(rhs.ty) || int_value(rhs.ty, c) >= 0,
+            _ => false,
+        },
+        _ => true,
+    }
+}
+
+struct Specialization {
+    pos: Pos,
+    args: Vec[Expr],
+    budget: Ref[isize],
+}
+
+impl Specialization {
+    fn instantiate(self: Specialization, tree: Formula) -> Option[Expr] {
+        if self.budget.get() <= 0 {
+            return None
+        }
+        self.budget.set(self.budget.get() - 1);
+        let kind: Expression = match tree.kind {
+            Formal(i) => self.args[i].kind.get(),
+            Known(c) => Literal(c),
+            ScalarUnary(op, arg) => Unary(op, self.instantiate(arg)?),
+            ScalarBinary(op, a, b) => {
+                let lhs = self.instantiate(a)?;
+                let rhs = self.instantiate(b)?;
+                if !safe_scalar_op(op, rhs) {
+                    return None
+                }
+                Binary(op, lhs, rhs)
+            },
+            ScalarCast(arg) => {
+                let x = self.instantiate(arg)?;
+                let Literal(c) = x.kind.get() else {
+                    return None
+                };
+                if is_integer(tree.ty) && is_integer(x.ty) {
+                    Literal(integer(tree.ty, int_value(x.ty, c)))
+                } else if is_boolean(tree.ty) && is_boolean(x.ty) {
+                    Literal(c)
+                } else {
+                    return None
+                }
+            },
+            SelectResult(test, yes, no) => {
+                let Literal(c) = self.instantiate(test)?.kind.get() else {
+                    return None
+                };
+                if bool_value(c) {
+                    return self.instantiate(yes)
+                }
+                return self.instantiate(no)
+            },
+        };
+        let value = Expr {
+            pos: self.pos,
+            unique: false,
+            ty: tree.ty,
+            init: Vec::new(),
+            kind: Ref::new(kind),
+        };
+        fold_expr(value);
+        Some(value)
+    }
+}
+
+fn specialize_call(summaries: Specializations, e: Expr, c: Call) -> () {
+    let Direct(code) = c.callee else {
+        return ()
+    };
+    if !c.info.specializable || c.info.keep_alive.len() != 0 {
+        return ()
+    }
+    let Some(summary) = ffi::map_get(summaries, code) else {
+        return ()
+    };
+    if c.args.len() != summary.params.len() || !identical(e.ty, summary.result.ty) {
+        return ()
+    }
+    let mut known = false;
+    for i in 0..c.args.len() {
+        let arg = c.args[i];
+        if !arg.init.is_empty() || !identical(arg.ty, summary.params[i]) {
+            return ()
+        }
+        match arg.kind.get() {
+            Literal(_) => {
+                known = true;
+            },
+            Load(p) => match local_of(p) {
+                Some(name) if scalar_local(name) => (),
+                _ => return (),
+            },
+            _ => return (),
+        }
+    }
+    if known {
+        let site = Specialization { pos: e.pos, args: c.args, budget: Ref::new(24) };
+        if let Some(result) = site.instantiate(summary.result) {
+            e.kind.set(result.kind.get());
+        }
+    }
+}

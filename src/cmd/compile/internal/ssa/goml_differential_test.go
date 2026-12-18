@@ -129,7 +129,7 @@ func scrambleGoMLValues(f *Func, r *rand.Rand) {
 
 // Join one of two paths, then rotate two phis and update the accumulator.
 // The loop invariant travels around a real backedge through an identity.
-func (p integerProgram) loop(t *testing.T, c *Conf, r *rand.Rand) {
+func (p integerProgram) loopProgram(c *Conf, r *rand.Rand) (fun, []executionCase) {
 	ty := c.config.Types
 	w := p.width
 	start := Bloc("start",
@@ -204,6 +204,11 @@ func (p integerProgram) loop(t *testing.T, c *Conf, r *rand.Rand) {
 			want:    observation{stop: "return", returns: []int64{a, b, acc, p.bits(uint64(p.k) + 1)}, memory: final},
 		})
 	}
+	return fn, inputs
+}
+
+func (p integerProgram) loop(t *testing.T, c *Conf, r *rand.Rand) {
+	fn, inputs := p.loopProgram(c, r)
 	if checkDifferential(t, fn.f, inputs) == 0 || fn.values["fixed"].Op != p.constant || fn.values["read"].Op == OpLoad {
 		t.Fatalf("missing loop folding or forwarding\n%s", fn.f)
 	}

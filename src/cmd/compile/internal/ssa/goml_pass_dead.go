@@ -46,21 +46,13 @@ func (h *GoMLHost) DeadCopyMemory(id int) {
 	v.Aux, v.AuxInt, v.Op = nil, 0, OpCopy
 }
 
-func (h *GoMLHost) DeadKind(b int) int      { return int(h.block(b).Kind) }
-func (h *GoMLHost) DeadRemoveEdge(b, i int) { h.block(b).removeEdge(i) }
 func (h *GoMLHost) DeadPlain(b int) {
 	block := h.block(b)
 	block.Kind, block.Likely = BlockPlain, BranchUnknown
 }
-func (h *GoMLHost) DeadResetControls(b int) { h.block(b).ResetControls() }
-func (h *GoMLHost) DeadResetArgs(id int)    { h.value(id).resetArgs() }
-func (h *GoMLHost) DeadPhiPred(id, slot int) int {
-	return int(h.value(id).Block.Preds[slot].b.ID)
-}
 
 // Access LocalSlots by their index in Names to retain compiler identity.
 // The GoML pass chooses which entries survive and their destination slots.
-func (h *GoMLHost) DeadNames() int          { return len(h.f.Names) }
 func (h *GoMLHost) DeadNameSize(i int) int  { return len(h.f.NamedValues[*h.f.Names[i]]) }
 func (h *GoMLHost) DeadNameAt(i, j int) int { return int(h.f.NamedValues[*h.f.Names[i]][j].ID) }
 func (h *GoMLHost) DeadSetName(i, j, id int) {
@@ -113,7 +105,6 @@ func (h *GoMLHost) DeadStatement(id int, block bool) {
 	v.Pos = v.Pos.WithIsStmt()
 	h.f.cachedLineStarts.remove(v.Pos)
 }
-func (h *GoMLHost) DeadOwner(id int) int { return int(h.value(id).Block.ID) }
 
 // Compact the original slices in place. A negative slot returns the node
 // to the compiler's free list, preserving the order of subsequent ID reuse.
@@ -124,7 +115,6 @@ func (h *GoMLHost) DeadPlaceValue(b, slot, id int) {
 	}
 	h.block(b).Values[slot] = h.value(id)
 }
-func (h *GoMLHost) DeadEndValues(b, n int) { h.block(b).truncateValues(n) }
 func (h *GoMLHost) DeadPlaceBlock(slot, id int) {
 	b := h.block(id)
 	if slot < 0 {

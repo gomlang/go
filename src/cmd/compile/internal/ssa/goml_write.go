@@ -80,10 +80,17 @@ func (h *GoMLHost) Commit(generation int) bool {
 	seen := make([]bool, len(h.values))
 	for _, e := range h.edits {
 		v := h.value(e.id)
-		if seen[e.id] || !v.Type.IsInteger() || opcodeTable[v.Op].hasSideEffects {
+		if seen[e.id] || opcodeTable[v.Op].hasSideEffects {
 			h.Reject(int(v.Block.ID), e.id, "invalid edit target")
 		}
 		seen[e.id] = true
+		if h.mode&1 != 0 && (v.Op == OpIsInBounds || v.Op == OpIsSliceInBounds) &&
+			v.Type.IsBoolean() && e.source == -1 && e.op == OpConstBool && e.bits == 1 {
+			continue
+		}
+		if !v.Type.IsInteger() {
+			h.Reject(int(v.Block.ID), e.id, "invalid edit target")
+		}
 		if e.source >= 0 {
 			if !h.CanForwardInteger(e.id, e.source) {
 				h.Reject(int(v.Block.ID), e.id, "unavailable copy")

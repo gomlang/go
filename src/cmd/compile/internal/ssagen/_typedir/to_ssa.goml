@@ -4,14 +4,14 @@ use std::ffi;
 
 fn to_ssa(b: Backend, block: Block) -> () {
     for stmt in block {
-        push(b, stmt.pos);
-        if live(b) || is_label(stmt.kind.get()) {
+        b.pushLine(stmt.pos);
+        if !ffi::is_nil(b.curBlock) || is_label(stmt.kind.get()) {
             to_ssa(b, stmt.init);
-            if live(b) || is_label(stmt.kind.get()) {
+            if !ffi::is_nil(b.curBlock) || is_label(stmt.kind.get()) {
                 emit_stmt(b, stmt.pos, stmt.kind.get());
             }
         }
-        pop(b);
+        b.popLine();
     }
 }
 
@@ -23,98 +23,92 @@ fn emit_stmt(b: Backend, pos: Pos, kind: Statement) -> () {
             let _ = emit_expr(b, x);
         },
         Invoke(c) => emit_invoke(b, c),
-        TailCall(c) => tail_call(b, prepare_call(b, c, None)),
-        Spawn(c) => spawn(b, prepare_call(b, c, None)),
-        Defer(c, stack, token) => defer_call(
-            b,
-            prepare_call(b, c, token),
-            pos,
-            stack,
-            token.is_some(),
-        ),
-        InlineMark(index) => inline_mark(b, index),
-        JumpTable(index, values, targets) => emit_table(
-            b,
+        TailCall(c) => b.TailCall(prepare_call(b, c, None)),
+        Spawn(c) => b.Spawn(prepare_call(b, c, None)),
+        Defer(c, stack, token) => b.Defer(prepare_call(b, c, token), pos, stack, token.is_some()),
+        InlineMark(index) => b.InlineMark(index),
+        JumpTable(index, values, targets) => b.jumpTable(
             pos,
             values,
             targets,
             ffi::func_from_closure(|| emit_expr(b, index)),
         ),
-        InterfaceSwitch(t, h, index, itab, d) => emit_switch(
-            b,
+        InterfaceSwitch(t, h, index, itab, d) => b.InterfaceSwitch(
             emit_expr(b, t),
             emit_expr(b, h),
             index,
             itab,
             d,
         ),
-        Declare(name) => declare(b, name),
-        Mark(label) => mark(b, label),
-        Jump(operator, label) => jump_to(b, operator, label),
+        Declare(name) => b.declare(name),
+        Mark(label) => b.markLabel(label),
+        Jump(operator, label) => b.jumpTo(operator, label),
         Breakable(label, body) => {
-            let done = new_block(b);
-            let previous = enter(b, label, done, ffi::null());
+            let done = b.NewBlock();
+            let previous = b.enterTargets(label, done, ffi::null());
             to_ssa(b, body);
-            leave(b, previous);
-            end_cases(b);
-            start(b, done)
+            b.leaveTargets(previous);
+            b.endCases();
+            b.startBlock(done)
         },
         Store(p, rhs, flags) => emit_store(b, pos, p, rhs, flags),
         Pair(x, y, source) => emit_pair(b, x, y, source),
-        CheckNil(expr) => check_nil(b, emit_expr(b, expr)),
+        CheckNil(expr) => {
+            let _ = b.nilCheck(emit_expr(b, expr));
+        },
         Return(results) => {
             to_ssa(b, results);
-            if live(b) {
-                emit_return(b);
+            if !ffi::is_nil(b.curBlock) {
+                b.Return();
             }
         },
         Join(entry, points) => emit_join(b, entry, points),
         If(cond, yes, no, likely) => {
-            let done = new_block(b);
+            let done = b.NewBlock();
             let then_target = if yes.is_empty() {
                 done
             } else {
-                new_block(b)
+                b.NewBlock()
             };
             let else_target = if no.is_empty() {
                 done
             } else {
-                new_block(b)
+                b.NewBlock()
             };
             emit_cond(b, cond, then_target, else_target, likely);
             if !yes.is_empty() {
-                start(b, then_target);
+                b.startBlock(then_target);
                 to_ssa(b, yes);
-                jump(b, done);
+                b.Jump(done);
             }
             if !no.is_empty() {
-                start(b, else_target);
+                b.startBlock(else_target);
                 to_ssa(b, no);
-                jump(b, done);
+                b.Jump(done);
             }
-            start(b, done)
+            b.startBlock(done)
         },
         Loop(label, cond, body, post) => {
-            let head = new_block(b);
-            let entry = new_block(b);
-            let step = new_block(b);
-            let done = new_block(b);
-            loop_pos(b, entry, pos);
-            jump(b, head);
-            start(b, head);
+            let head = b.NewBlock();
+            let entry = b.NewBlock();
+            let step = b.NewBlock();
+            let done = b.NewBlock();
+            entry.Pos = pos;
+            b.Jump(head);
+            b.startBlock(head);
             match cond {
                 Some(test) => emit_cond(b, test, entry, done, 1),
-                None => jump(b, entry),
+                None => b.Jump(entry),
             }
-            let previous = enter(b, label, done, step);
-            start(b, entry);
+            let previous = b.enterTargets(label, done, step);
+            b.startBlock(entry);
             to_ssa(b, body);
-            leave(b, previous);
-            jump(b, step);
-            start(b, step);
+            b.leaveTargets(previous);
+            b.Jump(step);
+            b.startBlock(step);
             to_ssa(b, post);
-            backedge(b, head);
-            start(b, done)
+            b.loopBackedge(head);
+            b.startBlock(done)
         },
     }
 }
@@ -126,8 +120,8 @@ fn emit_stmt(b: Backend, pos: Pos, kind: Statement) -> () {
 fn emit_expr_init(b: Backend, init: Block) -> () {
     if !init.is_empty() {
         to_ssa(b, init);
-        if !live(b) {
-            start(b, new_block(b));
+        if ffi::is_nil(b.curBlock) {
+            b.startBlock(b.NewBlock());
         }
     }
 }
@@ -135,7 +129,7 @@ fn emit_expr_init(b: Backend, init: Block) -> () {
 fn emit_cond(b: Backend, expr: Expr, yes: Target, no: Target, likely: i8) -> () {
     match expr.kind.get() {
         Logical(_, and, x, y) => {
-            let mid = new_block(b);
+            let mid = b.NewBlock();
             emit_expr_init(b, expr.init);
             if and {
                 emit_cond(
@@ -162,10 +156,10 @@ fn emit_cond(b: Backend, expr: Expr, yes: Target, no: Target, likely: i8) -> () 
                     },
                 );
             }
-            start(b, mid);
+            b.startBlock(mid);
             emit_cond(b, y, yes, no, likely)
         },
-        Unary(operator, x) if op_name(operator) == "NOT" => {
+        Unary(operator, x) if operator == ONOT => {
             emit_expr_init(b, expr.init);
             emit_cond(b, x, no, yes, -likely)
         },
@@ -173,7 +167,7 @@ fn emit_cond(b: Backend, expr: Expr, yes: Target, no: Target, likely: i8) -> () 
             emit_expr_init(b, expr.init);
             emit_cond(b, c.value, yes, no, likely)
         },
-        _ => branch(b, emit_expr(b, expr), yes, no, likely),
+        _ => b.branch(emit_expr(b, expr), yes, no, likely),
     }
 }
 
@@ -183,25 +177,24 @@ fn emit_expr(b: Backend, expr: Expr) -> Value {
 
 fn emit_checked(b: Backend, expr: Expr, check: bool) -> Value {
     if expr.unique {
-        push(b, expr.pos);
+        b.pushLine(expr.pos);
     }
     emit_expr_init(b, expr.init);
     let result = match expr.kind.get() {
-        Zero => zero(b, expr.ty),
-        Nil => nil_value(b, expr.ty),
+        Zero => b.zeroVal(expr.ty),
+        Nil => b.NilValue(expr.ty),
         Load(p) => emit_load(b, p),
         Address(x) => emit_address(b, x),
         Apply(c) => emit_call(b, c, false),
-        Literal(value) => emit_literal(b, expr.ty, value),
-        Unary(operator, x) => unary(b, operator, expr.ty, x.ty, emit_expr(b, x)),
-        Length(n, operator, x) => builtin(b, n, operator, expr.ty, x.ty, emit_expr(b, x)),
+        Literal(value) => b.literal(expr.ty, value),
+        Unary(operator, x) => b.unary(operator, expr.ty, x.ty, emit_expr(b, x)),
+        Length(n, operator, x) => b.lenCap(n, operator, expr.ty, x.ty, emit_expr(b, x)),
         Binary(operator, x, y) => {
             let left = emit_expr(b, x);
             let right = emit_expr(b, y);
-            binary(b, operator, expr.ty, x.ty, left, right)
+            b.binary(operator, expr.ty, x.ty, left, right)
         },
-        Convert(c) => convert(
-            b,
+        Convert(c) => b.Convert(
             c.key,
             expr.pos,
             c.value.ty,
@@ -213,65 +206,58 @@ fn emit_checked(b: Backend, expr: Expr, check: bool) -> Value {
         ),
         Logical(key, and, x, y) => {
             let left = emit_expr(b, x);
-            set_temp(b, key, left);
-            let right = new_block(b);
-            let done = new_block(b);
+            b.SetTemp(key, left);
+            let right = b.NewBlock();
+            let done = b.NewBlock();
             if and {
-                branch(b, left, right, done, 0);
+                b.branch(left, right, done, 0);
             } else {
-                branch(b, left, done, right, 0);
+                b.branch(left, done, right, 0);
             }
-            start(b, right);
-            set_temp(b, key, emit_expr(b, y));
-            jump(b, done);
-            start(b, done);
-            temp(b, key, expr.ty)
+            b.startBlock(right);
+            b.SetTemp(key, emit_expr(b, y));
+            b.Jump(done);
+            b.startBlock(done);
+            b.Temp(key, expr.ty)
         },
         Assert(a) => {
             let (v, _) = emit_assert(b, a, false);
             v
         },
         SliceOf(x, i, j, k, safe, delayed) => emit_slice(b, expr.ty, x, i, j, k, safe, delayed),
-        SliceHeader(p, l, c) => slice_header(
-            b,
+        SliceHeader(p, l, c) => b.SliceHeader(
             expr.ty,
             emit_expr(b, p),
             emit_expr(b, l),
             emit_expr(b, c),
         ),
-        StringHeader(p, l) => string_header(b, expr.ty, emit_expr(b, p), emit_expr(b, l)),
-        SlicePointer(x, safe) => slice_pointer(b, expr.ty, emit_expr(b, x), is_slice(x.ty), safe),
-        SliceToArrayPointer(x) => array_pointer(b, expr.ty, emit_expr(b, x)),
-        SplitCount(x, sep) => split_count(b, emit_expr(b, x), sep),
-        SplitField(x, sep, second) => split_field(b, emit_expr(b, x), sep, second),
-        IndexByte(x, sep) => index_byte(b, emit_expr(b, x), sep),
-        TempString(x) => temp_string(b, expr.ty, emit_expr(b, x)),
-        TempBytes(x, non_nil) => temp_bytes(b, expr.ty, emit_expr(b, x), non_nil),
+        StringHeader(p, l) => b.StringHeader(expr.ty, emit_expr(b, p), emit_expr(b, l)),
+        SlicePointer(x, safe) => b.slicePointer(expr.ty, emit_expr(b, x), is_slice(x.ty), safe),
+        SliceToArrayPointer(x) => b.sliceToArrayPointer(expr.ty, emit_expr(b, x)),
+        SplitCount(x, sep) => b.SplitCount(emit_expr(b, x), sep),
+        SplitField(x, sep, second) => b.SplitField(emit_expr(b, x), sep, second),
+        IndexByte(x, sep) => b.IndexByte(emit_expr(b, x), sep),
+        TempString(x) => b.tempString(expr.ty, emit_expr(b, x)),
+        TempBytes(x, non_nil) => b.tempBytes(expr.ty, emit_expr(b, x), non_nil),
         Append(a) => emit_append(b, a, false),
-        MoveToHeap(storage, preserve, x, t) => move_slice(
-            b,
+        MoveToHeap(storage, preserve, x, t) => b.moveSlice(
             storage,
             preserve,
             emit_expr(b, x),
             ffi::func_from_closure(|| emit_optional(b, t)),
         ),
-        MinMax(operator, args) => min_max(b, operator, expr.ty, args.len(), arg_emitter(b, args)),
-        Itab(x) => itab_of(b, expr.ty, emit_expr(b, x)),
-        InterfaceData(x) => interface_data(b, expr.ty, emit_expr(b, x)),
-        MakeInterface(tab, data) => make_interface(
-            b,
-            expr.ty,
-            emit_expr(b, tab),
-            emit_expr(b, data),
-        ),
-        New(t) => new_object(b, expr.ty, emit_optional(b, t)),
-        UnsafeAdd(p, n) => unsafe_add(b, expr.ty, emit_expr(b, p), emit_expr(b, n)),
-        CodePointer(n) => code_pointer(b, expr.ty, n),
-        GetG => get_g(b, expr.ty),
-        CallerSP => caller_sp(b, expr.ty),
+        MinMax(operator, args) => b.foldMinMax(operator, expr.ty, args.len(), arg_emitter(b, args)),
+        Itab(x) => b.Itab(expr.ty, emit_expr(b, x)),
+        InterfaceData(x) => b.InterfaceData(expr.ty, emit_expr(b, x)),
+        MakeInterface(tab, data) => b.MakeInterface(expr.ty, emit_expr(b, tab), emit_expr(b, data)),
+        New(t) => b.NewObject(expr.ty, emit_optional(b, t)),
+        UnsafeAdd(p, n) => b.UnsafeAdd(expr.ty, emit_expr(b, p), emit_expr(b, n)),
+        CodePointer(n) => b.codePointer(expr.ty, n),
+        GetG => b.GetG(expr.ty),
+        CallerSP => b.CallerSP(expr.ty),
     };
     if expr.unique {
-        pop(b);
+        b.popLine();
     }
     result
 }
@@ -291,20 +277,20 @@ fn emit_function(b: Backend, f: Function, out: Output) -> () {
 fn emit_join(b: Backend, entry: Tail, points: Vec[JoinPoint]) -> () {
     let targets: Vec[Target] = Vec::with_capacity(points.len());
     for _ in points {
-        targets.push(new_block(b));
+        targets.push(b.NewBlock());
     }
-    let done = new_block(b);
+    let done = b.NewBlock();
     emit_tail(b, entry, points, targets);
     for i in 0..points.len() {
         let point = points[i];
-        start(b, targets[i]);
+        b.startBlock(targets[i]);
         to_ssa(b, point.body);
         match point.next {
             Some(t) => emit_tail(b, t, points, targets),
-            None => jump(b, done),
+            None => b.Jump(done),
         }
     }
-    start(b, done)
+    b.startBlock(done)
 }
 
 // A parameterless jump with no prefix can be the conditional edge
@@ -316,13 +302,13 @@ fn join_edge(b: Backend, t: Tail, targets: Vec[Target]) -> (Target, bool) {
             return (targets[id], false)
         }
     };
-    (new_block(b), true)
+    (b.NewBlock(), true)
 }
 
 fn emit_tail(b: Backend, t: Tail, points: Vec[JoinPoint], targets: Vec[Target]) -> () {
-    push(b, t.pos);
+    b.pushLine(t.pos);
     to_ssa(b, t.init);
-    if live(b) {
+    if !ffi::is_nil(b.curBlock) {
         match t.kind.get() {
             JumpJoin(id, args) => {
                 // Evaluate all arguments left to right before rebinding
@@ -334,22 +320,22 @@ fn emit_tail(b: Backend, t: Tail, points: Vec[JoinPoint], targets: Vec[Target]) 
                 for i in 0..args.len() {
                     write_place(b, points[id].params[i], values[i], write_flags(false));
                 }
-                backedge(b, targets[id])
+                b.loopBackedge(targets[id])
             },
             BranchJoin(test, yes, no, likely) => {
                 let (a, emit_yes) = join_edge(b, yes, targets);
                 let (z, emit_no) = join_edge(b, no, targets);
                 emit_cond(b, test, a, z, likely);
                 if emit_yes {
-                    start(b, a);
+                    b.startBlock(a);
                     emit_tail(b, yes, points, targets);
                 }
                 if emit_no {
-                    start(b, z);
+                    b.startBlock(z);
                     emit_tail(b, no, points, targets);
                 }
             },
         }
     }
-    pop(b)
+    b.popLine()
 }

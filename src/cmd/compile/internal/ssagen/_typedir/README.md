@@ -41,38 +41,66 @@ and any pointers stored in the fields.
 
 ```go
 p := &Point{X: x, Y: x + 1}
+if x > 0 {
+    p.X *= 2
+}
 if save {
-    global = p
+    publish(p)
 }
 return p.X + p.Y
 ```
 
-Here the initializer computes two locals in the original statement.
-Only the `save` arm constructs a `Point`. The final sum uses the locals.
-A field-only object needs no allocation. A direct pointer return can
-materialize the object using the current field values. A path returning
-`nil` still evaluates the original initializer, including calls and panics.
+The initializer computes the original fields once. The first branch
+updates a local slot. Only the `save` arm allocates a `Point`. A call
+can change its fields before returning, so the sum observes those writes.
+After the branches rejoin, the pass uses either a field snapshot for a
+read-only return or a reference to the local slot or published field for
+code that can still observe aliasing. A direct pointer return can also
+materialize the object from the current slots. A path returning `nil`
+still evaluates the initializer, including calls and panics.
 
-The pass recognizes top-level definitions using `new(T)` or `&T{...}`
-for structs with one to eight scalar, pointer or string fields. It skips
-instrumented builds, address-taking, captures, pointer aliases and
-unknown uses. A global store must be the only statement in a terminal
-`if` arm followed by a return that cannot mutate the object. At most
-four sites may materialize one object. A constructor that returns the
-pointer on every explicit exit after its definition is left intact.
+Eligible top-level definitions use `new(T)` or `&T{...}` with up to
+eight scalar, pointer or string fields, including one level of nested
+struct fields. One arm of a top-level `if` may publish the object once
+through a global assignment or a single-argument call, including its
+inlined form. The pass declines unsupported aliases, address-taking,
+captures, repeated publication and unsafe control flow. It skips
+instrumented builds. At most four sites may materialize one object.
+A constructor returning the pointer on every exit stays intact.
 
-Run the [examples](../test/testdata/typedir_objects/main.go) and compare
-allocations with the pass disabled and enabled. The last benchmark
-counts allocations per batch of 100 calls.
+Run the [examples](../../test/testdata/typedir_objects/main.go) and compare
+allocations with the pass disabled and enabled. The `PublishOneIn100` cases
+count allocations per batch of 100 calls.
 
 ```sh
 pkg=cmd/compile/internal/test/testdata/typedir_objects
 for mode in 0 1; do
-    ./bin/go test -gcflags="-d=typedir=$mode" -bench Objects -benchmem -cpu 1 -count 5 "$pkg"
+    ./bin/go test -gcflags="-d=typedir=$mode" -bench 'Objects|Process' -benchmem -cpu 1 -count 5 "$pkg"
 done
 ```
 
 ## Optimizations before SSA
+
+[Call specialization](specialize.goml) summarizes small, pure integer
+and boolean functions in the current compilation queue before parallel
+SSA construction. A direct call needs one to six matching scalar
+arguments, at least one constant, and a single result. Other arguments
+must be side-effect-free local reads. A known guard can discard a branch,
+including a trap on the untaken path. A remaining division or shift needs
+a safe constant divisor or count. The pass limits summary collection to
+48 nodes per candidate and expansion to 24 nodes per call. It leaves
+recursive or effectful callees, wrappers, explicit pragmas, instrumented
+builds and `-N` alone.
+
+Compare the [specialization examples](../../test/testdata/typedir_specialize/main.go)
+with ordinary inlining disabled.
+
+```sh
+for mode in 0 1; do
+    ./bin/go test -gcflags="-l -d=typedir=$mode" -run '^$' -bench . -benchmem -cpu 1 \
+        cmd/compile/internal/test/testdata/typedir_specialize
+done
+```
 
 [Loop fusion](fusion.goml) looks for adjacent, full traversals of equal
 length at the top level of a function. For example, given an integer slice
@@ -100,7 +128,7 @@ instrumented code, functions containing labels and unrecognized shapes.
 For a reduction, the fast path omits the backing store. Above 1 GiB it
 retains the original `makeslice` so an invalid length can still panic.
 For a second transform, the output allocation performs the same size check.
-The [examples](../test/testdata/typedir_fusion/main.go) include cases that
+The [examples](../../test/testdata/typedir_fusion/main.go) include cases that
 must retain both loops. Run the benchmarks from this Go tree's root.
 
 ```sh
@@ -240,7 +268,7 @@ It evaluates jump arguments from left to right before rebinding the
 parameters, using Go's normal variable and phi machinery. A parameterless
 jump without an initializer can become a direct conditional edge.
 
-Inspect `classify`, `chain` and `searchChain` in the [examples](../test/testdata/typedir_join/main.go).
+Inspect `classify`, `chain` and `searchChain` in the [examples](../../test/testdata/typedir_join/main.go).
 
 ```sh
 pkg=cmd/compile/internal/test/testdata/typedir_join
@@ -268,7 +296,7 @@ func adjust(x, bias int) int {
 ```
 
 The ordinary Go inliner may already eliminate small examples like this
-one. [The test program](../test/testdata/typedir_contify/main.go) also
+one. [The test program](../../test/testdata/typedir_contify/main.go) also
 includes a larger function, `mix`, that reaches the pass with normal
 inlining enabled.
 
@@ -333,11 +361,11 @@ a switch can arrive as branches, a jump table or an interface switch.
 ## Boundary with the Go compiler
 
 [TypedObjects](../typedir_objects.go) invokes `optimizeTypedObject`
-before escape analysis. After walk, [typedBody](../typedir.go)
-coordinates three GoML entry points.
-`lowerTypedFunction` consumes the AST, `simplifyTypedFunction` operates on
-the typed function alone, and `emitTypedFunction` emits into the existing
-SSA builder. An unknown operation or entry into the AST statement,
+before escape analysis. After walk, [PrepareTypedBody](../typedir_specialize.go)
+collects the shared read-only summaries. Each worker calls
+`lowerTypedFunction` to consume the AST, `specializeTypedFunction` to
+optimize the typed body and `emitTypedFunction` to emit into the existing
+SSA builder. `simplifyTypedFunction` is available with an empty summary set. An unknown operation or entry into the AST statement,
 expression or call evaluator in typed mode is a compiler error.
 
 * [ValueID](../typedir_ids.go) identifies a temporary across basic blocks.
@@ -360,7 +388,7 @@ the other phases of compilation.
 
 When adding a walked operation, update the model, frontend, visitor,
 printer, verifier and SSA lowering together. `TestTypedIROpcodes` compares
-the opcode switches in the generated bindings with those in `ssa.go`.
+the native `ir.Op` constants handled by the generated frontend with the switches in `ssa.go`.
 The unit tests check ID allocation, detach calls from their source nodes,
 and rewrite an expression before branch folding. End-to-end tests exercise
 optimized and unoptimized builds, compare object files and run the SSA
@@ -371,7 +399,9 @@ and checkptr checks.
 The checked-in [generated Go file](../typedir_generated.go) lets the Go
 toolchain bootstrap without GoML. To edit the passes, use a GoML build
 supporting in-package exports and binding generation. Run these commands
-from the Go tree root.
+from the Go tree root. With GoML 0.1.69, the shared
+[build script](../../../build.goml) also provides `goml build generate`,
+`goml build ci` and `goml build bench` from `src/cmd/compile`.
 
 ```sh
 export GOROOT="$PWD" GOTOOLCHAIN=local
@@ -387,7 +417,7 @@ goml bind-go --project src/cmd/compile/internal/ssagen/_typedir --in-package --c
 The [manifest](goml.toml) selects the host package and Go declarations.
 `go generate` runs `goml bind-go` to refresh [bindings_generated.goml](bindings_generated.goml)
 before `goml export-go`. The frontend uses the named `ir.Nodes` slice for
-node lists, including the result of `Node.Init()`. The four `go_local`
+node lists, including the result of `Node.Init()`. The `go_local`
 entry points pass the internal function representation between lowering,
 simplification and emission within that package. Regenerate all entries
 together and keep the output file with its ownership manifest.

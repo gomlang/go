@@ -333,13 +333,32 @@ func TestTypedIRObjects(t *testing.T) {
 	check(opt, "pair", "point", 1, 2)
 	check(opt, "effects", "point", 2, 2)
 	check(opt, "boxed", "box", 1, 1)
-	for _, fn := range []string{"alias", "mutate", "mutateTail", "captured", "shared"} {
+	check(raw, "process", "point", 0, 1)
+	check(opt, "process", "point", 2, 1)
+	check(typedDumpFlags(t, "typedir_objects"), "process", "point", 2, 1)
+	check(opt, "nested", "envelope", 2, 1)
+	for _, fn := range []string{"mutate", "mutateTail", "merged", "reenter"} {
+		check(opt, fn, "point", 1, 1)
+	}
+	for _, fn := range []string{"alias", "twice", "retry", "captured", "shared"} {
 		check(opt, fn, "point", 0, 1)
 	}
 	for _, fragment := range []string{"address <*point>", "pointer field"} {
 		before, after := typedFunctionDump(t, raw, "local"), typedFunctionDump(t, opt, "local")
 		if !bytes.Contains(before, []byte(fragment)) || bytes.Contains(after, []byte(fragment)) {
 			t.Errorf("local: expected scalar replacement to remove %q\nbefore:\n%s\nafter:\n%s", fragment, before, after)
+		}
+	}
+}
+
+func TestTypedIRObjectAllocations(t *testing.T) {
+	testenv.MustHaveGoRun(t)
+	t.Parallel()
+	for _, flags := range []string{"", "-l "} {
+		cmd := testenv.Command(t, testenv.GoToolPath(t), "test", "-count=1", "-run=^TestObjectAllocations$", "-gcflags="+flags+"-d=typedir=1,ssa/check/on", "./testdata/typedir_objects")
+		cmd.Env = append(cmd.Environ(), "GO_TEST_TYPEDIR=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", cmd, err, out)
 		}
 	}
 }

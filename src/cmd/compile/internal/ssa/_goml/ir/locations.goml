@@ -73,18 +73,24 @@ fn physical_home(h: Host, a: Allocation, v: RawValue) -> PhysicalHome {
 // and flags selectors may have no register. ABI calls can omit trailing
 // non-register results from their location vector.
 
-fn verify_allocation(h: Host, g: Graph, a: Allocation, ops: Vec[Option[AllocatedInstruction]]) -> () {
+fn verify_allocation(
+    h: Host,
+    g: Graph,
+    a: Allocation,
+    ops: Vec[Option[MachineInstruction]],
+    homes: Vec[PhysicalHome],
+) -> () {
     check_generation(h, a.generation);
     walk_allocated(
         g,
         ops,
         |site, op| {
             let v = g.values[site.index];
-            let home = physical_home(h, a, v);
+            let home = homes[site.index];
             match op {
                 Assigned(FirstResult) | Assigned(SecondResult) | Assigned(ResultAt) => {
                     let out = match operand(site, 0) {
-                        Some(i) => physical_home(h, a, g.values[i]),
+                        Some(i) => homes[i],
                         None => {
                             reject(h, site.block, site.index, "selector missing producer");
                             NoLocation
@@ -99,7 +105,7 @@ fn verify_allocation(h: Host, g: Graph, a: Allocation, ops: Vec[Option[Allocated
                     };
                     match (home, expected) {
                         (RegisterHome(actual), Some(r)) if actual.number == r.number => (),
-                        (RegisterHome(_), _) => reject(
+                        (RegisterHome(_), _) | (_, Some(_)) => reject(
                             h,
                             site.block,
                             site.index,

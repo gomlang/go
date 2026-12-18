@@ -1,0 +1,5 @@
+[module]
+path = "go_compiler"
+
+[build]
+script = "build.goml"

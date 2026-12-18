@@ -28,15 +28,16 @@ const PlaceReturnCost: isize = 2;
 
 const PlaceExitCost: isize = 3;
 
-fn place_compare(h: Host, b: isize, x: isize, y: isize) -> () {
+fn place_compare(h: Host, block: LiveBlock, x: isize, y: isize) -> () {
     if x < y {
-        place_predict(h, b, 1, place_likelihood(h, b) == 0, x, y);
+        place_predict(h, block, BranchLikely, block.Likely == BranchUnknown, x, y);
     } else if x > y {
-        place_predict(h, b, -1, place_likelihood(h, b) == 0, y, x);
+        place_predict(h, block, BranchUnlikely, block.Likely == BranchUnknown, y, x);
     }
 }
 
-fn place_branch(h: Host, b: isize, local: Vec[isize], certain: Vec[isize]) -> () {
+fn place_branch(h: Host, block: LiveBlock, local: Vec[isize], certain: Vec[isize]) -> () {
+    let b = block.ID as isize;
     let x = place_neighbor(h, b, false, 0);
     let y = place_neighbor(h, b, false, 1);
     certain[b] = if certain[x] < certain[y] {
@@ -49,42 +50,42 @@ fn place_branch(h: Host, b: isize, local: Vec[isize], certain: Vec[isize]) -> ()
     let ly = place_header(h, y);
     if l >= 0 && lx != ly {
         if ly < 0 || lx == l {
-            place_predict(h, b, 1, place_likelihood(h, b) == 0, -1, -1);
+            place_predict(h, block, BranchLikely, block.Likely == BranchUnknown, -1, -1);
         } else if lx < 0 || ly == l {
-            place_predict(h, b, -1, place_likelihood(h, b) == 0, -1, -1);
+            place_predict(h, block, BranchUnlikely, block.Likely == BranchUnknown, -1, -1);
         }
     } else if certain[x] != certain[y] {
-        place_compare(h, b, certain[x], certain[y]);
+        place_compare(h, block, certain[x], certain[y]);
     } else {
-        place_compare(h, b, local[x], local[y]);
+        place_compare(h, block, local[x], local[y]);
     }
 }
 
 fn pass_likely(h: Host) -> () {
-    let (_, _, nb, _) = place_bounds(h);
+    let nb = h.blocks.len();
     let local = graph_indices(nb, 0);
     let certain = graph_indices(nb, 0);
-    let po = ffi::slice_to_vec_copy(place_postorder(h));
-    for i in 0..po.len() {
-        let b = po[i];
-        let (_, ns, _, nv) = block_size(h, b);
-        let k = place_kind(h, b);
-        if k == BlockExit {
+    for block in h.f.postorder() {
+        let b = block.ID as isize;
+        let ns = block.Succs.len();
+        let k = block.Kind;
+        if k == LiveBlockExit {
             local[b] = PlaceExitCost;
             certain[b] = PlaceExitCost;
-        } else if k == BlockRet || k == BlockRetJmp {
+        } else if k == LiveBlockRet || k == LiveBlockRetJmp {
             local[b] = PlaceReturnCost;
             certain[b] = PlaceReturnCost;
         } else {
-            let mut call = k == BlockDefer;
+            let mut call = k == LiveBlockDefer;
             if !call {
                 if ns == 1 {
                     certain[b] = certain[place_neighbor(h, b, false, 0)];
                 } else if ns == 2 {
-                    place_branch(h, b, local, certain);
+                    place_branch(h, block, local, certain);
                 }
-                for j in 0..nv {
-                    if place_call(h, member_at(h, b, false, j)) {
+                for v in block.Values {
+                    let (_, is_call, _, _) = op_effects(v.Op as isize);
+                    if is_call {
                         call = true;
                         break
                     }
@@ -100,7 +101,7 @@ fn pass_likely(h: Host) -> () {
                 };
             }
         }
-        place_trace(h, b, local[b], certain[b]);
+        place_trace(h, block, local[b], certain[b]);
     }
 }
 
@@ -110,8 +111,8 @@ fn pass_likely(h: Host) -> () {
 fn place_exits(h: Host, n: isize, marked: Vec[isize]) -> Vec[isize] {
     let exits: Vec[isize] = Vec::new();
     for i in 0..n {
-        let b = block_at(h, i);
-        if place_kind(h, b) == BlockExit {
+        let b = h.f.Blocks[i].ID as isize;
+        if h.block(b).Kind == LiveBlockExit {
             marked[b] = 1;
             exits.push(b);
         }
@@ -172,7 +173,9 @@ fn place_remove(work: Vec[isize], pos: Vec[isize], b: isize) -> () {
 }
 
 fn pass_layout(h: Host) -> () {
-    let (entry, n, nb, _) = place_bounds(h);
+    let entry = h.f.Entry.ID as isize;
+    let n = h.f.Blocks.len();
+    let nb = h.blocks.len();
     let scheduled = graph_indices(nb, 0);
     let degree = graph_indices(nb, 0);
     let marked = graph_indices(nb, 0);
@@ -183,7 +186,7 @@ fn pass_layout(h: Host) -> () {
     let succs: Vec[isize] = Vec::new();
     let order: Vec[isize] = Vec::with_capacity(n);
     for i in 0..n {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         if marked[b] != 0 {
             continue
         }
@@ -214,9 +217,9 @@ fn pass_layout(h: Host) -> () {
                 succs.push(s);
             }
         }
-        let hint = place_likelihood(h, b);
-        if hint != 0 {
-            let i = if hint == 1 {
+        let hint = h.block(b).Likely;
+        if hint != BranchUnknown {
+            let i = if hint == BranchLikely {
                 0
             } else {
                 1
@@ -260,7 +263,8 @@ fn pass_rotate(h: Host) -> () {
     if headers.is_empty() {
         return ()
     }
-    let (_, n, nb, _) = place_bounds(h);
+    let n = h.f.Blocks.len();
+    let nb = h.blocks.len();
     let pos = graph_indices(nb, 0);
     let tops = graph_indices(nb, -1);
     let moved = graph_indices(nb, 0);
@@ -270,7 +274,7 @@ fn pass_rotate(h: Host) -> () {
         after.push(Vec::new());
     }
     for i in 0..n {
-        let b = block_at(h, i);
+        let b = h.f.Blocks[i].ID as isize;
         pos[b] = i;
         blocks.push(b);
     }
@@ -280,7 +284,7 @@ fn pass_rotate(h: Host) -> () {
         let mut top = -1;
         for j in 0..np {
             let p = place_neighbor(h, header, true, j);
-            if place_kind(h, p) == BlockPlain && place_header(h, p) == header {
+            if h.block(p).Kind == LiveBlockPlain && place_header(h, p) == header {
                 top = p;
             }
         }

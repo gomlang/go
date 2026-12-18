@@ -21,17 +21,13 @@ import (
 //go:generate goml export-go --in-package _typedir
 
 // typedBody translates the entire walked body before emitting any of its SSA.
-func (s *state) typedBody() {
+func (s *state) typedBody(emit TypedBody) {
 	var out *bytes.Buffer
 	if s.f.PrintOrHtmlSSA || base.Debug.TypedIR >= 2 {
 		out = new(bytes.Buffer)
 		fmt.Fprintf(out, "typed IR for %s %v\n", s.f.Name, s.curfn.Type())
 	}
-	fn := lowerTypedFunction(s.curfn.Nname, s.curfn.Dcl, s.curfn.Body)
-	if base.Flag.N == 0 {
-		simplifyTypedFunction(fn)
-	}
-	emitTypedFunction(&TypedBuilder{s}, fn, out)
+	emit(s, out)
 	if out != nil {
 		if s.f.PrintOrHtmlSSA && ssaDumpStdout || base.Debug.TypedIR >= 2 {
 			fmt.Print(out.String())
@@ -88,8 +84,8 @@ func (s *TypedBuilder) IndexByte(x *ssa.Value, sep constant.Value) *ssa.Value {
 func (s *TypedBuilder) SplitCount(x *ssa.Value, sep constant.Value) *ssa.Value {
 	t := types.Types[types.TINT]
 	fn := base.Ctxt.LookupABI("strings.Count", obj.ABIInternal)
-	n := s.rtcall(fn, true, []*types.Type{t}, x, s.Literal(types.Types[types.TSTRING], sep))[0]
-	return s.Binary(ir.OADD, t, t, n, s.constInt(t, 1))
+	n := s.rtcall(fn, true, []*types.Type{t}, x, s.literal(types.Types[types.TSTRING], sep))[0]
+	return s.binary(ir.OADD, t, t, n, s.constInt(t, 1))
 }
 
 // SplitField returns field 0 or 1. Run the bounds check at the use site,
@@ -100,19 +96,19 @@ func (s *TypedBuilder) SplitField(x *ssa.Value, sep constant.Value, second bool)
 	if second {
 		// With no separator the only legal field is 0. Otherwise at least
 		// two fields exist, and the exact count need not be computed.
-		start := s.Binary(ir.OADD, t, t, end, s.constInt(t, 1))
-		limit := s.Binary(ir.OADD, t, t, start, s.constInt(t, 1))
+		start := s.binary(ir.OADD, t, t, end, s.constInt(t, 1))
+		limit := s.binary(ir.OADD, t, t, start, s.constInt(t, 1))
 		s.boundsCheck(s.constInt(t, 1), limit, ssa.BoundsIndex, false)
 		p, l, _ := s.slice(x, start, nil, nil, true)
 		x = s.StringHeader(x.Type, p, l)
 		end = s.IndexByte(x, sep)
 	}
 	missing, done := s.NewBlock(), s.NewBlock()
-	s.Branch(s.Binary(ir.OLT, types.Types[types.TBOOL], t, end, s.constInt(t, 0)), missing, done, 0)
-	s.Start(missing)
+	s.branch(s.binary(ir.OLT, types.Types[types.TBOOL], t, end, s.constInt(t, 0)), missing, done, 0)
+	s.startBlock(missing)
 	length := s.newValue1(ssa.OpStringLen, t, x)
 	s.Jump(done)
-	s.Start(done)
+	s.startBlock(done)
 	stop := s.newValue2(ssa.OpPhi, t, end, length)
 	p, l, _ := s.slice(x, nil, stop, nil, true)
 	return s.StringHeader(x.Type, p, l)
@@ -122,14 +118,6 @@ func (s *TypedBuilder) SplitField(x *ssa.Value, sep constant.Value, second bool)
 // function. All edges and variable definitions share ssagen's phi insertion.
 type TypedBuilder struct{ *state }
 
-func (s *TypedBuilder) Push(pos src.XPos) { s.pushLine(pos) }
-
-func (s *TypedBuilder) Pop() { s.popLine() }
-
-func (s *TypedBuilder) Live() bool { return s.curBlock != nil }
-
-func (s *TypedBuilder) Start(b *ssa.Block) { s.startBlock(b) }
-
 func (s *TypedBuilder) NewBlock() *ssa.Block { return s.f.NewBlock(ssa.BlockPlain) }
 
 func (s *TypedBuilder) Jump(to *ssa.Block) {
@@ -138,55 +126,9 @@ func (s *TypedBuilder) Jump(to *ssa.Block) {
 	}
 }
 
-func (s *TypedBuilder) Branch(cond *ssa.Value, yes, no *ssa.Block, likely int8) {
-	s.branch(cond, yes, no, likely)
-}
-
-func (s *TypedBuilder) Enter(label *types.Sym, done, step *ssa.Block) BranchTargets {
-	return s.enterTargets(label, done, step)
-}
-
-func (s *TypedBuilder) Leave(previous BranchTargets) { s.leaveTargets(previous) }
-
-func (s *TypedBuilder) EndCases() { s.endCases() }
-
-func (s *TypedBuilder) LoopPos(body *ssa.Block, pos src.XPos) { body.Pos = pos }
-
-func (s *TypedBuilder) Backedge(head *ssa.Block) { s.loopBackedge(head) }
-
-func (s *TypedBuilder) Declare(n *ir.Name) { s.declare(n) }
-
-func (s *TypedBuilder) Mark(label *types.Sym) { s.markLabel(label) }
-
-func (s *TypedBuilder) JumpTo(op ir.Op, label *types.Sym) { s.jumpTo(op, label) }
-
 func (s *TypedBuilder) Return() {
 	b := s.exit()
 	b.Pos = s.lastPos.WithIsStmt()
-}
-
-func (s *TypedBuilder) CheckNil(v *ssa.Value) { s.nilCheck(v) }
-
-func (s *TypedBuilder) Zero(t *types.Type) *ssa.Value { return s.zeroVal(t) }
-
-func (s *TypedBuilder) Read(n *ir.Name, t *types.Type) *ssa.Value {
-	return s.readName(n, t)
-}
-
-func (s *TypedBuilder) Literal(t *types.Type, val constant.Value) *ssa.Value {
-	return s.literal(t, val)
-}
-
-func (s *TypedBuilder) Unary(op ir.Op, t, input *types.Type, x *ssa.Value) *ssa.Value {
-	return s.unary(op, t, input, x)
-}
-
-func (s *TypedBuilder) Binary(op ir.Op, t, input *types.Type, x, y *ssa.Value) *ssa.Value {
-	return s.binary(op, t, input, x, y)
-}
-
-func (s *TypedBuilder) Builtin(key ValueID, operator ir.Op, result, input *types.Type, x *ssa.Value) *ssa.Value {
-	return s.lenCap(key, operator, result, input, x)
 }
 
 func (s *TypedBuilder) Convert(key ValueID, pos src.XPos, from, to *types.Type, x *ssa.Value, nop, check bool, elem func() *ssa.Value) *ssa.Value {
@@ -211,23 +153,6 @@ func (s *TypedBuilder) NilValue(t *types.Type) *ssa.Value {
 	return s.constNil(t)
 }
 
-func (s *TypedBuilder) Append(site AppendInfo, count int, inplace bool, base, elem func() *ssa.Value, arg func(int, bool) *ssa.Value) *ssa.Value {
-	return s.appendValues(site, count, inplace, base, elem, arg)
-}
-
-func (s *TypedBuilder) MoveSlice(storage StorageInfo, preserve bool, x *ssa.Value, rt func() *ssa.Value) *ssa.Value {
-	return s.moveSlice(storage, preserve, x, rt)
-}
-
-func (s *TypedBuilder) MinMax(op ir.Op, t *types.Type, count int, arg func(int, bool) *ssa.Value) *ssa.Value {
-	return s.foldMinMax(op, t, count, arg)
-}
-
-func (s *TypedBuilder) CheckPtrEnabled() bool { return s.checkPtrEnabled }
-func (s *TypedBuilder) Slice(v, i, j, k *ssa.Value, bounded bool) (*ssa.Value, *ssa.Value, *ssa.Value) {
-	return s.slice(v, i, j, k, bounded)
-}
-
 func (s *TypedBuilder) CheckAlignment(t *types.Type, v, k *ssa.Value, elem func() *ssa.Value) {
 	s.checkPtrAlignment(t, v, s.conv(conversionSite{}, k, k.Type, types.Types[types.TUINTPTR]), elem)
 }
@@ -240,20 +165,6 @@ func (s *TypedBuilder) StringHeader(t *types.Type, p, l *ssa.Value) *ssa.Value {
 	return s.newValue2(ssa.OpStringMake, t, p, l)
 }
 
-func (s *TypedBuilder) SlicePointer(t *types.Type, v *ssa.Value, slice, bounded bool) *ssa.Value {
-	return s.slicePointer(t, v, slice, bounded)
-}
-
-func (s *TypedBuilder) ArrayPointer(t *types.Type, v *ssa.Value) *ssa.Value {
-	return s.sliceToArrayPointer(t, v)
-}
-
-func (s *TypedBuilder) TempString(t *types.Type, v *ssa.Value) *ssa.Value { return s.tempString(t, v) }
-func (s *TypedBuilder) TempBytes(t *types.Type, v *ssa.Value, nonNil bool) *ssa.Value {
-	return s.tempBytes(t, v, nonNil)
-}
-
-func (s *TypedBuilder) CodePointer(t *types.Type, n *ir.Name) *ssa.Value { return s.codePointer(t, n) }
 func (s *TypedBuilder) Itab(t *types.Type, v *ssa.Value) *ssa.Value {
 	return s.newValue1(ssa.OpITab, t, v)
 }

@@ -37,8 +37,7 @@ fn split_source(xs: Block, end: isize, result: Name) -> Option[SplitSource] {
         let Block(copy) = xs[at - 2].kind.get() else {
             return None
         };
-        if !same_label(label, target) || op_name(op) != "GOTO" || copy.len() != 1
-            || !copy[0].init.is_empty() {
+        if !same_label(label, target) || op != OGOTO || copy.len() != 1 || !copy[0].init.is_empty() {
             return None
         }
         let (out, x) = stored(copy[0])?;
@@ -101,7 +100,7 @@ fn split_source(xs: Block, end: isize, result: Name) -> Option[SplitSource] {
     let rest = Place {
         pos: e.pos,
         ty: input.ty,
-        storage: empty_storage(),
+        storage: Storage { addressable: false },
         kind: Virtual(c.info.id),
     };
     Some(SplitSource { at, rest, input, sep: delim })
@@ -148,7 +147,7 @@ fn stream_range(xs: Block, at: isize) -> Option[()] {
         || !reads(bound, size)
         || !auto_temp(iv)
         || !zero_store(s.init[0], iv)
-        || op_name(lt) != "LT" {
+        || lt != OLT {
         return None
     }
     let source = split_source(xs, at - 1, read_local(rhs)?)?;
@@ -175,7 +174,7 @@ fn stream_range(xs: Block, at: isize) -> Option[()] {
     let Binary(op, old, stride) = advance.kind.get() else {
         return None
     };
-    if !same_name(next, hu) || op_name(op) != "ADD" || !advance.init.is_empty()
+    if !same_name(next, hu) || op != OADD || !advance.init.is_empty()
         || !reads(strip_pointer(old)?, hp)
         || !literal_is(stride, type_size(element_type(x.ty))) {
         return None
@@ -206,7 +205,12 @@ fn stream_range(xs: Block, at: isize) -> Option[()] {
     let Length(id, _, _) = stored(s.init[1])?.1.kind.get() else {
         return None
     };
-    let field = Place { pos: value.pos, ty: value.ty, storage: empty_storage(), kind: Virtual(id) };
+    let field = Place {
+        pos: value.pos,
+        ty: value.ty,
+        storage: Storage { addressable: false },
+        kind: Virtual(id),
+    };
     // A negative index ends the loop *after* visiting the final field.
     // This also handles empty input and leading/trailing delimiters.
     let rest = expr_like(source.input, Load(source.rest));
@@ -315,7 +319,7 @@ fn project_split(root: Block, xs: Block, end: isize) -> Option[()] {
             }
         },
         expression: |e, _| match e.kind.get() {
-            Length(_, op, x) if op_name(op) == "LEN" && reads(x, dst) => sites.push(
+            Length(_, op, x) if op == OLEN && reads(x, dst) => sites.push(
                 (e, SplitCount(input, source.sep)),
             ),
             Address(x) if field_index(x, dst).is_some() => safe.set(false),

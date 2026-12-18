@@ -16,10 +16,6 @@ import (
 )
 
 func (s *TypedBuilder) Promoted(st Storage) bool { return st.root != nil && s.canSSA(st.root) }
-func (st Storage) Addressable() bool             { return st.addressable }
-func (flags WriteFlags) ByAddress() bool         { return flags.deref }
-func (flags WriteFlags) ValueType() *types.Type  { return flags.valueType }
-func TypedWrite(deref bool) WriteFlags           { return WriteFlags{deref: deref} }
 func (s *TypedBuilder) StoreName(n *ir.Name, v *ssa.Value, flags WriteFlags) {
 	s.assignWhichMayOverlap(n, v, flags.deref, flags.skip, flags.mayOverlap)
 }
@@ -33,19 +29,10 @@ func (s *TypedBuilder) Store(t *types.Type, st Storage, addr, v *ssa.Value, flag
 	s.finishStore(t, addr, v, flags.deref, flags.skip, flags.mayOverlap, st.headerData, st.temporary)
 }
 
-func (s *TypedBuilder) UpdateField(t *types.Type, idx int, old, v *ssa.Value) *ssa.Value {
-	return s.updateField(t, idx, old, v)
-}
-
-func (s *TypedBuilder) UpdateElement(t *types.Type, i, v *ssa.Value) *ssa.Value {
-	return s.updateElement(t, i, v)
-}
-
 func (s *TypedBuilder) SelectField(t *types.Type, idx int, v *ssa.Value) *ssa.Value {
 	return s.newValue1I(ssa.OpStructSelect, t, int64(idx), v)
 }
 
-func (s *TypedBuilder) Load(t *types.Type, addr *ssa.Value) *ssa.Value { return s.load(t, addr) }
 func (s *TypedBuilder) Result(t *types.Type, i int64, addr bool) *ssa.Value {
 	if addr {
 		return s.resultAddrOfCall(s.prevCall, i, t)
@@ -69,28 +56,12 @@ func (s *TypedBuilder) ConvertedAddress(t, from *types.Type, p *ssa.Value) *ssa.
 	return s.newValue1(ssa.OpCopy, types.NewPtr(t), p)
 }
 
-func (s *TypedBuilder) CheckedPointer(p *ssa.Value, bounded bool, pos src.XPos) *ssa.Value {
-	return s.checkedPointer(p, bounded, pos)
-}
-
 func (s *TypedBuilder) Offset(t *types.Type, p *ssa.Value, off int64) *ssa.Value {
 	return s.newValue1I(ssa.OpOffPtr, types.NewPtr(t), off, p)
 }
 
-func (s *TypedBuilder) IndexAddress(t, result *types.Type, x, i *ssa.Value, bounded bool) *ssa.Value {
-	return s.indexAddress(t, result, x, i, bounded)
-}
-
-func (s *TypedBuilder) IndexArray(t, result *types.Type, x, i *ssa.Value, bounded bool) *ssa.Value {
-	return s.indexArray(t, result, x, i, bounded)
-}
-
 func (s *TypedBuilder) IndexString(x, i *ssa.Value, bounded bool) *ssa.Value {
 	return s.indexString(x, i, bounded, nil)
-}
-
-func (s *TypedBuilder) IndexStringConst(x, i *ssa.Value, bounded bool, idx constant.Value) *ssa.Value {
-	return s.indexString(x, i, bounded, idx)
 }
 
 func (s *TypedBuilder) IndexLiteral(x, i constant.Value) *ssa.Value {

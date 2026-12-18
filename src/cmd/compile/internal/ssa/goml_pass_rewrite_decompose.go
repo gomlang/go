@@ -31,9 +31,6 @@ func (v *Value) RewriteNewPhi(t *types.Type) *Value {
 func (v *Value) RewriteProject(a *Value, op int, t *types.Type, aux int64) *Value {
 	return a.Block.NewValue1I(v.Pos, Op(op), t, aux, a)
 }
-func (s *LocalSlot) RewriteSlotType() *types.Type                    { return s.Type }
-func (h *GoMLHost) RewriteSplitField(s *LocalSlot, i int) *LocalSlot { return h.f.SplitStruct(s, i) }
-func (h *GoMLHost) RewriteSplitArray(s *LocalSlot) *LocalSlot        { return h.f.SplitArray(s) }
 func (h *GoMLHost) RewriteSplitBuiltin(s *LocalSlot, op int) []*LocalSlot {
 	var a, b *LocalSlot
 	switch Op(op) {
@@ -79,7 +76,6 @@ func (h *GoMLHost) RewriteBadSlot(s *LocalSlot, array bool) {
 	h.f.Fatalf("undecomposed named type %s %v", s, s.Type)
 }
 
-func (v *Value) RewriteUncache()                    { v.Block.Func.unCache(v) }
 func (v *Value) RewriteRetag(op int, t *types.Type) { v.Op, v.Type = Op(op), t }
 func (v *Value) RewriteFloatBits()                  { v.AuxInt = int64(int32(math.Float32bits(auxTo32F(v.AuxInt)))) }
 func (v *Value) RewriteConstant(op int, t *types.Type, bits int64) *Value {

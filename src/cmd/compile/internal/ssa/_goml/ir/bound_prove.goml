@@ -1,0 +1,349 @@
+package ir;
+
+use std::ffi;
+
+struct RangeLimit {
+    id: isize,
+    low: u64,
+    high: u64,
+    needs_nonnegative: bool,
+}
+
+struct RangeEntry {
+    epoch: isize,
+    facts: IntRange,
+}
+
+struct RangeQuery {
+    graph: Graph,
+    base: Vec[RangeEntry],
+    local: Vec[RangeEntry],
+    epoch: isize,
+    limits: Vec[RangeLimit],
+    fuel: Ref[isize],
+}
+
+fn bound_source(g: Graph, id: isize) -> isize {
+    let mut root = id;
+    for _ in 0..12 {
+        let v = g.values[root];
+        if v.opcode != OpCopy || v.args.len() != 1 {
+            break
+        }
+        root = v.args[0].index;
+    }
+    root
+}
+
+fn bound_identity(g: Graph, id: isize) -> isize {
+    let root = bound_source(g, id);
+    let v = g.values[root];
+    if v.opcode == OpPhi && v.args.len() == 2 {
+        let first = bound_source(g, v.args[0].index);
+        if first == bound_source(g, v.args[1].index) {
+            return first
+        }
+    }
+    root
+}
+
+fn bound_same(g: Graph, a: isize, b: isize) -> bool {
+    if a == b {
+        return true
+    }
+    let x = g.values[a];
+    let y = g.values[b];
+    match x.opcode {
+        OpSliceLen | OpSliceCap | OpStringLen => x.opcode == y.opcode
+            && bound_identity(g, x.args[0].index) == bound_identity(g, y.args[0].index),
+        _ => false,
+    }
+}
+
+fn apply_limits(q: RangeQuery, id: isize, facts: IntRange, mask: u64) -> IntRange {
+    let root = bound_identity(q.graph, id);
+    let mut low = facts.low;
+    let mut high = facts.high;
+    let mut signed_high = mask;
+    for limit in q.limits {
+        if !bound_same(q.graph, root, limit.id) {
+            continue
+        }
+        if limit.needs_nonnegative {
+            signed_high = bound_min(signed_high, limit.high);
+        } else {
+            low = bound_max(low, limit.low);
+            high = bound_min(high, limit.high);
+        }
+    }
+    if high <= mask >> 1 {
+        high = bound_min(high, signed_high);
+    }
+    known_range(low, high, facts.ones, facts.possible, mask)
+}
+
+fn derive_range(q: RangeQuery, v: RawValue, mask: u64, depth: isize) -> IntRange {
+    let op = v.opcode;
+    match op {
+        OpConst8 | OpConst16 | OpConst32 | OpConst64 => {
+            let bits = v.aux_int.to_u64() & mask;
+            return bounded_interval(bits, bits, mask)
+        },
+        OpSliceLen | OpSliceCap | OpStringLen => return bounded_interval(0, mask >> 1, mask),
+        OpCvtBoolToUint8 => return bounded_interval(0, 1, mask),
+        OpPhi => {
+            if q.epoch != 1 {
+                let cached = q.base[v.id.index];
+                if cached.epoch == 1 {
+                    return cached.facts
+                }
+                return unknown_range(mask)
+            }
+            let mut result = unknown_range(mask);
+            for i in 0..v.args.len() {
+                let id = v.args[i].index;
+                if bound_mask(q.graph.values[id]) != mask {
+                    return unknown_range(mask)
+                }
+                let input = read_range(q, id, depth);
+                result = if i == 0 {
+                    input
+                } else {
+                    bound_union(result, input, mask)
+                };
+                if result.low == 0 && result.high == mask {
+                    break
+                }
+            }
+            return result
+        },
+        _ => (),
+    }
+    if v.args.is_empty() || v.args.len() > 3 {
+        return unknown_range(mask)
+    }
+    let left = v.args[0].index;
+    let from = bound_mask(q.graph.values[left]);
+    if from == 0 {
+        return unknown_range(mask)
+    }
+    let x = read_range(q, left, depth);
+    if from != mask {
+        return bound_convert(op, x, from, mask)
+    }
+    match op {
+        OpCopy => return x,
+        OpCom8 | OpCom16 | OpCom32 | OpCom64 => return bound_complement(x, mask),
+        OpNeg8 | OpNeg16 | OpNeg32 | OpNeg64 => return bound_add(
+            bounded_interval(0, 0, mask),
+            bound_complement(x, mask),
+            1,
+            mask,
+        ),
+        _ => (),
+    }
+    if v.args.len() < 2 {
+        return unknown_range(mask)
+    }
+    let right = v.args[1].index;
+    let other = bound_mask(q.graph.values[right]);
+    if other == 0 {
+        return unknown_range(mask)
+    }
+    let y = read_range(q, right, depth);
+    if op >= OpLsh8x8 && op <= OpRsh64Ux64 {
+        return bound_shift(op, x, y, mask)
+    }
+    if other != mask {
+        return unknown_range(mask)
+    }
+    if op == OpCondSelect {
+        return bound_union(x, y, mask)
+    }
+    bound_binary(op, x, y, mask)
+}
+
+fn read_range(q: RangeQuery, id: isize, depth: isize) -> IntRange {
+    let cache = if q.epoch == 1 {
+        q.base
+    } else {
+        q.local
+    };
+    let old = cache[id];
+    if old.epoch == q.epoch {
+        return old.facts
+    }
+    let v = q.graph.values[id];
+    let mask = bound_mask(v);
+    if mask == 0 {
+        return unknown_range(~0)
+    }
+    if depth >= 64 {
+        return unknown_range(mask)
+    }
+    if q.epoch != 1 {
+        if q.fuel.get() == 0 {
+            return unknown_range(mask)
+        }
+        q.fuel.set(q.fuel.get() - 1);
+    }
+    cache[id] = RangeEntry { epoch: q.epoch, facts: unknown_range(mask) };
+    let facts = derive_range(q, v, mask, depth + 1);
+    let facts = if q.epoch == 1 {
+        facts
+    } else {
+        apply_limits(q, id, facts, mask)
+    };
+    cache[id] = RangeEntry { epoch: q.epoch, facts };
+    facts
+}
+
+fn bound_compare(q: RangeQuery, cond: RawValue, taken: bool) -> () {
+    if cond.args.len() != 2 {
+        return ()
+    }
+    let (signed, strict) = match cond.opcode {
+        OpLess8 | OpLess16 | OpLess32 | OpLess64 => (true, true),
+        OpLeq8 | OpLeq16 | OpLeq32 | OpLeq64 => (true, false),
+        OpLess8U | OpLess16U | OpLess32U | OpLess64U => (false, true),
+        OpLeq8U | OpLeq16U | OpLeq32U | OpLeq64U => (false, false),
+        OpIsInBounds if taken => (false, true),
+        OpIsSliceInBounds if taken => (false, false),
+        _ => return (),
+    };
+    let (i, j) = if taken {
+        (0, 1)
+    } else {
+        (1, 0)
+    };
+    let a = bound_identity(q.graph, cond.args[i].index);
+    let b = bound_identity(q.graph, cond.args[j].index);
+    let mask = bound_mask(q.graph.values[a]);
+    if mask == 0 || bound_mask(q.graph.values[b]) != mask {
+        return ()
+    }
+    let x = read_range(q, a, 0);
+    let y = read_range(q, b, 0);
+    let delta: u64 = if strict == taken {
+        1
+    } else {
+        0
+    };
+    let max = if signed {
+        mask >> 1
+    } else {
+        mask
+    };
+    if x.high <= max && x.low <= max - delta {
+        q.limits.push(RangeLimit { id: b, low: x.low + delta, high: max, needs_nonnegative: false });
+    }
+    if y.high <= max && y.high >= delta {
+        q.limits.push(RangeLimit { id: a, low: 0, high: y.high - delta, needs_nonnegative: signed });
+    }
+}
+
+fn bound_short_circuit(q: RangeQuery, join: BasicBlock, test: RawValue, taken: bool) -> () {
+    if test.opcode != OpPhi || test.block.index != join.id.index || test.args.len() != 2
+        || join.preds.len() != 2 {
+        return ()
+    }
+    let g = q.graph;
+    for i in 0..2 {
+        let edge = join.preds[i];
+        let first = g.blocks[edge.block.index];
+        let second = g.blocks[join.preds[1 - i].block.index];
+        if first.kind != BlockIf || first.id.index == join.id.index || second.kind != BlockPlain
+            || second.preds.len() != 1
+            || second.preds[0].block.index != first.id.index
+            || second.preds[0].slot == edge.slot
+            || (edge.slot == 0) == taken {
+            continue
+        }
+        let lhs = bound_source(g, first.controls[0].index);
+        if lhs != bound_source(g, test.args[i].index)
+            || !graph_dominates(g.owner, first.id.index, join.id.index) {
+            continue
+        }
+        let rhs = bound_source(g, test.args[1 - i].index);
+        bound_compare(q, g.values[lhs], taken);
+        bound_compare(q, g.values[rhs], taken);
+        return ()
+    }
+}
+
+fn bound_guards(q: RangeQuery, idom: Slice[LiveBlock], block: BlockId) -> () {
+    q.limits.truncate(0);
+    let mut current = block.index;
+    for _ in 0..32 {
+        let parent = idom[current];
+        if ffi::is_nil(parent) {
+            break
+        }
+        let b = q.graph.blocks[current];
+        current = parent.ID as isize;
+        let pred = q.graph.blocks[current];
+        if pred.kind == BlockIf && b.preds.len() == 1 && b.preds[0].block.index == current {
+            let control = bound_source(q.graph, pred.controls[0].index);
+            let test = q.graph.values[control];
+            let taken = b.preds[0].slot == 0;
+            bound_compare(q, test, taken);
+            bound_short_circuit(q, pred, test, taken);
+        }
+    }
+}
+
+fn bounds_hold(q: RangeQuery, test: RawValue) -> bool {
+    let i = test.args[0].index;
+    let n = test.args[1].index;
+    let mask = bound_mask(q.graph.values[i]);
+    if mask == 0 || mask != bound_mask(q.graph.values[n]) {
+        return false
+    }
+    let x = read_range(q, i, 0);
+    let y = read_range(q, n, 0);
+    x.high <= (mask >> 1) && y.high <= (mask >> 1)
+        && (x.high < y.low || (test.opcode == OpIsSliceInBounds && x.high == y.low))
+}
+
+pub fn prove_bounds(f: GenericFunction) -> () {
+    let g = f.graph;
+    if g.owner.mode & 1 == 0 {
+        return ()
+    }
+    let checks: Vec[isize] = Vec::new();
+    for v in g.values {
+        if v.live && v.uses > 0 && (v.opcode == OpIsInBounds || v.opcode == OpIsSliceInBounds)
+            && v.args.len() == 2 {
+            checks.push(v.id.index);
+        }
+    }
+    if checks.is_empty() {
+        return ()
+    }
+    let base: Vec[RangeEntry] = Vec::with_capacity(g.values.len());
+    let local: Vec[RangeEntry] = Vec::with_capacity(g.values.len());
+    let empty = RangeEntry { epoch: 0, facts: unknown_range(0) };
+    for _ in 0..g.values.len() {
+        base.push(empty);
+        local.push(empty);
+    }
+    let limits = Vec::new();
+    let fuel = Ref::new(0);
+    let q = RangeQuery { graph: g, base, local, epoch: 1, limits, fuel };
+    let idom = g.owner.f.Idom();
+    for id in checks {
+        let test = g.values[id];
+        if !bounds_hold(q, test) {
+            bound_guards(q, idom, test.block);
+            if limits.is_empty() {
+                continue
+            }
+            fuel.set(128);
+            let scoped = RangeQuery { graph: g, base, local, epoch: id + 2, limits, fuel };
+            if !bounds_hold(scoped, test) {
+                continue
+            }
+        }
+        record_int(g.owner, id, OpConstBool, 1);
+    }
+}

@@ -113,42 +113,203 @@ pub fn store(f: GenericFunction, result: Mem) -> Option[Write] {
     }
 }
 
-// NilCheck returns its input pointer unmodified. Leave both checks in place.
+struct MemorySpan {
+    base: ValueId,
+    lo: i64,
+    hi: i64,
+}
 
-fn original_address(f: GenericFunction, ptr: Handle) -> ValueId {
-    let v = raw(f.graph, ptr);
-    match f.instructions[v.id.index] {
-        Some(GenericBody(CheckPointer)) if v.args.len() == 2 => {
-            let base = f.graph.values[v.args[0].index];
-            if same_type(base.ty, v.ty) {
-                return base.id
+fn same_span(a: MemorySpan, b: MemorySpan) -> bool {
+    a.base.index == b.base.index && a.lo == b.lo && a.hi == b.hi
+}
+
+fn memory_span(g: Graph, id: ValueId, size: i64, budget: isize) -> Option[MemorySpan] {
+    if budget <= 0 || size <= 0 || size > 0x7fffffff {
+        return None
+    }
+    let v = g.values[id.index];
+    if !live_ptr(v.ty) {
+        return None
+    }
+    match v.opcode {
+        OpNilCheck | OpCopy => {
+            if v.args.is_empty() || !same_type(g.values[v.args[0].index].ty, v.ty) {
+                return None
+            }
+            memory_span(g, v.args[0], size, budget - 1)
+        },
+        OpOffPtr => {
+            if v.args.len() != 1 || v.aux_int < 0 || v.aux_int > 0x7fffffff - size {
+                return None
+            }
+            match memory_span(g, v.args[0], size, budget - 1) {
+                Some(p) if p.hi <= 0x7fffffff - v.aux_int => Some(
+                    MemorySpan { base: p.base, lo: p.lo + v.aux_int, hi: p.hi + v.aux_int },
+                ),
+                _ => None,
             }
         },
-        _ => (),
+        OpPhi => {
+            if v.args.is_empty() || v.args.len() >= budget {
+                return None
+            }
+            for pred in g.blocks[v.block.index].preds {
+                if graph_dominates(g.owner, v.block.index, pred.block.index) {
+                    return Some(MemorySpan { base: id, lo: 0, hi: size })
+                }
+            }
+            let share = (budget - 1) / v.args.len();
+            let mut span: Option[MemorySpan] = None;
+            for arg in v.args {
+                let p = match memory_span(g, arg, size, share) {
+                    Some(p) => p,
+                    None => return None,
+                };
+                if let Some(old) = span {
+                    if !same_span(old, p) {
+                        return None
+                    }
+                }
+                span = Some(p);
+            }
+            span
+        },
+        _ => Some(MemorySpan { base: id, lo: 0, hi: size }),
     }
-    v.id
 }
 
-fn same_address(f: GenericFunction, a: Handle, b: Handle) -> bool {
-    original_address(f, a).index == original_address(f, b).index
+fn matching_store(f: GenericFunction, id: ValueId, read: Read) -> Option[IntValue] {
+    let mem = match lookup(f, id.index) {
+        Some(Memory(m)) => m,
+        _ => return None,
+    };
+    match (read, store(f, mem)) {
+        (Read8(_, _, _), Some(Write8(_, _, x, _))) => Some(Int8(x)),
+        (Read16(_, _, _), Some(Write16(_, _, x, _))) => Some(Int16(x)),
+        (Read32(_, _, _), Some(Write32(_, _, x, _))) => Some(Int32(x)),
+        (Read64(_, _, _), Some(Write64(_, _, x, _))) => Some(Int64(x)),
+        _ => None,
+    }
 }
 
-// Only the Store defining this Load's memory can supply its value.
+fn dominating_read(f: GenericFunction, dst: RawValue, target: MemorySpan, mem: ValueId) -> Option[
+    IntValue,
+] {
+    let g = f.graph;
+    for i in 0..dst.id.index {
+        if i >= 64 {
+            break
+        }
+        let v = g.values[i];
+        if !v.live || v.opcode != OpLoad || v.block.index == dst.block.index || v.args.len() != 2
+            || v.args[1].index != mem.index
+            || !same_type(v.ty, dst.ty) {
+            continue
+        }
+        let data = match integer_at(f, i) {
+            Some(x) => x,
+            None => continue,
+        };
+        if load(f, Integer(data)).is_none() || !can_forward_integer(g.owner, dst.id.index, i) {
+            continue
+        }
+        if let Some(span) = memory_span(g, v.args[0], int_byte_size(v.ty), 32) {
+            if same_span(span, target) {
+                return Some(data)
+            }
+        }
+    }
+    None
+}
 
 pub fn stored_integer(f: GenericFunction, result: IntValue) -> Option[IntValue] {
     let read = match load(f, Integer(result)) {
         Some(r) => r,
         None => return None,
     };
-    let mem = match read {
-        Read8(_, _, m) | Read16(_, _, m) | Read32(_, _, m) | Read64(_, _, m) => m,
-        _ => return None,
+    let g = f.graph;
+    let dst = raw(g, int_handle(result));
+    let target = match memory_span(g, dst.args[0], int_byte_size(dst.ty), 32) {
+        Some(p) => p,
+        None => return None,
     };
-    match (read, store(f, mem)) {
-        (Read8(_, p, _), Some(Write8(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int8(x)),
-        (Read16(_, p, _), Some(Write16(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int16(x)),
-        (Read32(_, p, _), Some(Write32(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int32(x)),
-        (Read64(_, p, _), Some(Write64(_, q, x, _))) if same_address(f, p.0, q.0) => Some(Int64(x)),
-        _ => None,
+    let pending = Vec::from_array([dst.args[1]]);
+    let mut found: Option[IntValue] = None;
+    let mut budget = 64;
+    let mut initial = -1;
+    while let Some(id) = pending.pop() {
+        if budget == 0 {
+            return None
+        }
+        budget -= 1;
+        let v = g.values[id.index];
+        if !v.memory {
+            return None
+        }
+        let available = match v.opcode {
+            OpCopy if v.args.len() == 1 => {
+                pending.push(v.args[0]);
+                continue
+            },
+            OpPhi => {
+                let block = g.blocks[v.block.index];
+                if v.args.is_empty() || v.args.len() != block.preds.len()
+                    || v.args.len() > budget - pending.len() {
+                    return None
+                }
+                for pred in block.preds {
+                    if graph_dominates(g.owner, v.block.index, pred.block.index) {
+                        return None
+                    }
+                }
+                pending.extend(v.args);
+                continue
+            },
+            OpInitMem => {
+                if id.index == initial {
+                    continue
+                }
+                initial = id.index;
+                dominating_read(f, dst, target, id)
+            },
+            OpStore if v.args.len() == 3 => {
+                let ty = g.values[v.args[1].index].ty;
+                if !same_type(store_type(v.aux), ty) || address(g, v.args[0], ty).is_none() {
+                    return None
+                }
+                let span = match memory_span(g, v.args[0], int_byte_size(ty), 32) {
+                    Some(p) => p,
+                    None => return None,
+                };
+                if span.base.index != target.base.index {
+                    return None
+                }
+                if span.hi <= target.lo || target.hi <= span.lo {
+                    pending.push(v.args[2]);
+                    continue
+                }
+                if !same_span(span, target) || !same_type(ty, dst.ty) {
+                    return None
+                }
+                matching_store(f, v.id, read)
+            },
+            _ => return None,
+        };
+        let data = match available {
+            Some(x) => x,
+            None => return None,
+        };
+        if let Some(old) = found {
+            if !same(old, data) {
+                return None
+            }
+        }
+        found = Some(data);
     }
+    if let Some(data) = found {
+        if can_forward_integer(g.owner, dst.id.index, index(data)) {
+            return found
+        }
+    }
+    None
 }

@@ -80,6 +80,38 @@ func TestGoMLSSA(t *testing.T) {
 			t.Errorf("unexpected typed store-load forwarding in %s:\n%s", name, edit)
 		}
 	}
+	_, fields := compile("gomlssa_memory/main.go", "typedir=1,gomlssa=31")
+	for _, tc := range []struct {
+		name    string
+		forward bool
+	}{
+		{"update", true}, {"branch", true}, {"mixed", true}, {"reuse", true},
+		{"otherLoad", false}, {"different", false}, {"overwrite", false}, {"redirect", false},
+		{"called", false}, {"cycle", false},
+	} {
+		label := "GoML SSA for " + tc.name + " [generic] after "
+		_, before, ok := strings.Cut(fields, label+"number lines ")
+		before, _, _ = strings.Cut(before, "GoML SSA for ")
+		if !ok || !strings.Contains(before, " = Load ") {
+			t.Fatalf("missing initial load in %s", tc.name)
+		}
+		after := before
+		if _, edited, ok := strings.Cut(fields, label+"goml generic "); ok {
+			after, _, _ = strings.Cut(edited, "GoML SSA for ")
+		}
+		want := strings.Count(before, " = Load ")
+		if tc.forward {
+			want--
+		}
+		if got := strings.Count(after, " = Load "); got != want {
+			t.Errorf("%s has %d loads, want %d:\n%s", tc.name, got, want, after)
+		}
+		for _, op := range []string{" = NilCheck ", " = Store ", " = Phi "} {
+			if strings.Count(before, op) != strings.Count(after, op) {
+				t.Errorf("changed %s count in %s:\n%s", op, tc.name, after)
+			}
+		}
+	}
 	_, dump := compile("typedir_opt.go", "gomlssa=15")
 	for _, phase := range []string{
 		"[generic] after build", "[generic] after goml generic",
@@ -107,10 +139,32 @@ func TestGoMLSSA(t *testing.T) {
 func TestGoMLSSARun(t *testing.T) {
 	testenv.MustHaveGoRun(t)
 	t.Parallel()
-	for _, name := range []string{"gomlssa.go", "typedir_opt.go", "typedir.go", "typedir_objects/main.go"} {
+	for _, name := range []string{"gomlssa.go", "gomlssa_memory/main.go", "gomlssa_bounds/main.go", "typedir_opt.go", "typedir.go", "typedir_objects/main.go"} {
 		cmd := testenv.Command(t, testenv.GoToolPath(t), "run", "-gcflags=-d=typedir=1,gomlssa=7,ssa/check/on", filepath.Join("testdata", name))
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%s: %v\n%s", cmd, err, out)
+		}
+	}
+}
+
+func TestGoMLBoundsCodegen(t *testing.T) {
+	testenv.MustHaveGoBuild(t)
+	t.Parallel()
+	cmd := testenv.Command(t, testenv.GoToolPath(t), "tool", "compile", "-c=1", "-p=main", "-l", "-S", "-d=typedir=1,gomlssa=87,ssa/check/on", "-o", filepath.Join(t.TempDir(), "bounds.o"), filepath.Join("testdata", "gomlssa_bounds", "main.go"))
+	cmd.Env = append(cmd.Environ(), "GOOS=linux", "GOARCH=amd64")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("compile bounds: %v\n%s", err, out)
+	}
+	for _, name := range []string{"sparse", "dynamic", "guarded", "merged", "short", "negative"} {
+		_, text, ok := strings.Cut(string(out), "main."+name+" STEXT")
+		if !ok {
+			t.Fatalf("missing %s in assembly", name)
+		}
+		text, _, _ = strings.Cut(text, "\nmain.")
+		want := name == "short" || name == "negative"
+		if strings.Contains(text, "runtime.panicBounds") != want {
+			t.Errorf("%s: want bounds check=%t\n%s", name, want, text)
 		}
 	}
 }

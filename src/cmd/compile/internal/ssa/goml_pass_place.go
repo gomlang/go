@@ -6,19 +6,12 @@ package ssa
 
 import (
 	"cmd/compile/internal/base"
-	"cmd/compile/internal/types"
 	"cmd/internal/src"
 	"slices"
 )
 
 // Placement passes read the live ID index. They may rearrange f.Blocks
 // without changing the IDs used by the cached loop and dominator analyses.
-func (h *GoMLHost) PlaceBounds() (entry, count, nb, nv int) {
-	return int(h.f.Entry.ID), len(h.f.Blocks), len(h.blocks), len(h.values)
-}
-
-func (h *GoMLHost) PlaceKind(b int) int       { return int(h.block(b).Kind) }
-func (h *GoMLHost) PlaceLikelihood(b int) int { return int(h.block(b).Likely) }
 
 func (h *GoMLHost) PlaceOrder(order []int, laidOut bool) {
 	f := h.f
@@ -34,15 +27,6 @@ func (h *GoMLHost) PlaceOrder(order []int, laidOut bool) {
 		clear(f.Blocks[len(order):])
 		f.Blocks = f.Blocks[:len(order)]
 	}
-}
-
-func (h *GoMLHost) PlacePostorder() []int {
-	blocks := h.f.postorder()
-	ids := make([]int, len(blocks))
-	for i, b := range blocks {
-		ids[i] = int(b.ID)
-	}
-	return ids
 }
 
 func (h *GoMLHost) PlaceLoop(b int) (header, outer, depth int) {
@@ -88,11 +72,8 @@ func (h *GoMLHost) PlaceHot(id int, rotated bool) {
 	}
 }
 
-func (h *GoMLHost) PlaceCall(id int) bool { return opcodeTable[h.value(id).Op].call }
-
-func (h *GoMLHost) PlacePredict(id, prediction int, update bool, low, high int) {
-	f, b := h.f, h.block(id)
-	p := BranchPrediction(prediction)
+func (h *GoMLHost) PlacePredict(b *Block, p BranchPrediction, update bool, low, high int) {
+	f := h.f
 	if f.pass.debug > 0 {
 		if low < 0 {
 			f.Warnl(b.Pos, "Branch prediction rule stay in loop%s", describePredictionAgrees(b, p))
@@ -105,16 +86,10 @@ func (h *GoMLHost) PlacePredict(id, prediction int, update bool, low, high int) 
 	}
 }
 
-func (h *GoMLHost) PlaceTrace(id, local, certain int) {
+func (h *GoMLHost) PlaceTrace(b *Block, local, certain int) {
 	if h.f.pass.debug > 2 {
-		b := h.block(id)
 		h.f.Warnl(b.Pos, "BP: Block %s, local=%s, certain=%s", b, bllikelies[local-blMin], bllikelies[certain-blMin])
 	}
-}
-
-func (h *GoMLHost) PlaceValue(id int) (block, op, n, uses int, ty *types.Type, aux int) {
-	v := h.value(id)
-	return int(v.Block.ID), int(v.Op), len(v.Args), int(v.Uses), v.Type, int(v.AuxInt)
 }
 
 // PlaceLink updates the two ends of one CFG edge. A negative slot means
@@ -186,15 +161,8 @@ func (h *GoMLHost) PlacePrepend(b, s int, ids []int) {
 	succ.Values = slices.Insert(succ.Values, 0, block.Values...)
 }
 
-func (h *GoMLHost) PlaceSetArg(v, i, a int) { h.value(v).SetArg(i, h.value(a)) }
-func (h *GoMLHost) PlaceAddArg(v, a int)    { h.value(v).AddArg(h.value(a)) }
-func (h *GoMLHost) PlaceResetArgs(v int)    { h.value(v).resetArgs() }
-
-func (v *Value) PlaceChecksNil() bool                   { return opcodeTable[v.Op].nilCheck }
-func (v *Value) PlaceClosurePtr() bool                  { return v.Op.isLoweredGetClosurePtr() }
-func (h *GoMLHost) PlaceNoOpt() bool                    { return base.Flag.N != 0 }
-func (h *GoMLHost) PlaceReducible() bool                { return !h.f.loopnest().hasIrreducible }
-func (h *GoMLHost) PlaceDominatingBlock(header int) int { return int(h.f.Idom()[header].ID) }
+func (v *Value) PlaceChecksNil() bool { return opcodeTable[v.Op].nilCheck }
+func (h *GoMLHost) PlaceNoOpt() bool  { return base.Flag.N != 0 }
 
 type GoMLPlaceLCA struct {
 	h   *GoMLHost

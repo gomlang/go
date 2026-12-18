@@ -98,7 +98,90 @@ func boxed(v int, keep bool) *box {
 	return nil
 }
 
-// Each of the following functions needs the original object.
+func publish(p *point) {
+	global = p
+	p.x += 7
+}
+
+func process(x int, save bool) int {
+	p := &point{x: x, y: x + 1}
+	if x > 0 {
+		p.x *= 2
+	}
+	if save {
+		publish(p)
+	}
+	return p.x + p.y
+}
+
+func merged(x int, save bool) int {
+	p := &point{x, x + 1}
+	if !save {
+		p.x += 2
+	} else {
+		p.y *= 2
+		publish(p)
+		p.y += global.x
+	}
+	p.x, p.y = p.y, p.x
+	global.y += 2
+	return p.x + p.y
+}
+
+type envelope struct {
+	pos point
+	id  int
+}
+
+var saved *envelope
+
+func nested(x int, save bool) int {
+	p := &envelope{pos: point{x, x + 1}, id: x * 3}
+	if x > 0 {
+		p.pos.x++
+	}
+	if save {
+		saved = p
+		saved.pos.y += 2
+	}
+	return p.pos.x + p.pos.y + p.id
+}
+
+func reenter(x int, save bool) int {
+	p := new(point)
+	p.x = x
+	if save {
+		publish(p)
+		if x > 0 {
+			reenter(0, true)
+		}
+		p.y++
+	}
+	return p.x + p.y
+}
+
+func retry(x int, save bool) int {
+	p := &point{x: x}
+again:
+	if save {
+		publish(p)
+		save = false
+		goto again
+	}
+	return p.x
+}
+
+func twice(x int, save bool) int {
+	p := &point{x: x}
+	if x > 0 {
+		publish(p)
+	}
+	if save {
+		publish(p)
+	}
+	return p.x
+}
+
 func alias(x int) *point {
 	p := &point{x: x}
 	a := &p.x
@@ -153,6 +236,28 @@ func captured(x int) (*point, func() int) {
 func main() {
 	if build(3, false) != 7 || global != nil || build(5, true) != 11 || global.x != 5 || global.y != 6 {
 		panic("publish")
+	}
+	original := global
+	if process(4, false) != 13 || process(-2, false) != -3 || global != original {
+		panic("virtual fields")
+	}
+	if process(4, true) != 20 || *global != (point{15, 5}) || process(-2, true) != 4 || *global != (point{5, -1}) {
+		panic("published fields")
+	}
+	if merged(3, true) != 30 || *global != (point{18, 12}) || merged(3, false) != 9 || *global != (point{18, 14}) {
+		panic("merged writes")
+	}
+	if nested(3, false) != 17 || saved != nil || nested(3, true) != 19 || *saved != (envelope{point{4, 6}, 9}) {
+		panic("nested fields")
+	}
+	if reenter(3, false) != 3 || reenter(3, true) != 11 || *global != (point{7, 1}) {
+		panic("reentrant publication")
+	}
+	if retry(3, true) != 10 || global.x != 10 {
+		panic("publication back edge")
+	}
+	if twice(3, true) != 17 || global.x != 17 {
+		panic("multiple publications")
 	}
 	if filter(-4) != nil || *filter(3) != (point{5, 3}) || local(7) != -7 {
 		panic("fields")

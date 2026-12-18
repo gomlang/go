@@ -199,8 +199,8 @@ fn import_scalar(child: LocalFunction, e: Expr) -> Option[Expr] {
     let kind = match e.kind.get() {
         Literal(_) => return Some(e),
         Load(p) => Load(ffi::map_get(child.slots, local_of(p)?)?),
-        Unary(op, x) => match op_name(op) {
-            "NEG" | "BITNOT" | "NOT" => Unary(op, import_scalar(child, x)?),
+        Unary(op, x) => match op {
+            ONEG | OBITNOT | ONOT => Unary(op, import_scalar(child, x)?),
             _ => return None,
         },
         Convert(c) if is_integer(e.ty) && is_integer(c.value.ty) && c.elem_type.is_none()
@@ -215,10 +215,10 @@ fn import_scalar(child: LocalFunction, e: Expr) -> Option[Expr] {
         ),
         Binary(op, x, y) => {
             if !total_op(op) {
-                match op_name(op) {
-                    "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" => (),
-                    "LSH" | "RSH" if is_unsigned(y.ty) => (),
-                    "LSH" | "RSH" => {
+                match op {
+                    OEQ | ONE | OLT | OLE | OGT | OGE => (),
+                    OLSH | ORSH if is_unsigned(y.ty) => (),
+                    OLSH | ORSH => {
                         let Literal(k) = y.kind.get() else {
                             return None
                         };

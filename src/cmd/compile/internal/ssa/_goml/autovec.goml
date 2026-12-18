@@ -1,0 +1,8 @@
+package gssa;
+
+use module::ir;
+
+#[go_local("goMLAutoVector")]
+fn auto_vector(h: ir::Host, avx: bool) -> () {
+    ir::vectorize_loops(h, avx)
+}

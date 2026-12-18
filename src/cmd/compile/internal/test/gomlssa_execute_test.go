@@ -21,11 +21,7 @@ func TestGoMLSSAExecution(t *testing.T) {
 	testenv.MustHaveGoRun(t)
 	targets := []string{runtime.GOOS + "/" + runtime.GOARCH}
 	if os.Getenv("GOMLSSA_CROSS") == "1" {
-		targets = []string{
-			"linux/386", "linux/amd64", "linux/arm", "linux/arm64", "linux/loong64",
-			"linux/mips", "linux/mipsle", "linux/mips64", "linux/mips64le",
-			"linux/ppc64", "linux/ppc64le", "linux/riscv64", "linux/s390x", "js/wasm",
-		}
+		targets = goMLSSACrossTargets
 	}
 	tool := filepath.Join(t.TempDir(), "ssadiff.exe")
 	build := testenv.Command(t, testenv.GoToolPath(t), "build", "-o", tool, "cmd/compile/internal/ssa/_goml/ssadiff")

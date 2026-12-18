@@ -1,0 +1,200 @@
+package ir;
+
+enum IntegerRule {
+    KeepWord,
+    FoldToZero,
+    FoldToOnes,
+    ForwardWord(IntPair),
+}
+
+fn forward_word(dst: IntValue, src: IntValue) -> IntegerRule {
+    match pair(dst, src) {
+        Some(change) if !same(dst, src) => ForwardWord(change),
+        _ => KeepWord,
+    }
+}
+
+fn rule_operand(f: GenericFunction, v: IntValue) -> IntExpr {
+    match f.instructions[index(v)] {
+        Some(GenericBody(LiteralBits(_))) | Some(GenericBody(NegateBits(_))) | Some(GenericBody(ComplementBits(_))) | Some(GenericBody(BinaryBits(_, _))) => integer_expr(
+            f,
+            v,
+        ),
+        _ => Opaque,
+    }
+}
+
+fn rule_literal(f: GenericFunction, v: IntValue) -> Option[i64] {
+    match f.instructions[index(v)] {
+        Some(GenericBody(LiteralBits(size))) if size == width(v) => Some(
+            f.graph.values[index(v)].aux_int,
+        ),
+        _ => None,
+    }
+}
+
+fn matches_integer(f: GenericFunction, x: IntValue, y: IntValue) -> bool {
+    if same(x, y) {
+        return true
+    }
+    if let Some(a) = rule_literal(f, x) && let Some(b) = rule_literal(f, y) {
+        return a == b
+    }
+    false
+}
+
+fn nested_integer_rule(
+    f: GenericFunction,
+    dst: IntValue,
+    outer: IntOperator,
+    inner: IntOperator,
+    args: IntPair,
+    other: IntValue,
+    right: bool,
+) -> IntegerRule {
+    let (a, b) = operands(args);
+    match (outer, inner, right) {
+        (IntAdd, IntSub, _) if matches_integer(f, b, other) => forward_word(dst, a),
+        (IntSub, IntSub, true) if matches_integer(f, a, other) => forward_word(dst, b),
+        (IntSub, IntAdd, false) | (IntXor, IntXor, _) => {
+            if matches_integer(f, a, other) {
+                return forward_word(dst, b)
+            }
+            if matches_integer(f, b, other) {
+                return forward_word(dst, a)
+            }
+            KeepWord
+        },
+        (IntOr, IntAnd, _) | (IntAnd, IntOr, _) if matches_integer(f, a, other)
+            || matches_integer(f, b, other) => forward_word(dst, other),
+        _ => KeepWord,
+    }
+}
+
+fn mask_parts(f: GenericFunction, args: IntPair) -> Option[(IntValue, i64)] {
+    let (a, b) = operands(args);
+    if let Some(k) = rule_literal(f, b) {
+        return Some((a, k))
+    }
+    if let Some(k) = rule_literal(f, a) {
+        return Some((b, k))
+    }
+    None
+}
+
+fn mask_rule(
+    f: GenericFunction,
+    dst: IntValue,
+    outer: IntOperator,
+    inner: IntOperator,
+    nested: IntValue,
+    args: IntPair,
+    literal: IntValue,
+    mask: i64,
+) -> IntegerRule {
+    let Some((x, bits)) = mask_parts(f, args) else {
+        return KeepWord
+    };
+    match (outer, inner) {
+        (IntAnd, IntAnd) if bits & mask == 0 => FoldToZero,
+        (IntAnd, IntAnd) if bits & mask == bits => forward_word(dst, nested),
+        (IntOr, IntOr) if bits | mask == -1 => FoldToOnes,
+        (IntOr, IntOr) if bits | mask == bits => forward_word(dst, nested),
+        (IntAnd, IntOr) if bits & mask == mask => forward_word(dst, literal),
+        (IntOr, IntAnd) if bits | mask == mask => forward_word(dst, literal),
+        (IntAdd, IntAdd) if truncate(dst, bits + mask) == 0 => forward_word(dst, x),
+        (IntMul, IntMul) if truncate(dst, bits * mask) == 0 => FoldToZero,
+        (IntMul, IntMul) if truncate(dst, bits * mask) == 1 => forward_word(dst, x),
+        _ => KeepWord,
+    }
+}
+
+fn directed_integer_rule(
+    f: GenericFunction,
+    dst: IntValue,
+    op: IntOperator,
+    x: IntValue,
+    y: IntValue,
+    left: IntExpr,
+    right: IntExpr,
+    flipped: bool,
+) -> IntegerRule {
+    match left {
+        Literal(k) => match op {
+            IntAnd | IntMul if k == 0 => FoldToZero,
+            IntOr if k == -1 => FoldToOnes,
+            _ => KeepWord,
+        },
+        NegInt(a) if same(a, y) => match op {
+            IntAdd => FoldToZero,
+            _ => KeepWord,
+        },
+        ComInt(a) if same(a, y) => match op {
+            IntAnd => FoldToZero,
+            IntAdd | IntOr | IntXor => FoldToOnes,
+            _ => KeepWord,
+        },
+        Binary(inner, args) => {
+            if let Literal(mask) = right {
+                match mask_rule(f, dst, op, inner, x, args, y, mask) {
+                    KeepWord => (),
+                    rule => return rule,
+                }
+            }
+            nested_integer_rule(f, dst, op, inner, args, y, flipped)
+        },
+        _ => KeepWord,
+    }
+}
+
+fn binary_integer_rule(f: GenericFunction, dst: IntValue, op: IntOperator, args: IntPair) -> IntegerRule {
+    let (x, y) = operands(args);
+    match op {
+        IntSub | IntXor if same(x, y) => return FoldToZero,
+        _ => (),
+    }
+    let left = rule_operand(f, x);
+    let right = rule_operand(f, y);
+    if let Binary(IntAnd, a) = left && let Binary(IntAnd, b) = right && let Some((u, k)) = mask_parts(
+        f,
+        a,
+    ) && let Some((v, m)) = mask_parts(f, b) {
+        match op {
+            IntAnd if k & m == 0 => return FoldToZero,
+            IntAdd | IntOr | IntXor if k ^ m == -1 && same(u, v) => return forward_word(dst, u),
+            _ => (),
+        }
+    }
+    match directed_integer_rule(f, dst, op, x, y, left, right, false) {
+        KeepWord => directed_integer_rule(f, dst, op, y, x, right, left, true),
+        rule => rule,
+    }
+}
+
+pub fn rewrite_integer(f: GenericFunction, dst: IntValue) -> IntExpr {
+    let expr = integer_expr(f, dst);
+    let rule = match expr {
+        NegInt(x) => match rule_operand(f, x) {
+            NegInt(a) => forward_word(dst, a),
+            _ => KeepWord,
+        },
+        ComInt(x) => match rule_operand(f, x) {
+            ComInt(a) => forward_word(dst, a),
+            _ => KeepWord,
+        },
+        Binary(op, args) => binary_integer_rule(f, dst, op, args),
+        _ => KeepWord,
+    };
+    match rule {
+        KeepWord => expr,
+        FoldToZero => Literal(0),
+        FoldToOnes => Literal(-1),
+        ForwardWord(change) => {
+            let (target, src) = operands(change);
+            if same_type(f.graph.values[index(target)].ty, f.graph.values[index(src)].ty) {
+                return CopyInt(src)
+            }
+            expr
+        },
+    }
+}

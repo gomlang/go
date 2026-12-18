@@ -16,7 +16,7 @@ fn verify_stmt(s: Stmt) -> () {
     match s.kind.get() {
         If(test, _, _, _) | Loop(_, Some(test), _, _) => truth_value(test),
         Store(p, Some(e), flags) => {
-            require(s.pos, by_address(flags) != can_ssa(e.ty), "inconsistent store mode");
+            require(s.pos, flags.deref != can_ssa(e.ty), "inconsistent store mode");
             require(s.pos, !ffi::is_nil(p.ty), "untyped destination")
         },
         Pair(_, _, IntrinsicPair(c)) => match c.callee {
@@ -79,7 +79,7 @@ fn verify_place(p: Place) -> () {
         Local(n) if blank(n) => (),
         Virtual(id) => require(
             p.pos,
-            id_number(id) != 0 && !ffi::is_nil(p.ty) && can_ssa(p.ty),
+            id != 0 && !ffi::is_nil(p.ty) && can_ssa(p.ty),
             "invalid virtual local",
         ),
         Index(x, i, _) => {
@@ -145,14 +145,14 @@ fn verify(f: Function) -> () {
                 let valid = match p.kind {
                     Local(n) => !ffi::is_nil(n) && local_variable(n)
                         && identical(name_type(n), p.ty),
-                    Virtual(id) => id_number(id) != 0,
+                    Virtual(id) => id != 0,
                     _ => false,
                 };
                 require(p.pos, valid && can_ssa(p.ty), "invalid join parameter");
                 for j in 0..i {
                     let duplicate = match (point.params[j].kind, p.kind) {
                         (Local(x), Local(y)) => same_name(x, y),
-                        (Virtual(x), Virtual(y)) => id_number(x) == id_number(y),
+                        (Virtual(x), Virtual(y)) => x == y,
                         _ => false,
                     };
                     require(p.pos, !duplicate, "duplicate join parameter");

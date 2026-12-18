@@ -16,7 +16,12 @@ fn tail_branch(pos: Pos, init: Block, test: Expr, yes: Tail, no: Tail, likely: i
 }
 
 fn named_param(n: Name) -> Place {
-    Place { pos: name_position(n), ty: name_type(n), storage: empty_storage(), kind: Local(n) }
+    Place {
+        pos: name_position(n),
+        ty: name_type(n),
+        storage: Storage { addressable: false },
+        kind: Local(n),
+    }
 }
 
 fn exit_point(body: Block, param: Option[Name]) -> JoinPoint {
@@ -52,13 +57,13 @@ fn join_guard(s: Stmt) -> Option[Guard] {
     }
     let local = match test.kind.get() {
         Load(_) => read_local(test)?,
-        Unary(op, x) if op_name(op) == "NOT" => read_local(x)?,
+        Unary(op, x) if op == ONOT => read_local(x)?,
         Binary(op, x, y) if is_integer(x.ty) && y.init.is_empty() => {
             let Literal(_) = y.kind.get() else {
                 return None
             };
-            match op_name(op) {
-                "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" => read_local(x)?,
+            match op {
+                OEQ | ONE | OLT | OLE | OGT | OGE => read_local(x)?,
                 _ => return None,
             }
         },
@@ -77,7 +82,7 @@ fn test_result(g: Guard, c: Constant) -> Option[bool] {
             let Literal(k) = y.kind.get() else {
                 return None
             };
-            let r = fold_int(op_name(op), x.ty, int_value(x.ty, c), int_value(y.ty, k), y.ty)?;
+            let r = fold_int(op, x.ty, int_value(x.ty, c), int_value(y.ty, k), y.ty)?;
             Some(bool_value(r))
         },
         Load(_) => Some(bool_value(c)),
@@ -250,8 +255,7 @@ fn search_join(xs: Block, i: isize, g: Guard, uses: Uses) -> Option[Statement] {
     let Jump(op, label) = hit[1].kind.get() else {
         return None
     };
-    if !same_name(flag, g.local) || !value.init.is_empty() || !bool_value(c)
-        || op_name(op) != "BREAK"
+    if !same_name(flag, g.local) || !value.init.is_empty() || !bool_value(c) || op != OBREAK
         || !ffi::is_nil(label) {
         return None
     }

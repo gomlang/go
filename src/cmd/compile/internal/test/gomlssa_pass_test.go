@@ -13,11 +13,30 @@ import (
 	"testing"
 )
 
+var goMLSSACrossTargets = []string{
+	"linux/386", "linux/amd64", "linux/arm", "linux/arm64", "linux/loong64",
+	"linux/mips", "linux/mipsle", "linux/mips64", "linux/mips64le",
+	"linux/ppc64", "linux/ppc64le", "linux/riscv64", "linux/s390x", "js/wasm",
+}
+
 // Compare every pass in order. A subsequent rewrite can erase an earlier
 // mismatch, so checking the object alone would miss some divergences.
 func TestGoMLSSAPasses(t *testing.T) {
 	testenv.MustHaveGoBuild(t)
 	t.Parallel()
+	if os.Getenv("GOMLSSA_CROSS") == "1" {
+		for _, target := range goMLSSACrossTargets {
+			t.Run(target, func(t *testing.T) {
+				goos, goarch, _ := strings.Cut(target, "/")
+				testGoMLSSAPasses(t, "GOOS="+goos, "GOARCH="+goarch)
+			})
+		}
+		return
+	}
+	testGoMLSSAPasses(t)
+}
+
+func testGoMLSSAPasses(t *testing.T, env ...string) {
 	tool := testenv.GoToolPath(t)
 	const skipCopy = "-d=ssa/early_phielim_and_copyelim/off"
 
@@ -25,12 +44,18 @@ func TestGoMLSSAPasses(t *testing.T) {
 	// and short circuits. gomlssa.go adds aliasing and nil-check cases.
 	for _, tc := range []struct {
 		name, file, flag string
+		optimized        bool
 	}{
-		{"default", "typedir.go", ""},
-		{"noopt", "typedir.go", "-N"},
-		{"skipcopy", "typedir.go", skipCopy},
-		{"typedir", "typedir.go", "-d=typedir=1"},
-		{"memory", "gomlssa.go", ""},
+		{"default", "typedir.go", "", false},
+		{"noopt", "typedir.go", "-N", false},
+		{"skipcopy", "typedir.go", skipCopy, false},
+		{"typedir", "typedir.go", "-d=typedir=1", false},
+		{"memory", "gomlssa.go", "", false},
+		{"fields", "gomlssa_memory/main.go", "-d=typedir=1", true},
+		{"bounds", "gomlssa_bounds/main.go", "-d=typedir=1", true},
+		{"objects", "typedir_objects/main.go", "-d=typedir=1", true},
+		{"specialize", "typedir_specialize/main.go", "-d=typedir=1", true},
+		{"vector", "gomlssa_vector/main.go", "-d=typedir=1", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -43,7 +68,9 @@ func TestGoMLSSAPasses(t *testing.T) {
 					args = append(args, tc.flag)
 				}
 				args = append(args, filepath.Join("testdata", tc.file))
-				out, err := testenv.Command(t, tool, args...).CombinedOutput()
+				cmd := testenv.Command(t, tool, args...)
+				cmd.Env = append(cmd.Environ(), env...)
+				out, err := cmd.CombinedOutput()
 				if err != nil {
 					t.Fatalf("compile %v: %v\n%s", args, err, out)
 				}
@@ -59,8 +86,12 @@ func TestGoMLSSAPasses(t *testing.T) {
 				}
 				return trace, data
 			}
-			want, native := compile("32") // trace the native pass loop
-			got, goml := compile("54")    // trace GoML passes, verify and replay each graph
+			left, right := "32", "54"
+			if tc.optimized {
+				left, right = "33", "119"
+			}
+			want, native := compile(left)
+			got, goml := compile(right)
 			if len(got) != len(want) {
 				t.Fatalf("pass trace length: GoML %d, native %d", len(got), len(want))
 			}

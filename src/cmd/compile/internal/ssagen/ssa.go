@@ -292,7 +292,7 @@ func (s *state) emitOpenDeferInfo() {
 
 // buildssa builds an SSA function for fn.
 // worker indicates which of the backend workers is doing the processing.
-func buildssa(fn *ir.Func, worker int, isPgoHot bool) *ssa.Func {
+func buildssa(fn *ir.Func, worker int, isPgoHot bool, typedBody TypedBody) *ssa.Func {
 	name := ir.FuncName(fn)
 
 	abiSelf := abiForFunc(fn, ssaConfig.ABI0, ssaConfig.ABI1)
@@ -571,8 +571,8 @@ func buildssa(fn *ir.Func, worker int, isPgoHot bool) *ssa.Func {
 	}
 	s.zeroResults()
 	s.paramsToHeap()
-	if base.Debug.TypedIR != 0 {
-		s.typedBody()
+	if typedBody != nil {
+		s.typedBody(typedBody)
 	} else {
 		s.stmtList(fn.Body)
 	}

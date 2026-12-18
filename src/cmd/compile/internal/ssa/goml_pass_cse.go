@@ -74,7 +74,6 @@ func (s *GoMLClasses) Partition() int {
 	}
 	return len(s.groups)
 }
-func (s *GoMLClasses) Group(i int) []*Value { return s.groups[i] }
 func (s *GoMLClasses) Reorder(i int, ids []int) {
 	slices.SortFunc(s.groups[i], func(v, w *Value) int {
 		for j, a := range v.Args {
@@ -90,8 +89,8 @@ func (s *GoMLClasses) Remove(i int) {
 	s.groups[i] = s.groups[end]
 	s.groups = s.groups[:end]
 }
-func (s *GoMLClasses) Append(e []*Value, lo, hi int) { s.groups = append(s.groups, e[lo:hi]) }
-func (s *GoMLClasses) DomOrder(i int)                { sortCSEDominators(s.f, s.f.Sdom(), s.groups[i], s.order) }
+func (s *GoMLClasses) Append(e eqclass, lo, hi int) { s.groups = append(s.groups, e[lo:hi]) }
+func (s *GoMLClasses) DomOrder(i int)               { sortCSEDominators(s.f, s.f.Sdom(), s.groups[i], s.order) }
 func (s *GoMLClasses) Finish(n int64) {
 	if s.f.pass.stats > 0 {
 		s.f.LogStat("CSE REWRITES", n)

@@ -138,6 +138,7 @@ fn simplify_load(f: GenericFunction, expr: IntExpr) -> IntExpr {
 }
 
 fn optimize_generic(f: GenericFunction) -> () {
+    ir::prove_bounds(f);
     let values = ir::integers(f);
     let n = values.len();
     if n == 0 {
@@ -156,7 +157,7 @@ fn optimize_generic(f: GenericFunction) -> () {
     for i in 0..n {
         let v = values[i];
         slots[ir::index(v)] = i;
-        let expr = simplify_load(f, ir::integer_expr(f, v));
+        let expr = simplify_load(f, ir::rewrite_integer(f, v));
         expressions.push(expr);
         heads.push(-1);
         match expr {

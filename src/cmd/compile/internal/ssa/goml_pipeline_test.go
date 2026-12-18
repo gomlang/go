@@ -122,16 +122,16 @@ func TestGoMLAllocatedOutputs(t *testing.T) {
 		Valu("mem", OpInitMem, types.TypeMem, 0, nil),
 		Valu("x", OpAMD64MOVQconst, i, 1, nil),
 		Valu("prod", OpAMD64MULQU2, types.NewTuple(i, i), 0, nil, "x", "x"),
-		Valu("lo", OpSelect0, i, 0, nil, "prod"),
+		Valu("lo", OpSelect1, i, 0, nil, "prod"),
 		Exit("mem")))
 	f := fn.f
 	f.laidout, f.scheduled = true, true
-	r0, r1 := &f.Config.registers[0], &f.Config.registers[1]
+	r0, r1 := &f.Config.registers[0], &f.Config.registers[2]
 	f.setHome(fn.values["x"], r0)
-	f.setHome(fn.values["prod"], LocPair{r0, r1})
+	f.setHome(fn.values["prod"], LocPair{r1, r0})
 	f.setHome(fn.values["lo"], r0)
 	goMLAuditOnly(&GoMLHost{f: f, mode: 4}, "allocated")
-	if f.getHome(fn.values["prod"].ID) != (LocPair{r0, r1}) {
+	if f.getHome(fn.values["prod"].ID) != (LocPair{r1, r0}) {
 		t.Fatal("lost output locations")
 	}
 	f.setHome(fn.values["lo"], r1)

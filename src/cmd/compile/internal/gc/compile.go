@@ -130,6 +130,10 @@ func prepareFunc(fn *ir.Func) {
 // It fans out nBackendWorkers to do the work
 // and waits for them to complete.
 func compileFunctions(profile *pgoir.Profile) {
+	var typedBody ssagen.TypedBody
+	if base.Debug.TypedIR != 0 {
+		typedBody = ssagen.PrepareTypedBody(compilequeue)
+	}
 	if race.Enabled {
 		// Randomize compilation order to try to shake out races.
 		tmp := make([]*ir.Func, len(compilequeue))
@@ -196,7 +200,7 @@ func compileFunctions(profile *pgoir.Profile) {
 		for _, fn := range fns {
 			fn := fn
 			queue(func(worker int) {
-				ssagen.Compile(fn, worker, profile)
+				ssagen.Compile(fn, worker, profile, typedBody)
 				compile(fn.Closures)
 				wg.Done()
 			})

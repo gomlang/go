@@ -184,6 +184,7 @@ struct CallInfo {
     signature: Ty,
     result: Ty,
     keep_alive: Slice[Name],
+    specializable: bool,
 }
 
 struct Call {

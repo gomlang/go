@@ -1,0 +1,200 @@
+package ir;
+
+enum PackedOp {
+    Sse(LiveOp),
+    Vex(LiveOp),
+}
+
+fn packed_op(op: isize, avx: bool) -> Option[PackedOp] {
+    let (legacy, vex) = match op {
+        OpXor8 | OpXor16 | OpXor32 | OpXor64 => return Some(Sse(LiveOpAMD64PXOR)),
+        OpOr8 | OpOr16 | OpOr32 | OpOr64 => return Some(Sse(LiveOpAMD64POR)),
+        OpAnd8 | OpAnd16 | OpAnd32 | OpAnd64 => (LiveOpAMD64PAND, LiveOpAMD64VPAND128),
+        OpAdd8 => (LiveOpAMD64PADDB, LiveOpAMD64VPADDB128),
+        OpAdd16 => (LiveOpAMD64PADDW, LiveOpAMD64VPADDW128),
+        OpAdd32 => (LiveOpAMD64PADDL, LiveOpAMD64VPADDD128),
+        OpAdd64 => (LiveOpAMD64PADDQ, LiveOpAMD64VPADDQ128),
+        OpSub8 => (LiveOpAMD64PSUBB, LiveOpAMD64VPSUBB128),
+        OpSub16 => (LiveOpAMD64PSUBW, LiveOpAMD64VPSUBW128),
+        OpSub32 => (LiveOpAMD64PSUBL, LiveOpAMD64VPSUBD128),
+        OpSub64 => (LiveOpAMD64PSUBQ, LiveOpAMD64VPSUBQ128),
+        _ => return None,
+    };
+    if avx {
+        Some(Vex(vex))
+    } else {
+        Some(Sse(legacy))
+    }
+}
+
+fn vector_constant(v: LiveValue, n: i64) -> bool {
+    (v.Op as isize) == OpConst64 && v.AuxInt == n
+}
+
+fn vector_member(index: LiveValue, body: LiveBlock, v: LiveValue) -> bool {
+    let mut b = index.Block.Succs[0].b;
+    loop {
+        if b.ID == v.Block.ID {
+            return true
+        }
+        if b.ID == body.ID {
+            return false
+        }
+        b = b.Succs[0].b;
+    }
+}
+
+fn vector_address(addr: LiveValue, index: LiveValue, memory: LiveValue, body: LiveBlock, shift: i64) -> bool {
+    if addr.Op != LiveOpAddPtr || !vector_member(index, body, addr) {
+        return false
+    }
+    let offset = addr.Args[1];
+    if shift == 0 {
+        if offset.ID != index.ID {
+            return false
+        }
+    } else if (offset.Op as isize) != OpLsh64x64 || offset.Args[0].ID != index.ID
+        || !vector_constant(offset.Args[1], shift) {
+        return false
+    }
+    let ptr = addr.Args[0];
+    if ptr.Block.ID == body.ID {
+        return ptr.Op == LiveOpNilCheck && ptr.Args[1].ID == memory.ID
+            && !vector_member(index, body, ptr.Args[0])
+            && ptr.Args[0].Block.ID != index.Block.ID
+    }
+    ptr.Block.ID != index.Block.ID && !vector_member(index, body, ptr)
+}
+
+fn vector_body(
+    body: LiveBlock,
+    index: LiveValue,
+    memory: LiveValue,
+    limit: LiveValue,
+    entry: isize,
+    avx: bool,
+) -> () {
+    let next = index.Args[1 - entry];
+    if next.Op != LiveOpAdd64 || next.Block.ID != body.ID || next.Args[0].ID != index.ID
+        || !vector_constant(next.Args[1], 1) {
+        return ()
+    }
+    let store = memory.Args[1 - entry];
+    if store.Op != LiveOpStore || store.Block.ID != body.ID || store.Args[2].ID != memory.ID {
+        return ()
+    }
+    let op = store.Args[1];
+    let Some(packed) = packed_op(op.Op as isize, avx) else {
+        return ()
+    };
+    if op.Block.ID != body.ID || !int_result(op.Type) || !same_type(op.Type, rw_aux_type(store)) {
+        return ()
+    }
+    let width = int_byte_size(op.Type);
+    let shift: i64 = match width {
+        1 => 0,
+        2 => 1,
+        4 => 2,
+        8 => 3,
+        _ => return (),
+    };
+    if (limit.Op as isize) == OpConst64 && limit.AuxInt < 16 / width {
+        return ()
+    }
+    let x = op.Args[0];
+    let y = op.Args[1];
+    for load in[x, y] {
+        if load.Op != LiveOpLoad || !vector_member(index, body, load)
+            || load.Args[1].ID != memory.ID
+            || !int_result(load.Type)
+            || int_byte_size(load.Type) != width {
+            return ()
+        }
+    }
+    let dst = store.Args[0];
+    let src = x.Args[0];
+    let other = y.Args[0];
+    for addr in[dst, src, other] {
+        if !vector_address(addr, index, memory, body, shift) {
+            return ()
+        }
+    }
+    let mut b = index.Block.Succs[0].b;
+    loop {
+        let control = if b.ID == body.ID {
+            store
+        } else {
+            b.ControlValues()[0]
+        };
+        for v in b.Values {
+            if v.ID == control.ID || v.ID == next.ID || v.ID == op.ID || v.ID == x.ID
+                || v.ID == y.ID
+                || (v.Op as isize) == OpConst64 {
+                continue
+            }
+            let mut address = false;
+            for addr in[dst, src, other] {
+                if v.ID == addr.ID || v.ID == addr.Args[0].ID || v.ID == addr.Args[1].ID {
+                    address = true;
+                    break
+                }
+            }
+            if !address {
+                return ()
+            }
+        }
+        if b.ID == body.ID {
+            break
+        }
+        b = b.Succs[0].b;
+    }
+    match packed {
+        Sse(code) => emit_vector_loop(index, memory, limit, entry, shift, code, false),
+        Vex(code) => emit_vector_loop(index, memory, limit, entry, shift, code, true),
+    }
+}
+
+pub fn vectorize_loops(h: Host, avx: bool) -> () {
+    for header in h.f.Blocks {
+        if header.Kind != LiveBlockIf || header.Preds.len() != 2 || header.Values.len() != 3 {
+            continue
+        }
+        let condition = header.ControlValues()[0];
+        if (condition.Op as isize) != OpLess64 || condition.Block.ID != header.ID {
+            continue
+        }
+        let index = condition.Args[0];
+        let limit = condition.Args[1];
+        if index.Op != LiveOpPhi || index.Block.ID != header.ID || limit.Block.ID == header.ID {
+            continue
+        }
+        let mut body = header.Succs[0].b;
+        for _ in 0..3 {
+            if body.Kind != LiveBlockIf || body.Preds.len() != 1 {
+                break
+            }
+            let check = body.ControlValues()[0];
+            if (check.Op as isize) != OpIsInBounds || check.Args[0].ID != index.ID {
+                break
+            }
+            body = body.Succs[0].b;
+        }
+        if (body.Kind as isize) != BlockPlain || body.Preds.len() != 1
+            || body.Succs[0].b.ID != header.ID {
+            continue
+        }
+        let entry = 1 - body.Succs[0].i;
+        let pre = header.Preds[entry].b;
+        if (pre.Kind as isize) != BlockPlain || pre.ID == body.ID
+            || !vector_constant(index.Args[entry], 0)
+            || vector_member(index, body, limit) {
+            continue
+        }
+        for memory in header.Values {
+            if memory.Op == LiveOpPhi && graph_memory(memory.Type) {
+                vector_body(body, index, memory, limit, entry, avx);
+                break
+            }
+        }
+    }
+}

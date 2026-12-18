@@ -23,11 +23,11 @@ fn snapshot_result(o: ObjectPlan, n: Node) -> bool {
     if n.Init().len() != 0 {
         return false
     }
-    match op_name(op(n)) {
-        "LITERAL" | "NIL" => true,
-        "NAME" => plain_local(o, n),
-        "DOTPTR" => own_field(o, n),
-        "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "ADD" | "SUB" | "MUL" | "AND" | "OR" | "XOR" | "ANDNOT" => {
+    match op(n) {
+        OLITERAL | ONIL => true,
+        ONAME => o.PlainLocal(n),
+        ODOTPTR => o.OwnField(n),
+        OEQ | ONE | OLT | OLE | OGT | OGE | OADD | OSUB | OMUL | OAND | OOR | OXOR | OANDNOT => {
             let (x, y) = operands(n);
             snapshot_result(o, x) && snapshot_result(o, y)
         },
@@ -35,17 +35,13 @@ fn snapshot_result(o: ObjectPlan, n: Node) -> bool {
     }
 }
 
-fn terminal_publication(o: ObjectPlan, site: isize, top: isize) -> bool {
-    let body = object_body(o);
-    if top + 2 != body.len() || op_name(op(body[top])) != "IF" {
-        return false
-    }
-    let (_, yes, no, _) = if_parts(body[top]);
-    if yes.len() != 1 || no.len() != 0 || !at_use(o, site, yes[0]) {
+fn snapshot_tail(o: ObjectPlan, top: isize) -> bool {
+    let body = o.Body();
+    if top + 2 != body.len() || op(body[top]) != OIF {
         return false
     }
     let ret = body[top + 1];
-    if op_name(op(ret)) != "RETURN" || ret.Init().len() != 0 {
+    if op(ret) != ORETURN || ret.Init().len() != 0 {
         return false
     }
     for result in list(ret) {
@@ -56,56 +52,96 @@ fn terminal_publication(o: ObjectPlan, site: isize, top: isize) -> bool {
     true
 }
 
+fn virtual_leaf(t: Ty) -> bool {
+    is_scalar(t) || is_pointer(t) || is_string(t)
+}
+
+fn virtual_field(t: Ty) -> bool {
+    if virtual_leaf(t) {
+        return true
+    }
+    if !is_struct(t) || num_fields(t) > 8 {
+        return false
+    }
+    for i in 0..num_fields(t) {
+        if !virtual_leaf(t.FieldType(i)) {
+            return false
+        }
+    }
+    true
+}
+
 fn virtual_object(o: ObjectPlan) -> Option[VirtualObject] {
-    let ty = object_type(o);
+    let ty = o.typ;
     let fields: Vec[Ty] = Vec::new();
     for i in 0..num_fields(ty) {
-        let t = field_type(o, i);
-        if !is_scalar(t) && !is_pointer(t) && !is_string(t) {
+        let t = ty.FieldType(i);
+        if !virtual_field(t) {
             return None
         }
         fields.push(t);
     }
-    let (count, exits) = object_counts(o);
+    let count = o.uses.len();
     let uses: Vec[ObjectUse] = Vec::with_capacity(count);
     for site in 0..count {
-        let (op, index, t) = use_info(o, site);
+        let (op, index, t) = o.UseInfo(site);
         if index < 0 {
             return None
         }
-        let action = match op_name(op) {
-            "DOTPTR" if index < fields.len() && identical(fields[index], t) => ScalarField(index),
-            "RETURN" if identical(ty, t) => ReturnPointer(index),
-            "AS" if identical(ty, t) && terminal_publication(o, site, index) => PublishPointer,
+        let action = match op {
+            ODOTPTR if index < fields.len() && identical(fields[index], t) => ScalarField(index),
+            ORETURN if identical(ty, t) => ReturnPointer(index),
+            OAS | OAS2 | OCALLFUNC if identical(ty, t) => PublishPointer,
             _ => return None,
         };
         uses.push(action);
     }
-    Some(VirtualObject { fields, uses, exits })
+    Some(VirtualObject { fields, uses, exits: o.exits })
 }
 
-// Returns end disjoint paths. A conditional publication can only be
-// followed by reads of the scalar snapshot. Do not clone arbitrarily
-// many materializations or split objects that have no field accesses.
+enum ObjectState {
+    Virtual,
+    Materialized,
+    Joined,
+}
+
+fn same_arm(a: ObjectUseRecord, b: ObjectUseRecord) -> bool {
+    a.top == b.top && a.order >= 0 && a.inElse == b.inElse
+}
+
+fn object_state(o: ObjectPlan, site: isize, publication: isize) -> ObjectState {
+    if publication < 0 {
+        return Virtual
+    }
+    let current = o.uses[site];
+    let escape = o.uses[publication];
+    if current.top > escape.top {
+        return Joined
+    }
+    if same_arm(current, escape) && current.order > escape.order {
+        return Materialized
+    }
+    Virtual
+}
 
 #[go_local("optimizeTypedObject")]
 fn optimize_object(o: ObjectPlan) -> () {
     let Some(obj) = virtual_object(o) else {
         return ()
     };
-    let mut published = false;
+    let mut publication: isize = -1;
     let mut escapes = 0;
     let mut accesses = 0;
-    for u in obj.uses {
-        match u {
+    for site in 0..obj.uses.len() {
+        match obj.uses[site] {
             ScalarField(_) => {
                 accesses += 1;
             },
-            ReturnPointer(_) if !published => {
+            ReturnPointer(_) if publication < 0 => {
                 escapes += 1;
             },
-            PublishPointer if !published => {
-                published = true;
+            PublishPointer if publication < 0 => {
+                publication = site;
                 escapes += 1;
             },
             _ => return (),
@@ -114,17 +150,32 @@ fn optimize_object(o: ObjectPlan) -> () {
     if accesses == 0 || escapes > 4 {
         return ()
     }
-    // If every return after the definition exports this pointer, moving
-    // the allocation into each return only duplicates the constructor.
-    if !published && escapes > 0 && escapes >= obj.exits {
+    let mut snapshot = false;
+    if publication >= 0 {
+        let escape = o.uses[publication];
+        for site in 0..obj.uses.len() {
+            let current = o.uses[site];
+            if site != publication && same_arm(current, escape) && current.order == escape.order {
+                return ()
+            }
+        }
+        snapshot = snapshot_tail(o, escape.top);
+    } else if escapes > 0 && escapes >= obj.exits {
         return ()
     }
-    start_fields(o);
+    o.StartFields();
+    if publication >= 0 {
+        o.Publish(publication);
+    }
     for site in 0..obj.uses.len() {
         match obj.uses[site] {
-            ScalarField(i) => use_field(o, site, i),
-            ReturnPointer(i) => materialize(o, site, i),
-            PublishPointer => materialize(o, site, 0),
+            ScalarField(i) => match object_state(o, site, publication) {
+                Virtual => o.UseField(site, i),
+                Materialized => (),
+                Joined => o.MergeField(site, i, snapshot),
+            },
+            ReturnPointer(i) => o.Materialize(site, i),
+            PublishPointer => (),
         }
     }
 }
